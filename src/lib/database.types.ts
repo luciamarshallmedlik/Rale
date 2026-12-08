@@ -60,22 +60,31 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_path: string | null
+          bio: string
           created_at: string
           display_name: string
           id: string
+          style_tags: string[]
           username: string
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
+          bio?: string
           created_at?: string
           display_name: string
           id: string
+          style_tags?: string[]
           username: string
         }
         Update: {
+          avatar_path?: string | null
+          bio?: string
           created_at?: string
           display_name?: string
           id?: string
+          style_tags?: string[]
           username?: string
         }
         Relationships: []
@@ -94,6 +103,7 @@ export type Database = {
         }
         Returns: string
       }
+      style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

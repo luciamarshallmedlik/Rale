@@ -1,0 +1,71 @@
+import { render, screen } from "@testing-library/react-native";
+
+import ProfileScreen from "@/app/(app)/profile/[username]";
+import { getProfileByUsername, type Profile } from "@/lib/profiles";
+
+const hattie: Profile = {
+  id: "hattie-id",
+  username: "hattieblake",
+  display_name: "Hattie Blake",
+  bio: "Soft, bright, handmade.",
+  style_tags: ["Knitwear"],
+  avatar_path: null,
+};
+
+let mockOwnProfile: Profile | null = null;
+
+jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl: jest.fn() }));
+jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: mockOwnProfile }) }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn() },
+  useLocalSearchParams: () => ({ username: "hattieblake" }),
+}));
+
+const getProfile = jest.mocked(getProfileByUsername);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockOwnProfile = null;
+});
+
+test("a profile shows the name, username, style tags and bio", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
+  expect(screen.getByText("@hattieblake")).toBeOnTheScreen();
+  expect(screen.getByText("Knitwear")).toBeOnTheScreen();
+  expect(screen.getByText("Soft, bright, handmade.")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Hattie Blake has no profile photo")).toBeOnTheScreen();
+});
+
+test("someone else's profile has no edit button", async () => {
+  mockOwnProfile = { ...hattie, id: "someone-else", username: "maya" };
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  await render(<ProfileScreen />);
+
+  await screen.findByRole("header", { name: "Hattie Blake" });
+  expect(screen.queryByRole("button", { name: "Edit profile" })).not.toBeOnTheScreen();
+});
+
+test("my own profile has an edit button", async () => {
+  mockOwnProfile = hattie;
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByRole("button", { name: "Edit profile" })).toBeOnTheScreen();
+});
+
+test("an unknown username says no one has it", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: null });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("There's no one with the username @hattieblake.")).toBeOnTheScreen();
+});
+
+test("a loading failure shows the error", async () => {
+  getProfile.mockResolvedValue({ ok: false, message: "Something went wrong. Try again." });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+});

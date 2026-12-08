@@ -27,7 +27,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, hasProfile, isLoading, loadError, refreshProfile } = useSession();
+  const { session, profile, isLoading, loadError, refreshProfile } = useSession();
 
   if (isLoading) {
     return null;
@@ -42,6 +42,7 @@ function RootNavigator() {
   }
 
   const signedIn = session !== null;
+  const hasProfile = profile !== null;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>

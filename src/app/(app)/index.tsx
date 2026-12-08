@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -5,9 +6,11 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { Logo } from "@/components/logo";
 import { colors } from "@/constants/colors";
+import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 export default function Home() {
+  const { profile } = useSession();
   const [error, setError] = useState<string | null>(null);
 
   async function logOut() {
@@ -22,6 +25,9 @@ export default function Home() {
     <View style={styles.container}>
       <Logo size={48} />
       <FormError message={error} />
+      {profile ? (
+        <Button label="My profile" onPress={() => router.push(`/profile/${profile.username}`)} />
+      ) : null}
       <Button label="Log out" variant="secondary" onPress={logOut} />
     </View>
   );

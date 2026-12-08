@@ -1,11 +1,12 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from "react";
 
+import { getProfileById, type Profile } from "@/lib/profiles";
 import { supabase } from "@/lib/supabase";
 
 type SessionState = {
   session: Session | null;
-  hasProfile: boolean;
+  profile: Profile | null;
   isLoading: boolean;
   loadError: string | null;
   refreshProfile: () => Promise<void>;
@@ -23,23 +24,22 @@ export function useSession(): SessionState {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [hasProfile, setHasProfile] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) {
-      setHasProfile(false);
+      setProfile(null);
       return;
     }
-    const { data, error } = await supabase.from("profiles").select("id").eq("id", userId).maybeSingle();
-    if (error) {
-      console.error("Loading profile failed", error);
+    const result = await getProfileById(userId);
+    if (!result.ok) {
       setLoadError("We couldn't load your account. Check your connection and try again.");
       return;
     }
     setLoadError(null);
-    setHasProfile(data !== null);
+    setProfile(result.value);
   }, []);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session]);
 
   return (
-    <SessionContext value={{ session, hasProfile, isLoading, loadError, refreshProfile }}>
+    <SessionContext value={{ session, profile, isLoading, loadError, refreshProfile }}>
       {children}
     </SessionContext>
   );
