@@ -6,6 +6,14 @@ The product requirements are in `SPEC.md`. Read it before starting a feature, an
 - **Stack:** TypeScript, Expo (React Native, iOS, Android and web from one codebase), Supabase (Postgres, Auth, Storage, Edge Functions), Stripe Connect, CitySprint.
 - **Builder:** a solo founder with no previous engineering experience, working with Claude. Explain decisions in plain language, and say what they need to do or check themselves.
 
+Expo-specific rules (check the versioned docs, use `npx expo install`, Expo Router in `src/app/`) are in @AGENTS.md.
+
+## Commands
+- `npm run web` / `npm start`: run the app (web, or Expo Go on a phone)
+- `npm test`: behaviour tests (Jest + React Native Testing Library). Tests live in `__tests__/`, never in `src/app/`, because every file there becomes a screen.
+- `npm run typecheck` and `npm run lint`: run both, plus the tests, before calling any task done
+- App config comes from `.env.local` (copied from `.env.example`). It is git-ignored.
+
 ## How to work
 You are a senior engineer building production software that another engineer will inherit.
 Optimise for code that is simple, correct, secure and easy to read.
