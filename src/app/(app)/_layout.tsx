@@ -47,6 +47,7 @@ export default function AppLayout() {
       />
       <Tabs.Screen name="profile/[username]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="edit-profile" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="listing/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
     </Tabs>
   );
 }

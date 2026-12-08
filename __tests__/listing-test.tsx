@@ -1,0 +1,114 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+
+import ListingScreen from "@/app/(app)/listing/[id]";
+import { getListing, getMoreLikeThis, getPostagePrices, type ListingDetail } from "@/lib/listings";
+
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+const mockToggleSave = jest.fn();
+let mockSavedIds = new Set<string>();
+
+const blouse: ListingDetail = {
+  id: "blouse-id",
+  seller_id: "seller-id",
+  status: "live",
+  title: "Frill collar pink blouse",
+  brand_id: 2,
+  category: "Shirts and blouses",
+  size: "12",
+  colours: ["Pink"],
+  fabric: "Cotton",
+  condition: "Very good",
+  description: "Worn twice.",
+  price_pence: 1050,
+  delivery_speeds: ["next_day", "standard"],
+  front_photo_path: "seller-id/front.jpg",
+  back_photo_path: "seller-id/back.jpg",
+  created_at: "2026-12-01T10:00:00Z",
+  published_at: "2026-12-01T10:00:00Z",
+  brand: { name: "Arket" },
+  seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false },
+};
+
+jest.mock("@/lib/listings", () => ({
+  ...jest.requireActual("@/lib/listings"),
+  getListing: jest.fn(),
+  getMoreLikeThis: jest.fn(),
+  getPostagePrices: jest.fn(),
+  photoUrl: (path: string) => `https://photos.test/${path}`,
+}));
+jest.mock("@/lib/profiles", () => ({ avatarUrl: jest.fn() }));
+jest.mock("@/lib/saved", () => ({
+  useSavedIds: () => ({ savedIds: mockSavedIds, toggleSave: mockToggleSave, error: null }),
+}));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: () => ({ id: "blouse-id" }),
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSavedIds = new Set();
+  jest.mocked(getPostagePrices).mockResolvedValue({ ok: true, value: { same_day: 799, next_day: 499, standard: 350 } });
+  jest.mocked(getMoreLikeThis).mockResolvedValue({ ok: true, value: [] });
+});
+
+test("the listing page shows the photos, details, seller and UK postage for the speeds offered", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
+  expect(screen.getByLabelText("Front of Frill collar pink blouse")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Back of Frill collar pink blouse")).toBeOnTheScreen();
+  expect(screen.getByText("£10.50")).toBeOnTheScreen();
+  for (const detail of ["12", "Arket", "Very good", "Pink", "Cotton", "Worn twice."]) {
+    expect(screen.getByText(detail)).toBeOnTheScreen();
+  }
+  expect(screen.getByLabelText("Sold by Maya Okafor")).toBeOnTheScreen();
+  expect(screen.getByText("£4.99")).toBeOnTheScreen();
+  expect(screen.getByText("£3.50")).toBeOnTheScreen();
+  expect(screen.queryByText("Same day")).toBeNull();
+});
+
+test("I can save a piece from its page", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Save" }));
+
+  expect(mockToggleSave).toHaveBeenCalledWith("blouse-id");
+});
+
+test("a saved piece shows as saved", async () => {
+  mockSavedIds = new Set(["blouse-id"]);
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByRole("button", { name: "Saved" })).toBeOnTheScreen();
+});
+
+test("a sold piece is marked Sold", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: { ...blouse, status: "sold" } });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByText("Sold")).toBeOnTheScreen();
+});
+
+test("More like this shows similar pieces", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  jest.mocked(getMoreLikeThis).mockResolvedValue({
+    ok: true,
+    value: [{ ...blouse, id: "other-id", title: "Pink cotton shirt", price_pence: 1200 }],
+  });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByText("More like this")).toBeOnTheScreen();
+  expect(screen.getByText("Pink cotton shirt")).toBeOnTheScreen();
+});
+
+test("a listing nobody can see any more says so", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: null });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByText("This piece isn't available any more.")).toBeOnTheScreen();
+});

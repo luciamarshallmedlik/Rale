@@ -32,12 +32,12 @@ async function fillIn({ acceptTerms = true, year = "1995" } = {}) {
 }
 
 function resolveRpc(data: string) {
-  rpc.mockResolvedValue({ data, error: null, count: null, status: 200, statusText: "OK" });
+  rpc.mockResolvedValue({ success: true, data, error: null, count: null, status: 200, statusText: "OK" });
 }
 
 function rejectRpc(code: string, message: string) {
   const error = new PostgrestError({ code, message, details: "", hint: "" });
-  rpc.mockResolvedValue({ data: null, error, count: null, status: 400, statusText: "Bad Request" });
+  rpc.mockResolvedValue({ success: false, data: null, error, count: null, status: 400, statusText: "Bad Request" });
 }
 
 test("a valid profile is sent to the server and the app moves on", async () => {

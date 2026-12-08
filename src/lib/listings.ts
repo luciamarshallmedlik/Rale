@@ -1,0 +1,183 @@
+import type { Database } from "@/lib/database.types";
+import { supabase } from "@/lib/supabase";
+
+type ListingRow = Database["public"]["Tables"]["listings"]["Row"];
+export type DeliverySpeed = Database["public"]["Enums"]["delivery_speed"];
+export type SoldBy = "everyone" | "individuals" | "brands";
+export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
+
+/** What a photo tile needs. */
+export type ListingSummary = Pick<
+  ListingRow,
+  "id" | "title" | "price_pence" | "size" | "delivery_speeds" | "front_photo_path" | "status"
+>;
+
+export type ListingDetail = ListingRow & {
+  brand: { name: string } | null;
+  seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean } | null;
+};
+
+export type PriceRange = { label: string; minPence?: number; maxPence?: number };
+
+export const PRICE_RANGES: PriceRange[] = [
+  { label: "Under £20", maxPence: 1999 },
+  { label: "£20 to £50", minPence: 2000, maxPence: 5000 },
+  { label: "£50 to £100", minPence: 5001, maxPence: 10000 },
+  { label: "£100+", minPence: 10001 },
+];
+
+export const DELIVERY_SPEEDS: { speed: DeliverySpeed; label: string }[] = [
+  { speed: "same_day", label: "Same day" },
+  { speed: "next_day", label: "Next day" },
+  { speed: "standard", label: "Standard" },
+];
+
+export type ShopFilters = {
+  query: string;
+  soldBy: SoldBy;
+  sizes: string[];
+  priceRange: PriceRange | null;
+  colours: string[];
+  brandIds: number[];
+  conditions: string[];
+  deliverySpeeds: DeliverySpeed[];
+};
+
+export const NO_FILTERS: ShopFilters = {
+  query: "",
+  soldBy: "everyone",
+  sizes: [],
+  priceRange: null,
+  colours: [],
+  brandIds: [],
+  conditions: [],
+  deliverySpeeds: [],
+};
+
+export type ShopOptions = {
+  sizes: string[];
+  colours: string[];
+  conditions: string[];
+  brands: { id: number; name: string }[];
+};
+
+export type PostagePrices = Partial<Record<DeliverySpeed, number>>;
+
+const SUMMARY_COLUMNS = "id, title, price_pence, size, delivery_speeds, front_photo_path, status";
+const PHOTO_BUCKET = "listing-photos";
+const GENERIC_ERROR = "We couldn't load this. Check your connection and try again.";
+
+export async function searchShop(filters: ShopFilters): Promise<Result<ListingSummary[]>> {
+  const { data, error } = await supabase
+    .rpc("search_shop", {
+      p_query: filters.query.trim(),
+      p_sold_by: filters.soldBy,
+      p_sizes: filters.sizes,
+      p_min_price_pence: filters.priceRange?.minPence,
+      p_max_price_pence: filters.priceRange?.maxPence,
+      p_colours: filters.colours,
+      p_brand_ids: filters.brandIds,
+      p_conditions: filters.conditions,
+      p_delivery_speeds: filters.deliverySpeeds,
+    })
+    .select(SUMMARY_COLUMNS);
+  if (error) {
+    console.error("Searching the Shop failed", error);
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function getListing(id: string): Promise<Result<ListingDetail | null>> {
+  const { data, error } = await supabase
+    .from("listings")
+    .select("*, brand:brands(name), seller:profiles!listings_seller_id_fkey(username, display_name, avatar_path, is_verified_brand)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    console.error("Loading listing failed", error);
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+/** Other live listings in the same category that share a colour. */
+export async function getMoreLikeThis(listing: ListingDetail): Promise<Result<ListingSummary[]>> {
+  if (!listing.category) {
+    return { ok: true, value: [] };
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .select(SUMMARY_COLUMNS)
+    .eq("status", "live")
+    .eq("category", listing.category)
+    .overlaps("colours", listing.colours)
+    .neq("id", listing.id)
+    .order("published_at", { ascending: false })
+    .limit(6);
+  if (error) {
+    console.error("Loading similar listings failed", error);
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function getShopOptions(): Promise<Result<ShopOptions>> {
+  const [options, brands] = await Promise.all([
+    supabase.from("listing_options").select("kind, value").order("position"),
+    supabase.from("brands").select("id, name").eq("is_banned", false).order("name"),
+  ]);
+  if (options.error || brands.error) {
+    console.error("Loading Shop filters failed", options.error ?? brands.error);
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  const valuesOf = (kind: string) => options.data.filter((option) => option.kind === kind).map((option) => option.value);
+  return {
+    ok: true,
+    value: {
+      sizes: valuesOf("size"),
+      colours: valuesOf("colour"),
+      conditions: valuesOf("condition"),
+      brands: brands.data,
+    },
+  };
+}
+
+export async function getPostagePrices(): Promise<Result<PostagePrices>> {
+  const { data, error } = await supabase.from("postage_prices").select("speed, price_pence");
+  if (error) {
+    console.error("Loading postage prices failed", error);
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  return { ok: true, value: Object.fromEntries(data.map((row) => [row.speed, row.price_pence])) };
+}
+
+export function photoUrl(path: string): string {
+  return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** £8 for whole pounds, £8.50 otherwise. */
+export function formatPrice(pence: number): string {
+  const pounds = pence / 100;
+  return `£${Number.isInteger(pounds) ? pounds : pounds.toFixed(2)}`;
+}
+
+export function deliveryLabel(speed: DeliverySpeed): string {
+  return DELIVERY_SPEEDS.find((option) => option.speed === speed)?.label ?? speed;
+}
+
+/** The fastest speed worth showing on a tile; standard delivery goes without saying. */
+export function fastestDelivery(speeds: DeliverySpeed[]): string | null {
+  const fastest = DELIVERY_SPEEDS.find((option) => option.speed !== "standard" && speeds.includes(option.speed));
+  return fastest?.label ?? null;
+}
+
+export function activeFilterCount(filters: ShopFilters): number {
+  return [
+    filters.soldBy !== "everyone",
+    filters.priceRange !== null,
+    ...[filters.sizes, filters.colours, filters.brandIds, filters.conditions, filters.deliverySpeeds].map(
+      (list) => list.length > 0,
+    ),
+  ].filter(Boolean).length;
+}

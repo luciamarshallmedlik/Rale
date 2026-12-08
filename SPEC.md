@@ -76,6 +76,7 @@ These values are stored as server-side settings so they can change without an ap
 | Checkout | One seller per checkout. Items from the same seller share postage. |
 | Delivery provider | CitySprint only |
 | Delivery speeds | Same day (London only), next day and standard (all UK) |
+| UK postage | Same day £7.99, next day £4.99, standard £3.50 (*placeholder* until CitySprint confirms rates) |
 | Same-day confirm deadline | 2 hours after the order, and before 2pm (*placeholder*) |
 | Next-day and standard confirm deadline | 48 hours after the order |
 | Missed same-day deadline | Order switches to next day, and the buyer is refunded the postage difference |

@@ -6,6 +6,7 @@ export const colors = {
   muted: "#6B665F",
   navInactive: "#6A655E",
   line: "#DDD7CD",
+  chipLine: "#CFC8BD",
   divider: "#EEE9E1",
   surface: "#FFFFFF",
   placeholder: "#ECE7DF",
@@ -23,6 +24,7 @@ export const fonts = {
 
 export const radius = {
   small: 8,
+  photo: 10,
   input: 12,
   card: 16,
   pill: 999,

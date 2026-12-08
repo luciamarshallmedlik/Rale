@@ -58,6 +58,136 @@ export type Database = {
         }
         Relationships: []
       }
+      brands: {
+        Row: {
+          id: number
+          is_banned: boolean
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          is_banned?: boolean
+          name: string
+        }
+        Update: {
+          id?: never
+          is_banned?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      listing_options: {
+        Row: {
+          kind: string
+          position: number
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          position: number
+          value: string
+        }
+        Update: {
+          kind?: string
+          position?: number
+          value?: string
+        }
+        Relationships: []
+      }
+      listings: {
+        Row: {
+          back_photo_path: string | null
+          brand_id: number | null
+          category: string | null
+          colours: string[]
+          condition: string | null
+          created_at: string
+          delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          description: string
+          fabric: string
+          front_photo_path: string | null
+          id: string
+          price_pence: number | null
+          published_at: string | null
+          seller_id: string
+          size: string | null
+          status: Database["public"]["Enums"]["listing_status"]
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          back_photo_path?: string | null
+          brand_id?: number | null
+          category?: string | null
+          colours?: string[]
+          condition?: string | null
+          created_at?: string
+          delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          description?: string
+          fabric?: string
+          front_photo_path?: string | null
+          id?: string
+          price_pence?: number | null
+          published_at?: string | null
+          seller_id: string
+          size?: string | null
+          status?: Database["public"]["Enums"]["listing_status"]
+          title?: string
+        }
+        Update: {
+          back_photo_path?: string | null
+          brand_id?: number | null
+          category?: string | null
+          colours?: string[]
+          condition?: string | null
+          created_at?: string
+          delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          description?: string
+          fabric?: string
+          front_photo_path?: string | null
+          id?: string
+          price_pence?: number | null
+          published_at?: string | null
+          seller_id?: string
+          size?: string | null
+          status?: Database["public"]["Enums"]["listing_status"]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      postage_prices: {
+        Row: {
+          price_pence: number
+          speed: Database["public"]["Enums"]["delivery_speed"]
+        }
+        ComputedFields: never
+        Insert: {
+          price_pence: number
+          speed: Database["public"]["Enums"]["delivery_speed"]
+        }
+        Update: {
+          price_pence?: number
+          speed?: Database["public"]["Enums"]["delivery_speed"]
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -65,6 +195,8 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          is_suspended: boolean
+          is_verified_brand: boolean
           style_tags: string[]
           username: string
         }
@@ -75,6 +207,8 @@ export type Database = {
           created_at?: string
           display_name: string
           id: string
+          is_suspended?: boolean
+          is_verified_brand?: boolean
           style_tags?: string[]
           username: string
         }
@@ -84,10 +218,46 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          is_suspended?: boolean
+          is_verified_brand?: boolean
           style_tags?: string[]
           username?: string
         }
         Relationships: []
+      }
+      saved_listings: {
+        Row: {
+          created_at: string
+          listing_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_listings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_listings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -103,10 +273,51 @@ export type Database = {
         }
         Returns: string
       }
+      search_shop: {
+        Args: {
+          p_brand_ids?: number[]
+          p_colours?: string[]
+          p_conditions?: string[]
+          p_delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          p_limit?: number
+          p_max_price_pence?: number
+          p_min_price_pence?: number
+          p_offset?: number
+          p_query?: string
+          p_sizes?: string[]
+          p_sold_by?: string
+        }
+        Returns: {
+          back_photo_path: string | null
+          brand_id: number | null
+          category: string | null
+          colours: string[]
+          condition: string | null
+          created_at: string
+          delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          description: string
+          fabric: string
+          front_photo_path: string | null
+          id: string
+          price_pence: number | null
+          published_at: string | null
+          seller_id: string
+          size: string | null
+          status: Database["public"]["Enums"]["listing_status"]
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "listings"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      delivery_speed: "same_day" | "next_day" | "standard"
+      listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -236,6 +447,9 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      delivery_speed: ["same_day", "next_day", "standard"],
+      listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
+    },
   },
 } as const
