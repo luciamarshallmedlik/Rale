@@ -1,19 +1,52 @@
-import { Stack } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
+import { type ColorValue, useWindowDimensions } from "react-native";
 
-import { colors } from "@/constants/colors";
+import { Icon, type IconName } from "@/components/icon";
+import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
+
+// Screens that live inside the tabs but have no tab button. (`href: null` would turn the route off entirely.)
+const NO_BUTTON = { display: "none" } as const;
+
+function tabIcon(name: IconName) {
+  return function TabIcon({ color }: { color: ColorValue }) {
+    return <Icon name={name} size={22} color={color} />;
+  };
+}
 
 export default function AppLayout() {
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
+
   return (
-    <Stack
+    <Tabs
+      backBehavior="history"
       screenOptions={{
-        headerTitle: "",
-        headerShadowVisible: false,
-        headerTintColor: colors.ink,
-        headerStyle: { backgroundColor: colors.background },
-        contentStyle: { backgroundColor: colors.background },
+        headerShown: false,
+        tabBarPosition: isWide ? "left" : "bottom",
+        tabBarVariant: isWide ? "material" : "uikit",
+        tabBarLabelPosition: "below-icon",
+        tabBarActiveTintColor: colors.ink,
+        tabBarInactiveTintColor: colors.navInactive,
+        tabBarActiveBackgroundColor: isWide ? colors.selected : undefined,
+        tabBarLabelStyle: { fontFamily: fonts.body, fontSize: isWide ? 11 : 10 },
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopColor: colors.line,
+          borderRightColor: colors.line,
+        },
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-    </Stack>
+      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: tabIcon("home") }} />
+      <Tabs.Screen name="inspiration" options={{ title: "Inspiration", tabBarIcon: tabIcon("inspiration") }} />
+      <Tabs.Screen name="shop" options={{ title: "Shop", tabBarIcon: tabIcon("shop") }} />
+      <Tabs.Screen name="wardrobe" options={{ title: "Wardrobe", tabBarIcon: tabIcon("wardrobe") }} />
+      <Tabs.Screen name="sell" options={{ title: "Sell", tabBarIcon: tabIcon("sell") }} />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: "Settings", tabBarIcon: tabIcon("settings"), tabBarItemStyle: isWide ? undefined : NO_BUTTON }}
+      />
+      <Tabs.Screen name="profile/[username]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="edit-profile" options={{ tabBarItemStyle: NO_BUTTON }} />
+    </Tabs>
   );
 }

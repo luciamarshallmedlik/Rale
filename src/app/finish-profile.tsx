@@ -5,7 +5,7 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { FormScreen } from "@/components/form-screen";
 import { TextField } from "@/components/text-field";
-import { colors } from "@/constants/colors";
+import { colors, fonts } from "@/constants/theme";
 import { toIsoDate } from "@/lib/date-of-birth";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -126,10 +126,12 @@ export default function FinishProfile() {
 const styles = StyleSheet.create({
   text: {
     flexShrink: 1,
+    fontFamily: fonts.body,
     fontSize: 15,
     color: colors.ink,
   },
   hint: {
+    fontFamily: fonts.body,
     fontSize: 13,
     color: colors.muted,
   },

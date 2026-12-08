@@ -1,15 +1,26 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors } from "@/constants/colors";
+import { BackButton } from "@/components/back-button";
+import { colors, fonts } from "@/constants/theme";
 
-export function FormScreen({ title, children }: { title: string; children: ReactNode }) {
+type FormScreenProps = {
+  title: string;
+  showBack?: boolean;
+  children: ReactNode;
+};
+
+export function FormScreen({ title, showBack = false, children }: FormScreenProps) {
+  const insets = useSafeAreaInsets();
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.screen}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {showBack ? <BackButton /> : null}
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
@@ -25,16 +36,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    gap: 16,
-    padding: 24,
-    paddingTop: 64,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 32,
     width: "100%",
-    maxWidth: 420,
+    maxWidth: 440,
     alignSelf: "center",
   },
   title: {
-    fontSize: 28,
+    marginBottom: 8,
+    fontFamily: fonts.serifItalic,
+    fontSize: 40,
+    lineHeight: 44,
     color: colors.ink,
-    textTransform: "uppercase",
   },
 });

@@ -1,16 +1,19 @@
-import {
-  BricolageGrotesque_600SemiBold,
-  useFonts,
-} from "@expo-google-fonts/bricolage-grotesque";
+import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque";
+import { InstrumentSerif_400Regular_Italic } from "@expo-google-fonts/instrument-serif";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
-import { colors } from "@/constants/colors";
+import { colors, fonts } from "@/constants/theme";
 import { SessionProvider, useSession } from "@/lib/session";
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ BricolageGrotesque_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_700Bold,
+    InstrumentSerif_400Regular_Italic,
+    [fonts.body]: require("../../assets/fonts/ClashDisplay-Medium.ttf"),
+  });
 
   if (fontError) {
     throw fontError;
@@ -69,6 +72,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   errorText: {
+    fontFamily: fonts.body,
     fontSize: 16,
     color: colors.ink,
     textAlign: "center",

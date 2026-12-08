@@ -1,0 +1,32 @@
+// The prototype's design tokens. Every screen takes its colours, fonts and corner sizes from here.
+
+export const colors = {
+  background: "#F5F2EC",
+  ink: "#151413",
+  muted: "#6B665F",
+  navInactive: "#6A655E",
+  line: "#DDD7CD",
+  divider: "#EEE9E1",
+  surface: "#FFFFFF",
+  placeholder: "#ECE7DF",
+  selected: "#E9E3D8",
+  highlight: "#D7E04A",
+  error: "#B3261E",
+} as const;
+
+// Custom fonts carry their weight in the family name, so never set fontWeight alongside these.
+export const fonts = {
+  body: "ClashDisplay-Medium",
+  serifItalic: "InstrumentSerif_400Regular_Italic",
+  logo: "BricolageGrotesque_700Bold",
+} as const;
+
+export const radius = {
+  small: 8,
+  input: 12,
+  card: 16,
+  pill: 999,
+} as const;
+
+// Screens wider than this get the sidebar instead of the bottom tab bar.
+export const WIDE_SCREEN = 768;

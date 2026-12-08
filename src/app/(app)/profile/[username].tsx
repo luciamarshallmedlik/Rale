@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
+import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
-import { colors } from "@/constants/colors";
+import { colors, fonts, radius } from "@/constants/theme";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
 import { useSession } from "@/lib/session";
 
@@ -15,6 +17,7 @@ export default function ProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const { profile: ownProfile } = useSession();
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     let current = true;
@@ -50,7 +53,10 @@ export default function ProfileScreen() {
   const isOwn = ownProfile?.id === profile.id;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+      <View style={styles.back}>
+        <BackButton />
+      </View>
       <Avatar path={profile.avatar_path} name={profile.display_name} size={96} />
       <Text accessibilityRole="header" style={styles.name}>
         {profile.display_name}
@@ -82,19 +88,23 @@ const styles = StyleSheet.create({
   content: {
     alignItems: "center",
     gap: 12,
-    padding: 24,
-    paddingTop: 64,
+    paddingHorizontal: 16,
+    paddingBottom: 32,
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
   },
+  back: {
+    alignSelf: "stretch",
+  },
   name: {
-    fontSize: 24,
+    fontFamily: fonts.serifItalic,
+    fontSize: 34,
     color: colors.ink,
-    textTransform: "uppercase",
   },
   username: {
-    fontSize: 15,
+    fontFamily: fonts.body,
+    fontSize: 14,
     color: colors.muted,
   },
   tags: {
@@ -106,14 +116,16 @@ const styles = StyleSheet.create({
   tag: {
     borderWidth: 1,
     borderColor: colors.ink,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     paddingHorizontal: 12,
     paddingVertical: 4,
+    fontFamily: fonts.body,
     fontSize: 13,
     color: colors.ink,
   },
   bio: {
-    fontSize: 16,
+    fontFamily: fonts.body,
+    fontSize: 15,
     color: colors.ink,
     textAlign: "center",
   },

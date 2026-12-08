@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { FormScreen } from "@/components/form-screen";
 import { TextField } from "@/components/text-field";
-import { colors } from "@/constants/colors";
+import { colors, fonts } from "@/constants/theme";
 import { supabase } from "@/lib/supabase";
 
 export default function LogIn() {
@@ -32,7 +32,7 @@ export default function LogIn() {
   }
 
   return (
-    <FormScreen title="Welcome back">
+    <FormScreen showBack title="Welcome back">
       <TextField
         label="Email"
         value={email}
@@ -64,10 +64,12 @@ export default function LogIn() {
 
 const styles = StyleSheet.create({
   text: {
+    fontFamily: fonts.body,
     fontSize: 15,
     color: colors.ink,
   },
   link: {
-    color: colors.accent,
+    color: colors.ink,
+    textDecorationLine: "underline",
   },
 });

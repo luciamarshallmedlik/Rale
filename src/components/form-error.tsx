@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from "react-native";
 
-import { colors } from "@/constants/colors";
+import { colors, fonts } from "@/constants/theme";
 
 export function FormError({ message }: { message: string | null }) {
   if (!message) {
@@ -15,6 +15,7 @@ export function FormError({ message }: { message: string | null }) {
 
 const styles = StyleSheet.create({
   error: {
+    fontFamily: fonts.body,
     color: colors.error,
     fontSize: 14,
   },

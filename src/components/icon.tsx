@@ -1,0 +1,42 @@
+import type { ColorValue } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
+
+// Line icons copied from the prototype (24 x 24 grid, 1.7 stroke).
+const ICONS = {
+  home: <Path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />,
+  inspiration: <Path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
+  shop: (
+    <>
+      <Path d="M5 8h14l-1 13H6L5 8Z" />
+      <Path d="M9 8V6a3 3 0 0 1 6 0v2" />
+    </>
+  ),
+  wardrobe: (
+    <>
+      <Path d="M12 7a2 2 0 1 1 2-2" />
+      <Path d="M12 7v1.5L3 15v2h18v-2l-9-6.5" />
+    </>
+  ),
+  sell: (
+    <>
+      <Path d="M3 12V4h8l10 10-8 8z" />
+      <Circle cx={7.5} cy={8.5} r={1.5} />
+    </>
+  ),
+  settings: (
+    <>
+      <Circle cx={12} cy={12} r={3} />
+      <Path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </>
+  ),
+};
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: ColorValue }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7}>
+      {ICONS[name]}
+    </Svg>
+  );
+}

@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors } from "@/constants/colors";
+import { colors, fonts } from "@/constants/theme";
 import { avatarUrl } from "@/lib/profiles";
 
 type AvatarProps = {
@@ -27,9 +27,10 @@ const styles = StyleSheet.create({
   placeholder: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.line,
+    backgroundColor: colors.placeholder,
   },
   initial: {
+    fontFamily: fonts.body,
     color: colors.ink,
   },
 });
