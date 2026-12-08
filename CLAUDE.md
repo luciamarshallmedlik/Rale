@@ -13,6 +13,9 @@ Expo-specific rules (check the versioned docs, use `npx expo install`, Expo Rout
 - `npm test`: behaviour tests (Jest + React Native Testing Library). Tests live in `__tests__/`, never in `src/app/`, because every file there becomes a screen.
 - `npm run typecheck` and `npm run lint`: run both, plus the tests, before calling any task done
 - App config comes from `.env.local` (copied from `.env.example`). It is git-ignored.
+- Database changes are SQL migrations in `supabase/migrations/` (`npx supabase migration new <name>`). Preview with `npx supabase db push --dry-run --remote`, apply with `npx supabase db push --remote`. There is no local database (no Docker), so `--remote` is always needed.
+- After a migration, run `npm run db:types` to regenerate `src/lib/database.types.ts`. Never edit that file by hand.
+- Database rules (RLS, functions) have no automated tests yet, because pgTAP needs Docker. Check them against the real project with a script before committing.
 
 ## How to work
 You are a senior engineer building production software that another engineer will inherit.

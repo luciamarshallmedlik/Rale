@@ -37,7 +37,7 @@ Each outside service sits behind one module in the codebase, so going live in M4
 | AI (capture drafts, wardrobe, rules) | Real from the start | No change |
 | Stripe | Test mode: test cards, no real money | Live keys |
 | CitySprint | A simulator in the admin app that moves an order through collection, delivery and failed delivery | Real API and tracking updates |
-| Email | Not sent. In-app notifications only. | Real emails |
+| Email | Not sent. In-app notifications only. Supabase "Confirm email" is off. | Real emails, and "Confirm email" back on |
 | Push notifications | Real on test builds | No change |
 | Automated content checks (P3) | Off. All reported content goes to the manual queue. | Real checks before publishing |
 
