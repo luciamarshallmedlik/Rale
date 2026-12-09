@@ -77,6 +77,22 @@ export type Database = {
         }
         Relationships: []
       }
+      business_rules: {
+        Row: {
+          key: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: number
+        }
+        Update: {
+          key?: string
+          value?: number
+        }
+        Relationships: []
+      }
       listing_options: {
         Row: {
           kind: string
@@ -96,8 +112,33 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_transcripts: {
+        Row: {
+          listing_id: string
+          transcript: string
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          transcript?: string
+        }
+        Update: {
+          listing_id?: string
+          transcript?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_transcripts_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
+          ai_status: string | null
           back_photo_path: string | null
           brand_id: number | null
           category: string | null
@@ -118,6 +159,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_status?: string | null
           back_photo_path?: string | null
           brand_id?: number | null
           category?: string | null
@@ -137,6 +179,7 @@ export type Database = {
           title?: string
         }
         Update: {
+          ai_status?: string | null
           back_photo_path?: string | null
           brand_id?: number | null
           category?: string | null
@@ -264,6 +307,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      capture_piece: {
+        Args: {
+          p_back_photo_path: string
+          p_front_photo_path: string
+          p_transcript: string
+        }
+        Returns: string
+      }
       complete_sign_up: {
         Args: {
           p_accepted_terms: boolean
@@ -272,6 +323,24 @@ export type Database = {
           p_username: string
         }
         Returns: string
+      }
+      confirm_draft: { Args: { p_listing_id: string }; Returns: undefined }
+      delete_draft: { Args: { p_listing_id: string }; Returns: undefined }
+      save_draft: {
+        Args: {
+          p_brand_id?: number
+          p_category?: string
+          p_colours?: string[]
+          p_condition?: string
+          p_delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          p_description?: string
+          p_fabric?: string
+          p_listing_id: string
+          p_price_pence?: number
+          p_size?: string
+          p_title?: string
+        }
+        Returns: undefined
       }
       search_shop: {
         Args: {
@@ -288,6 +357,7 @@ export type Database = {
           p_sold_by?: string
         }
         Returns: {
+          ai_status: string | null
           back_photo_path: string | null
           brand_id: number | null
           category: string | null

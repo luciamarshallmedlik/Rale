@@ -12,6 +12,7 @@ export const colors = {
   placeholder: "#ECE7DF",
   selected: "#E9E3D8",
   highlight: "#D7E04A",
+  cobalt: "#2340D9",
   error: "#B3261E",
 } as const;
 

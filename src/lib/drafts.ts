@@ -1,0 +1,155 @@
+import type { DeliverySpeed, Result } from "@/lib/listings";
+import { supabase } from "@/lib/supabase";
+
+/** A draft listing as its seller sees it while checking it. */
+export type Draft = {
+  id: string;
+  title: string;
+  brand_id: number | null;
+  category: string | null;
+  size: string | null;
+  colours: string[];
+  fabric: string;
+  condition: string | null;
+  description: string;
+  price_pence: number | null;
+  delivery_speeds: DeliverySpeed[];
+  front_photo_path: string | null;
+  back_photo_path: string | null;
+  brand: { name: string; is_banned: boolean } | null;
+};
+
+export type DraftChanges = Omit<Draft, "id" | "front_photo_path" | "back_photo_path" | "brand">;
+
+export type Brand = { id: number; name: string; is_banned: boolean };
+
+export type DraftOptions = {
+  categories: string[];
+  sizes: string[];
+  colours: string[];
+  conditions: string[];
+  brands: Brand[];
+};
+
+const DRAFT_COLUMNS =
+  "id, title, brand_id, category, size, colours, fabric, condition, description, price_pence, delivery_speeds, front_photo_path, back_photo_path, brand:brands(name, is_banned)";
+const LOAD_ERROR = "We couldn't load your drafts. Check your connection and try again.";
+const SAVE_ERROR = "We couldn't save that. Check your connection and try again.";
+
+// Errors raised by the draft functions carry messages written for users.
+const USER_ERROR_CODES = new Set(["22023", "P0002", "42501"]);
+
+export const MAX_COLOURS = 3;
+
+/** Every field the seller must fill in before a draft can go live, in the order they appear. */
+export function missingFields(draft: DraftChanges): string[] {
+  const missing: [string, boolean][] = [
+    ["Title", draft.title.trim() === ""],
+    ["Brand", draft.brand_id === null],
+    ["Category", draft.category === null],
+    ["Size", draft.size === null],
+    ["Condition", draft.condition === null],
+    ["Price", draft.price_pence === null],
+    ["Delivery", draft.delivery_speeds.length === 0],
+  ];
+  return missing.filter(([, isMissing]) => isMissing).map(([name]) => name);
+}
+
+/** Turns "12" or "£12.50" into pence. Null unless it's whole pounds and pence from £1 to £10,000. */
+export function parsePrice(text: string): number | null {
+  const match = /^£?\s*(\d{1,5})(?:\.(\d{2}))?$/.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const pence = Number(match[1]) * 100 + Number(match[2] ?? 0);
+  return pence >= 100 && pence <= 1_000_000 ? pence : null;
+}
+
+/** 1250 → "12.50", 1200 → "12", for the price field. */
+export function priceInput(pence: number | null): string {
+  if (pence === null) {
+    return "";
+  }
+  return pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2);
+}
+
+export async function getDrafts(userId: string): Promise<Result<Draft[]>> {
+  const { data, error } = await supabase
+    .from("listings")
+    .select(DRAFT_COLUMNS)
+    .eq("seller_id", userId)
+    .eq("status", "draft")
+    .order("created_at");
+  if (error) {
+    console.error("Loading drafts failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function getDraft(id: string): Promise<Result<Draft | null>> {
+  const { data, error } = await supabase.from("listings").select(DRAFT_COLUMNS).eq("id", id).eq("status", "draft").maybeSingle();
+  if (error) {
+    console.error("Loading draft failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function getDraftOptions(): Promise<Result<DraftOptions>> {
+  const [options, brands] = await Promise.all([
+    supabase.from("listing_options").select("kind, value").order("position"),
+    supabase.from("brands").select("id, name, is_banned").order("name"),
+  ]);
+  if (options.error || brands.error) {
+    console.error("Loading listing options failed", options.error ?? brands.error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  const valuesOf = (kind: string) => options.data.filter((option) => option.kind === kind).map((option) => option.value);
+  return {
+    ok: true,
+    value: {
+      categories: valuesOf("category"),
+      sizes: valuesOf("size"),
+      colours: valuesOf("colour"),
+      conditions: valuesOf("condition"),
+      brands: brands.data,
+    },
+  };
+}
+
+function failure(action: string, error: { code: string; message: string }): Result<null> {
+  if (USER_ERROR_CODES.has(error.code)) {
+    return { ok: false, message: error.message };
+  }
+  console.error(`${action} failed`, error);
+  return { ok: false, message: SAVE_ERROR };
+}
+
+/** Empty fields are left out, so the database stores them as empty (null). */
+export async function saveDraft(id: string, changes: DraftChanges): Promise<Result<null>> {
+  const { error } = await supabase.rpc("save_draft", {
+    p_listing_id: id,
+    p_title: changes.title,
+    p_brand_id: changes.brand_id ?? undefined,
+    p_category: changes.category ?? undefined,
+    p_size: changes.size ?? undefined,
+    p_colours: changes.colours,
+    p_fabric: changes.fabric,
+    p_condition: changes.condition ?? undefined,
+    p_description: changes.description,
+    p_price_pence: changes.price_pence ?? undefined,
+    p_delivery_speeds: changes.delivery_speeds,
+  });
+  return error ? failure("Saving draft", error) : { ok: true, value: null };
+}
+
+export async function confirmDraft(id: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("confirm_draft", { p_listing_id: id });
+  return error ? failure("Confirming draft", error) : { ok: true, value: null };
+}
+
+export async function deleteDraft(id: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("delete_draft", { p_listing_id: id });
+  return error ? failure("Deleting draft", error) : { ok: true, value: null };
+}

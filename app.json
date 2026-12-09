@@ -8,7 +8,12 @@
     "scheme": "rale",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "app.rale",
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "RALE turns what you say into text on your phone, so it can fill in the details of each piece.",
+        "NSMicrophoneUsageDescription": "RALE listens while you describe a piece, so it can fill in the details for you."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +22,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "app.rale",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "output": "single",
@@ -37,14 +47,44 @@
         "expo-image-picker",
         {
           "photosPermission": "RALE uses your photos so you can add a profile photo.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": "RALE uses your camera to photograph the pieces you sell.",
+          "microphonePermission": "RALE listens while you describe a piece, so it can fill in the details for you."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "RALE uses your camera to photograph the pieces you sell.",
+          "microphonePermission": "RALE listens while you describe a piece, so it can fill in the details for you.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "RALE listens while you describe a piece, so it can fill in the details for you.",
+          "speechRecognitionPermission": "RALE turns what you say into text on your phone, so it can fill in the details of each piece.",
+          "androidSpeechServicePackages": [
+            "com.google.android.as",
+            "com.google.android.googlequicksearchbox"
+          ]
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "raleapp",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "16a2ba61-ba89-49be-a4c3-b30e7e715576"
+      }
     }
   }
 }

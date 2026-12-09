@@ -151,10 +151,13 @@ As a seller, I want to list many pieces in one session by holding them up to my 
 As a seller, I want the app to guide me through each piece.
 - For each piece, the app asks me to hold up the front, then takes a full-resolution photo. It then does the same for the back.
 - I can retake either photo before moving on.
-- While each piece is on screen, I say its details out loud. The app shows which details to mention: brand, size, condition, colour, fabric and price.
-- Saying "Next" or tapping Next moves to the next piece.
+- While each piece is on screen, I say its details out loud. The app shows which details to mention: brand, size, condition, colour, fabric and price. Each one is crossed out once I seem to have said it.
+- Saying "Photo" or tapping the button takes each photo.
+- Saying "Next" or tapping Next moves to the next piece. If a detail seems missing, the app tells me which ones first; saying "Next" again carries on anyway.
+- Saying "Finished" or tapping Finished ends the session and takes me to my drafts (S4).
 - The camera feed is never recorded as a video, and no video is stored.
-- Each piece's photos and voice clip upload as soon as I move on. Photos are compressed on the phone to about 500 KB each before upload.
+- What I say is turned into text on the phone, using the phone's own speech recognition. My voice is never recorded or uploaded; only the text is kept, on the draft.
+- Each piece's photos and text upload as soon as I move on. Photos are compressed on the phone to about 500 KB each before upload.
 - If the app closes, loses signal or the phone locks, every piece already captured is kept, and I can carry on from the next one.
 - There's no limit per session. After 200 pieces in a day, I see a message saying I've reached today's limit.
 
@@ -162,7 +165,6 @@ As a seller, I want the app to guide me through each piece.
 As a seller, I want each piece to become a filled-in draft.
 - Each captured piece becomes one draft listing.
 - The AI fills in: title, brand, category, size, colours, fabric, condition, a short description and a suggested price, using the photos and what I said.
-- My voice clip is turned into text, then deleted. Only the text is kept, on the draft.
 - If the AI can't work out a field, the field is left empty and marked "Add this", never guessed.
 - If the AI fails completely for a piece, the draft is still created with its photos, and every field is marked "Add this".
 - No draft is ever published without my confirmation.
