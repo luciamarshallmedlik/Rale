@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
+import { requestAiDraft } from "@/lib/ai-drafts";
 import { supabase } from "@/lib/supabase";
 
 /** One captured piece, kept on the phone until its draft listing exists. */
@@ -81,7 +82,7 @@ async function uploadPiece(userId: string, piece: CapturedPiece): Promise<Upload
     return { ok: false, message: GENERIC_ERROR, retryable: true };
   }
 
-  const { error } = await supabase.rpc("capture_piece", {
+  const { data: listingId, error } = await supabase.rpc("capture_piece", {
     p_front_photo_path: frontPath,
     p_back_photo_path: backPath,
     p_transcript: piece.transcript,
@@ -93,6 +94,7 @@ async function uploadPiece(userId: string, piece: CapturedPiece): Promise<Upload
     console.error("Creating draft from capture failed", error);
     return { ok: false, message: GENERIC_ERROR, retryable: true };
   }
+  requestAiDraft(listingId);
   return { ok: true };
 }
 

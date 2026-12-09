@@ -1,15 +1,19 @@
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { isBeingDrafted, requestAiDraft } from "@/lib/ai-drafts";
 import { confirmDraft, deleteListing, type Draft, getDrafts, missingFields } from "@/lib/drafts";
 import { formatPrice, photoUrl } from "@/lib/listings";
 import { useSession } from "@/lib/session";
+
+// How often the list refreshes while the AI is still filling in pieces.
+const REFRESH_MS = 4000;
 
 type DraftsState =
   | { status: "loading" }
@@ -34,8 +38,12 @@ export default function Drafts() {
     }
     let current = true;
     getDrafts(userId).then((result) => {
-      if (current) {
-        setState(result.ok ? { status: "loaded", drafts: result.value } : { status: "error", message: result.message });
+      if (!current) {
+        return;
+      }
+      setState(result.ok ? { status: "loaded", drafts: result.value } : { status: "error", message: result.message });
+      if (result.ok) {
+        result.value.filter(isBeingDrafted).forEach((draft) => requestAiDraft(draft.id));
       }
     });
     return () => {
@@ -46,6 +54,22 @@ export default function Drafts() {
   useFocusEffect(load);
 
   const drafts = state.status === "loaded" ? state.drafts : [];
+  const anyBeingDrafted = drafts.some(isBeingDrafted);
+
+  useEffect(() => {
+    if (!anyBeingDrafted) {
+      return;
+    }
+    let stopLoading: () => void = () => undefined;
+    const timer = setInterval(() => {
+      stopLoading();
+      stopLoading = load();
+    }, REFRESH_MS);
+    return () => {
+      clearInterval(timer);
+      stopLoading();
+    };
+  }, [anyBeingDrafted, load]);
   const ready = drafts.filter((draft) => missingFields(draft).length === 0 && !draft.brand?.is_banned);
 
   async function remove(id: string) {
@@ -211,6 +235,14 @@ export default function Drafts() {
 }
 
 function DraftStatus({ draft }: { draft: Draft }) {
+  if (isBeingDrafted(draft)) {
+    return (
+      <View style={styles.drafting}>
+        <ActivityIndicator size="small" color={colors.muted} />
+        <Text style={styles.meta}>Filling in the details</Text>
+      </View>
+    );
+  }
   if (draft.brand?.is_banned) {
     return <Text style={styles.problem}>Change the brand: RALE doesn&apos;t allow it</Text>;
   }
@@ -231,6 +263,11 @@ function DraftStatus({ draft }: { draft: Draft }) {
 }
 
 const styles = StyleSheet.create({
+  drafting: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

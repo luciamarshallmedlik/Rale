@@ -1,10 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { requestAiDraft } from "@/lib/ai-drafts";
 import { addToQueue, loadQueue, uploadQueue } from "@/lib/capture-queue";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+jest.mock("@/lib/ai-drafts", () => ({ requestAiDraft: jest.fn() }));
 jest.mock("expo-image-manipulator", () => ({ ImageManipulator: {}, SaveFormat: { JPEG: "jpeg" } }));
 
 const mockUpload = jest.fn();
@@ -35,6 +37,7 @@ test("a captured piece uploads its photos, becomes a draft, and leaves the phone
     p_back_photo_path: "u1/abc123_back.jpg",
     p_transcript: "Ganni, size 10",
   });
+  expect(requestAiDraft).toHaveBeenCalledWith("listing-id");
   expect(await loadQueue("u1")).toEqual([]);
 });
 

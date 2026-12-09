@@ -12,7 +12,7 @@ export type ListingSummary = Pick<
   "id" | "title" | "price_pence" | "size" | "delivery_speeds" | "front_photo_path" | "status"
 >;
 
-export type ListingDetail = Omit<ListingRow, "ai_status"> & {
+export type ListingDetail = Omit<ListingRow, "ai_status" | "ai_started_at"> & {
   brand: { name: string } | null;
   seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean } | null;
 };

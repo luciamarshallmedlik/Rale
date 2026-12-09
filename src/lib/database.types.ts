@@ -58,6 +58,54 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_drafting_runs: {
+        Row: {
+          cache_creation_input_tokens: number
+          cache_read_input_tokens: number
+          created_at: string
+          error: string | null
+          id: number
+          input_tokens: number
+          listing_id: string
+          model: string
+          outcome: string
+          output_tokens: number
+        }
+        ComputedFields: never
+        Insert: {
+          cache_creation_input_tokens?: number
+          cache_read_input_tokens?: number
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          listing_id: string
+          model: string
+          outcome: string
+          output_tokens?: number
+        }
+        Update: {
+          cache_creation_input_tokens?: number
+          cache_read_input_tokens?: number
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          listing_id?: string
+          model?: string
+          outcome?: string
+          output_tokens?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_drafting_runs_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           id: number
@@ -138,6 +186,7 @@ export type Database = {
       }
       listings: {
         Row: {
+          ai_started_at: string | null
           ai_status: string | null
           back_photo_path: string | null
           brand_id: number | null
@@ -159,6 +208,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_started_at?: string | null
           ai_status?: string | null
           back_photo_path?: string | null
           brand_id?: number | null
@@ -179,6 +229,7 @@ export type Database = {
           title?: string
         }
         Update: {
+          ai_started_at?: string | null
           ai_status?: string | null
           back_photo_path?: string | null
           brand_id?: number | null
@@ -356,6 +407,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_ai_draft: {
+        Args: {
+          p_brand_id: number
+          p_category: string
+          p_colours: string[]
+          p_condition: string
+          p_description: string
+          p_fabric: string
+          p_listing_id: string
+          p_price_pence: number
+          p_size: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       capture_piece: {
         Args: {
           p_back_photo_path: string
@@ -363,6 +429,10 @@ export type Database = {
           p_transcript: string
         }
         Returns: string
+      }
+      claim_ai_drafting: {
+        Args: { p_listing_id: string; p_seller_id: string }
+        Returns: boolean
       }
       complete_sign_up: {
         Args: {
@@ -406,6 +476,7 @@ export type Database = {
           p_sold_by?: string
         }
         Returns: {
+          ai_started_at: string | null
           ai_status: string | null
           back_photo_path: string | null
           brand_id: number | null

@@ -30,6 +30,7 @@ jest.mock("expo-router", () => ({ router: { back: jest.fn() }, useLocalSearchPar
 const draft: Draft = {
   id: "draft-id",
   status: "draft",
+  ai_status: "drafted",
   title: "Green silk wrap dress",
   brand_id: null,
   category: "Dresses",
