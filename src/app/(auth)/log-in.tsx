@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 
@@ -10,6 +10,7 @@ import { colors, fonts } from "@/constants/theme";
 import { supabase } from "@/lib/supabase";
 
 export default function LogIn() {
+  const { passwordChanged } = useLocalSearchParams<{ passwordChanged?: string }>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,11 @@ export default function LogIn() {
 
   return (
     <FormScreen showBack title="Welcome back">
+      {passwordChanged ? (
+        <Text accessibilityRole="alert" style={styles.text}>
+          Your password is changed. Log in with your new password.
+        </Text>
+      ) : null}
       <TextField
         label="Email"
         value={email}
@@ -50,6 +56,9 @@ export default function LogIn() {
         autoComplete="current-password"
         textContentType="password"
       />
+      <Link href="/forgot-password" style={[styles.text, styles.link]}>
+        Forgot password?
+      </Link>
       <FormError message={error} />
       <Button label="Log in" onPress={logIn} busy={busy} disabled={!email || !password} />
       <Text style={styles.text}>

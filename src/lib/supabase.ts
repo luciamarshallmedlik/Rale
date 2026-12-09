@@ -18,5 +18,7 @@ export const supabase = createClient<Database>(supabaseUrl, supabasePublishableK
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // Email links carry a one-time code that only works with a secret kept on the device that asked for the link.
+    flowType: "pkce",
   },
 });
