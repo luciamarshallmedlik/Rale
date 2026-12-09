@@ -1,122 +1,262 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
+import { OccasionNameDialog } from "@/components/occasion-name-dialog";
+import { OccasionPills } from "@/components/occasion-pills";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
-import { colors, fonts, radius } from "@/constants/theme";
+import { DeliveryPanel, RulesPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
+import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   activeFilterCount,
+  type DeliverySpeed,
   getShopOptions,
   type ListingSummary,
   NO_FILTERS,
+  type Result,
   searchShop,
   type ShopFilters,
   type ShopOptions,
 } from "@/lib/listings";
-import { useSavedIds } from "@/lib/saved";
+import {
+  createOccasion,
+  deleteOccasion,
+  getOccasions,
+  type Occasion,
+  renameOccasion,
+  saveOccasionFilters,
+} from "@/lib/occasions";
+import { getSavedListings, useSavedIds } from "@/lib/saved";
+import { useSession } from "@/lib/session";
 
 type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ListingSummary[] };
+type Response = Exclude<Results, { status: "loading" }> & { request: string };
+type Dialog = { kind: "new" } | { kind: "rename"; occasion: Occasion } | null;
 
 export default function Shop() {
-  const [filters, setFilters] = useState<ShopFilters>(NO_FILTERS);
-  const [draft, setDraft] = useState<ShopFilters>(NO_FILTERS);
+  const { session } = useSession();
+  const userId = session?.user.id;
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE_SCREEN;
+
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [allFilters, setAllFilters] = useState<ShopFilters>(NO_FILTERS);
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ShopOptions | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [results, setResults] = useState<Results>({ status: "loading" });
+  const [openPanel, setOpenPanel] = useState<ShopPanel | null>(null);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [response, setResponse] = useState<Response | null>(null);
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
 
+  const selected = occasions.find((occasion) => occasion.id === selectedId) ?? null;
+  const filters = selected ? selected.filters : allFilters;
+  const title = selected ? selected.name : "All";
+  const request = JSON.stringify({ savedOnly, filters });
+  const results: Results = response?.request === request ? response : { status: "loading" };
+
   useEffect(() => {
+    if (!userId) {
+      return;
+    }
     let current = true;
-    searchShop(filters).then((result) => {
-      if (current) {
-        setResults(result.ok ? { status: "loaded", listings: result.value } : { status: "error", message: result.message });
+    getOccasions().then((result) => {
+      if (!current) {
+        return;
+      }
+      if (result.ok) {
+        setOccasions(result.value);
+      } else {
+        setError(result.message);
       }
     });
     return () => {
       current = false;
     };
-  }, [filters]);
+  }, [userId]);
 
-  async function openFilters() {
-    setDraft(filters);
-    setFiltersOpen(true);
-    if (!options) {
+  useEffect(() => {
+    let current = true;
+    const load = savedOnly && userId ? getSavedListings(userId) : searchShop(filters);
+    load.then((result) => {
+      if (current) {
+        setResponse(
+          result.ok
+            ? { request, status: "loaded", listings: result.value }
+            : { request, status: "error", message: result.message },
+        );
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [request, filters, savedOnly, userId]);
+
+  async function applyFilters(next: ShopFilters) {
+    setQuery(next.query);
+    if (!selected) {
+      setAllFilters(next);
+      return;
+    }
+    setOccasions((list) => list.map((occasion) => (occasion.id === selected.id ? { ...occasion, filters: next } : occasion)));
+    const result = await saveOccasionFilters(selected.id, next);
+    setError(result.ok ? null : result.message);
+  }
+
+  function selectOccasion(id: string | null) {
+    const next = occasions.find((occasion) => occasion.id === id);
+    setSelectedId(id);
+    setQuery(next ? next.filters.query : allFilters.query);
+    setOpenPanel(null);
+    setSavedOnly(false);
+  }
+
+  async function togglePanel(panel: ShopPanel) {
+    setOpenPanel((open) => (open === panel ? null : panel));
+    if (panel === "filters" && !options) {
       const result = await getShopOptions();
       if (result.ok) {
         setOptions(result.value);
       } else {
-        setFiltersOpen(false);
-        setResults({ status: "error", message: result.message });
+        setError(result.message);
       }
     }
   }
 
-  function apply(next: ShopFilters) {
-    setResults({ status: "loading" });
-    setQuery(next.query);
-    setFilters(next);
-    setFiltersOpen(false);
+  async function addOccasion(name: string): Promise<Result<unknown>> {
+    const result = await createOccasion(name);
+    if (result.ok) {
+      setOccasions((list) => [...list, result.value]);
+      setSelectedId(result.value.id);
+      setQuery("");
+      setSavedOnly(false);
+    }
+    return result;
   }
 
-  const filterCount = activeFilterCount(filters);
+  async function rename(occasion: Occasion, name: string): Promise<Result<unknown>> {
+    const result = await renameOccasion(occasion.id, name);
+    if (result.ok) {
+      setOccasions((list) => list.map((item) => (item.id === occasion.id ? { ...item, name: name.trim() } : item)));
+    }
+    return result;
+  }
+
+  async function remove(occasion: Occasion) {
+    const result = await deleteOccasion(occasion.id);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    const remaining = occasions.filter((item) => item.id !== occasion.id);
+    setOccasions(remaining);
+    if (remaining.length === 0) {
+      setEditing(false);
+    }
+    if (selectedId === occasion.id) {
+      selectOccasion(null);
+    }
+  }
+
+  const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <PageHeader />
-      <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Shop
-        </Text>
-        <View style={styles.search}>
-          <Icon name="search" size={18} color={colors.muted} />
-          <TextInput
-            accessibilityLabel="Search the Shop"
-            placeholder="Search by piece, brand, colour or fabric"
-            placeholderTextColor={colors.muted}
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => apply({ ...filters, query })}
-            returnKeyType="search"
-            maxLength={100}
-            style={styles.searchInput}
-          />
+      <View style={[styles.content, wide && styles.contentWide]}>
+        <OccasionPills
+          occasions={occasions}
+          selectedId={selectedId}
+          editing={editing}
+          onSelect={selectOccasion}
+          onAdd={() => setDialog({ kind: "new" })}
+          onToggleEdit={() => setEditing((on) => !on)}
+          onRename={(occasion) => setDialog({ kind: "rename", occasion })}
+          onRemove={remove}
+        />
+        <View style={[styles.titleRow, wide && styles.titleRowWide]}>
+          <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
+            {title}
+          </Text>
+          <View style={[styles.search, wide && styles.searchWide]}>
+            <Icon name="search" size={18} color={colors.ink} />
+            <TextInput
+              accessibilityLabel={`Search ${title}`}
+              placeholder={`Search ${title}`}
+              placeholderTextColor={colors.muted}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={() => applyFilters({ ...filters, query })}
+              returnKeyType="search"
+              maxLength={100}
+              style={styles.searchInput}
+            />
+          </View>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: filtersOpen }}
-          onPress={filtersOpen ? () => setFiltersOpen(false) : openFilters}
-          style={[styles.filterButton, filterCount > 0 && styles.filterButtonActive]}
-        >
-          <Text style={styles.filterLabel}>{filterCount > 0 ? `Filters (${filterCount})` : "Filters"}</Text>
-        </Pressable>
-        {filtersOpen && options ? (
-          <ShopFiltersPanel
-            options={options}
-            filters={draft}
-            onChange={setDraft}
-            onApply={() => apply(draft)}
-            onClear={() => setDraft({ ...NO_FILTERS, query: filters.query })}
+        <ShopToolbar
+          openPanel={openPanel}
+          onTogglePanel={togglePanel}
+          deliverySpeed={deliverySpeed}
+          filterCount={activeFilterCount(filters)}
+          savedOnly={savedOnly}
+          onToggleSaved={() => setSavedOnly((on) => !on)}
+        />
+        {openPanel === "rules" ? <RulesPanel /> : null}
+        {openPanel === "delivery" ? (
+          <DeliveryPanel
+            selected={deliverySpeed}
+            onSelect={(speed) => applyFilters({ ...filters, deliverySpeeds: speed ? [speed] : [] })}
           />
         ) : null}
-        <FormError message={saveError} />
-        <ShopResults results={results} savedIds={savedIds} onToggleSave={toggleSave} onClearFilters={() => apply(NO_FILTERS)} />
+        {openPanel === "filters" && options ? (
+          <ShopFiltersPanel options={options} filters={filters} onChange={applyFilters} />
+        ) : null}
+        <FormError message={error ?? saveError} />
+        <ShopResults
+          results={results}
+          savedOnly={savedOnly}
+          savedIds={savedIds}
+          onToggleSave={toggleSave}
+          onClearFilters={() => applyFilters(NO_FILTERS)}
+        />
       </View>
+      {dialog?.kind === "new" ? (
+        <OccasionNameDialog
+          title="What’s the occasion?"
+          initialName=""
+          submitLabel="Create occasion"
+          onSubmit={addOccasion}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "rename" ? (
+        <OccasionNameDialog
+          title="Rename occasion"
+          initialName={dialog.occasion.name}
+          submitLabel="Save name"
+          onSubmit={(name) => rename(dialog.occasion, name)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
     </ScrollView>
   );
 }
 
 type ShopResultsProps = {
   results: Results;
+  savedOnly: boolean;
   savedIds: Set<string>;
   onToggleSave: (listingId: string) => void;
   onClearFilters: () => void;
 };
 
-function ShopResults({ results, savedIds, onToggleSave, onClearFilters }: ShopResultsProps) {
+function ShopResults({ results, savedOnly, savedIds, onToggleSave, onClearFilters }: ShopResultsProps) {
   if (results.status === "loading") {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
   }
@@ -124,7 +264,9 @@ function ShopResults({ results, savedIds, onToggleSave, onClearFilters }: ShopRe
     return <FormError message={results.message} />;
   }
   if (results.listings.length === 0) {
-    return (
+    return savedOnly ? (
+      <Text style={[styles.emptyText, styles.savedEmpty]}>Nothing saved here yet</Text>
+    ) : (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>Nothing matches that yet</Text>
         <Pressable accessibilityRole="button" onPress={onClearFilters}>
@@ -147,10 +289,31 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 32,
   },
+  contentWide: {
+    gap: 18,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    paddingBottom: 96,
+  },
+  titleRow: {
+    gap: 10,
+    marginTop: 6,
+  },
+  titleRowWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 24,
+    marginTop: 10,
+  },
   title: {
     fontFamily: fonts.serifItalic,
     fontSize: 36,
+    lineHeight: 40,
     color: colors.ink,
+  },
+  titleWide: {
+    fontSize: 52,
+    lineHeight: 56,
   },
   search: {
     flexDirection: "row",
@@ -164,28 +327,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
+  searchWide: {
+    flex: 1,
+  },
   searchInput: {
     flex: 1,
     minHeight: 46,
     fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.ink,
-  },
-  filterButton: {
-    alignSelf: "flex-start",
-    minHeight: 40,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.chipLine,
-    borderRadius: radius.pill,
-  },
-  filterButtonActive: {
-    borderColor: colors.ink,
-  },
-  filterLabel: {
-    fontFamily: fonts.body,
-    fontSize: 14,
     color: colors.ink,
   },
   loading: {
@@ -200,6 +349,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 15,
     color: colors.ink,
+  },
+  savedEmpty: {
+    marginTop: 28,
+    color: colors.muted,
   },
   link: {
     fontFamily: fonts.body,

@@ -44,6 +44,14 @@ const ICONS = {
   ),
   check: <Path d="M5 12.5l4.5 4.5L19 7.5" />,
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
+  chevronDown: <Path d="M6 9l6 6 6-6" />,
+  sliders: (
+    <>
+      <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <Circle cx={16} cy={7} r={2} />
+      <Circle cx={10} cy={17} r={2} />
+    </>
+  ),
   search: (
     <>
       <Circle cx={11} cy={11} r={7} />

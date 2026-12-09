@@ -20,3 +20,7 @@ test("the filter count counts each kind of filter once", () => {
     activeFilterCount({ ...NO_FILTERS, query: "linen", sizes: ["8", "10"], priceRange: PRICE_RANGES[0], soldBy: "brands" }),
   ).toBe(3);
 });
+
+test("delivery speed isn't counted as a filter, because it has its own button", () => {
+  expect(activeFilterCount({ ...NO_FILTERS, deliverySpeeds: ["same_day"] })).toBe(0);
+});

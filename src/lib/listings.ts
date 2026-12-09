@@ -172,12 +172,11 @@ export function fastestDelivery(speeds: DeliverySpeed[]): string | null {
   return fastest?.label ?? null;
 }
 
+/** How many kinds of filter are set in the Filters panel. Search and delivery speed have their own controls. */
 export function activeFilterCount(filters: ShopFilters): number {
   return [
     filters.soldBy !== "everyone",
     filters.priceRange !== null,
-    ...[filters.sizes, filters.colours, filters.brandIds, filters.conditions, filters.deliverySpeeds].map(
-      (list) => list.length > 0,
-    ),
+    ...[filters.sizes, filters.colours, filters.brandIds, filters.conditions].map((list) => list.length > 0),
   ].filter(Boolean).length;
 }

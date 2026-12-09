@@ -279,6 +279,55 @@ export type Database = {
         }
         Relationships: []
       }
+      occasions: {
+        Row: {
+          brand_ids: number[]
+          colours: string[]
+          conditions: string[]
+          created_at: string
+          delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          id: string
+          max_price_pence: number | null
+          min_price_pence: number | null
+          name: string
+          query: string
+          sizes: string[]
+          sold_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_ids?: number[]
+          colours?: string[]
+          conditions?: string[]
+          created_at?: string
+          delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          id?: string
+          max_price_pence?: number | null
+          min_price_pence?: number | null
+          name: string
+          query?: string
+          sizes?: string[]
+          sold_by?: string
+          user_id?: string
+        }
+        Update: {
+          brand_ids?: number[]
+          colours?: string[]
+          conditions?: string[]
+          created_at?: string
+          delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          id?: string
+          max_price_pence?: number | null
+          min_price_pence?: number | null
+          name?: string
+          query?: string
+          sizes?: string[]
+          sold_by?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       postage_prices: {
         Row: {
           price_pence: number

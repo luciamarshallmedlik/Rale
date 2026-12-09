@@ -7,6 +7,7 @@ export const colors = {
   navInactive: "#6A655E",
   line: "#DDD7CD",
   chipLine: "#CFC8BD",
+  toolLine: "#E4DED4",
   divider: "#EEE9E1",
   surface: "#FFFFFF",
   placeholder: "#ECE7DF",
