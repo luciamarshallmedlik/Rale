@@ -1,9 +1,11 @@
+import type { Database } from "@/lib/database.types";
 import type { DeliverySpeed, Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
-/** A draft listing as its seller sees it while checking it. */
+/** A draft, or a listing for sale or paused, as its seller sees it while editing it. */
 export type Draft = {
   id: string;
+  status: Database["public"]["Enums"]["listing_status"];
   title: string;
   brand_id: number | null;
   category: string | null;
@@ -19,7 +21,7 @@ export type Draft = {
   brand: { name: string; is_banned: boolean } | null;
 };
 
-export type DraftChanges = Omit<Draft, "id" | "front_photo_path" | "back_photo_path" | "brand">;
+export type DraftChanges = Omit<Draft, "id" | "status" | "front_photo_path" | "back_photo_path" | "brand">;
 
 export type Brand = { id: number; name: string; is_banned: boolean };
 
@@ -32,12 +34,12 @@ export type DraftOptions = {
 };
 
 const DRAFT_COLUMNS =
-  "id, title, brand_id, category, size, colours, fabric, condition, description, price_pence, delivery_speeds, front_photo_path, back_photo_path, brand:brands(name, is_banned)";
+  "id, status, title, brand_id, category, size, colours, fabric, condition, description, price_pence, delivery_speeds, front_photo_path, back_photo_path, brand:brands(name, is_banned)";
 const LOAD_ERROR = "We couldn't load your drafts. Check your connection and try again.";
 const SAVE_ERROR = "We couldn't save that. Check your connection and try again.";
 
-// Errors raised by the draft functions carry messages written for users.
-const USER_ERROR_CODES = new Set(["22023", "P0002", "42501"]);
+// Errors raised by the listing functions carry messages written for users.
+const USER_ERROR_CODES = new Set(["22023", "P0002", "42501", "28000"]);
 
 export const MAX_COLOURS = 3;
 
@@ -87,10 +89,16 @@ export async function getDrafts(userId: string): Promise<Result<Draft[]>> {
   return { ok: true, value: data };
 }
 
-export async function getDraft(id: string): Promise<Result<Draft | null>> {
-  const { data, error } = await supabase.from("listings").select(DRAFT_COLUMNS).eq("id", id).eq("status", "draft").maybeSingle();
+/** A draft or a listing that can still be changed: not sold or deleted. */
+export async function getListingToEdit(id: string): Promise<Result<Draft | null>> {
+  const { data, error } = await supabase
+    .from("listings")
+    .select(DRAFT_COLUMNS)
+    .eq("id", id)
+    .in("status", ["draft", "live", "unavailable"])
+    .maybeSingle();
   if (error) {
-    console.error("Loading draft failed", error);
+    console.error("Loading listing to edit failed", error);
     return { ok: false, message: LOAD_ERROR };
   }
   return { ok: true, value: data };
@@ -118,7 +126,8 @@ export async function getDraftOptions(): Promise<Result<DraftOptions>> {
   };
 }
 
-function failure(action: string, error: { code: string; message: string }): Result<null> {
+/** Shows the database's own message when it's written for users, otherwise a general one. */
+export function failure(action: string, error: { code: string; message: string }): Result<never> {
   if (USER_ERROR_CODES.has(error.code)) {
     return { ok: false, message: error.message };
   }
@@ -126,9 +135,9 @@ function failure(action: string, error: { code: string; message: string }): Resu
   return { ok: false, message: SAVE_ERROR };
 }
 
-/** Empty fields are left out, so the database stores them as empty (null). */
-export async function saveDraft(id: string, changes: DraftChanges): Promise<Result<null>> {
-  const { error } = await supabase.rpc("save_draft", {
+/** Saves a draft or a listing. Empty fields are left out, so the database stores them as empty (null). */
+export async function saveListing(id: string, changes: DraftChanges): Promise<Result<null>> {
+  const { error } = await supabase.rpc("save_listing", {
     p_listing_id: id,
     p_title: changes.title,
     p_brand_id: changes.brand_id ?? undefined,
@@ -141,7 +150,7 @@ export async function saveDraft(id: string, changes: DraftChanges): Promise<Resu
     p_price_pence: changes.price_pence ?? undefined,
     p_delivery_speeds: changes.delivery_speeds,
   });
-  return error ? failure("Saving draft", error) : { ok: true, value: null };
+  return error ? failure("Saving listing", error) : { ok: true, value: null };
 }
 
 export async function confirmDraft(id: string): Promise<Result<null>> {
@@ -149,7 +158,13 @@ export async function confirmDraft(id: string): Promise<Result<null>> {
   return error ? failure("Confirming draft", error) : { ok: true, value: null };
 }
 
-export async function deleteDraft(id: string): Promise<Result<null>> {
-  const { error } = await supabase.rpc("delete_draft", { p_listing_id: id });
-  return error ? failure("Deleting draft", error) : { ok: true, value: null };
+export async function deleteListing(id: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("delete_listing", { p_listing_id: id });
+  return error ? failure("Deleting listing", error) : { ok: true, value: null };
+}
+
+/** Pauses a listing so buyers stop seeing it, or puts it back on sale. */
+export async function setListingAvailable(id: string, available: boolean): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_listing_available", { p_listing_id: id, p_available: available });
+  return error ? failure("Changing listing availability", error) : { ok: true, value: null };
 }

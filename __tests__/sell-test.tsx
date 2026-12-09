@@ -4,6 +4,8 @@ import { Linking, Platform } from "react-native";
 
 import Sell from "@/app/(app)/sell";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
+import type { ListingSummary } from "@/lib/listings";
+import { getMyListings } from "@/lib/seller";
 
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
 jest.mock("@/lib/use-capture-uploads", () => ({ useCaptureUploads: () => ({ waiting: 0, error: null }) }));
@@ -12,14 +14,23 @@ jest.mock("react-native-qrcode-svg", () => {
   const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
   return ({ value }: { value: string }) => <Text>QR code for {value}</Text>;
 });
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/drafts", () => ({ getDrafts: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
+jest.mock("@/lib/seller", () => ({ getMyListings: jest.fn() }));
+jest.mock("@/lib/listings", () => ({
+  ...jest.requireActual("@/lib/listings"),
+  photoUrl: (path: string) => `https://photos.test/${path}`,
+}));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 
 const originalOS = Platform.OS;
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getMyListings).mockResolvedValue({ ok: true, value: [] });
+});
 afterEach(() => {
   Platform.OS = originalOS;
 });
@@ -58,4 +69,39 @@ test("on the web, Sell in one upload shows a QR code to open the phone app", asy
   expect(screen.getByText("Open the app on your phone to film your pieces.")).toBeOnTheScreen();
   expect(screen.getByText("QR code for rale://capture")).toBeOnTheScreen();
   expect(requestCapturePermissions).not.toHaveBeenCalled();
+});
+
+const listing = (id: string, title: string, status: ListingSummary["status"]): ListingSummary => ({
+  id,
+  title,
+  status,
+  price_pence: 4000,
+  size: "10",
+  delivery_speeds: ["standard"],
+  front_photo_path: `u1/${id}_front.jpg`,
+});
+
+test("my listings show whether each piece is for sale, unavailable or sold", async () => {
+  jest.mocked(getMyListings).mockResolvedValue({
+    ok: true,
+    value: [listing("a", "Bow front top", "live"), listing("b", "Velvet blazer", "unavailable"), listing("c", "Satin mini", "sold")],
+  });
+  await render(<Sell />);
+
+  expect(await screen.findByRole("link", { name: "Bow front top, £40, For sale" })).toBeOnTheScreen();
+  expect(screen.getByRole("link", { name: "Velvet blazer, £40, Unavailable" })).toBeOnTheScreen();
+  expect(screen.getByRole("link", { name: "Satin mini, £40, Sold" })).toBeOnTheScreen();
+});
+
+test("tapping a listing opens it to edit, but a sold one opens its listing page", async () => {
+  jest.mocked(getMyListings).mockResolvedValue({
+    ok: true,
+    value: [listing("a", "Bow front top", "live"), listing("c", "Satin mini", "sold")],
+  });
+  await render(<Sell />);
+
+  await fireEvent.press(await screen.findByRole("link", { name: /Bow front top/ }));
+  expect(router.push).toHaveBeenCalledWith("/edit-listing/a");
+  await fireEvent.press(screen.getByRole("link", { name: /Satin mini/ }));
+  expect(router.push).toHaveBeenCalledWith("/listing/c");
 });

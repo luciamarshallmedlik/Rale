@@ -1,4 +1,5 @@
 import { type DraftChanges, missingFields, parsePrice, priceInput } from "@/lib/drafts";
+import { formatPostcode } from "@/lib/seller";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -39,4 +40,9 @@ test("the price field shows pounds, with pence only when there are some", () => 
   expect(priceInput(4500)).toBe("45");
   expect(priceInput(1250)).toBe("12.50");
   expect(priceInput(null)).toBe("");
+});
+
+test("postcodes are shown the way the server stores them", () => {
+  expect(formatPostcode("e83pn")).toBe("E8 3PN");
+  expect(formatPostcode(" sw1a  1aa ")).toBe("SW1A 1AA");
 });

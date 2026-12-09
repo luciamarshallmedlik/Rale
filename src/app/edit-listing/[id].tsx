@@ -5,81 +5,90 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chip } from "@/components/chip";
+import { DeliverySpeeds } from "@/components/delivery-speeds";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 import {
   type Brand,
   confirmDraft,
-  deleteDraft,
+  deleteListing,
   type Draft,
   type DraftChanges,
   type DraftOptions,
-  getDraft,
   getDraftOptions,
+  getListingToEdit,
   MAX_COLOURS,
   missingFields,
   parsePrice,
   priceInput,
-  saveDraft,
+  saveListing,
+  setListingAvailable,
 } from "@/lib/drafts";
-import { DELIVERY_SPEEDS, type DeliverySpeed, photoUrl } from "@/lib/listings";
+import { photoUrl } from "@/lib/listings";
+import { getSellerSettings, type SellerSettings } from "@/lib/seller";
+import { useSession } from "@/lib/session";
 
-type Loaded = { draft: Draft; options: DraftOptions };
+type Loaded = { draft: Draft; options: DraftOptions; settings: SellerSettings };
 type LoadState = { id: string; status: "loading" } | { id: string; status: "error"; message: string } | ({ id: string; status: "loaded" } & Loaded);
+type Busy = "save" | "confirm" | "delete" | "availability" | null;
 
-// Same day needs a London collection address, which arrives with S5.
-const OFFERED_SPEEDS = DELIVERY_SPEEDS.filter((option) => option.speed !== "same_day");
 const PRICE_RULE = "Enter a price in pounds and pence, from £1 to £10,000.";
+const NOT_FOUND = "We couldn't find that piece. It may have sold or been deleted.";
 
-/** S4: edit every field of a draft, then confirm it, save it for later or delete it. */
-export default function EditDraft() {
+/** S4 and S6: edit every field of a draft or a listing, list it, pause it or delete it. */
+export default function EditListing() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const userId = useSession().session?.user.id;
   const [state, setState] = useState<LoadState>({ id, status: "loading" });
 
   useEffect(() => {
+    if (!userId) {
+      return;
+    }
     let current = true;
-    Promise.all([getDraft(id), getDraftOptions()]).then(([draft, options]) => {
+    Promise.all([getListingToEdit(id), getDraftOptions(), getSellerSettings(userId)]).then(([draft, options, settings]) => {
       if (!current) {
         return;
       }
-      if (!draft.ok || !options.ok) {
-        setState({ id, status: "error", message: draft.ok ? (options.ok ? "" : options.message) : draft.message });
-      } else if (!draft.value) {
-        setState({ id, status: "error", message: "We couldn't find that draft. It may have been confirmed or deleted." });
+      const failed = [draft, options, settings].find((result) => !result.ok);
+      if (failed && !failed.ok) {
+        setState({ id, status: "error", message: failed.message });
+      } else if (!draft.ok || !options.ok || !settings.ok || !draft.value) {
+        setState({ id, status: "error", message: NOT_FOUND });
       } else {
-        setState({ id, status: "loaded", draft: draft.value, options: options.value });
+        setState({ id, status: "loaded", draft: draft.value, options: options.value, settings: settings.value });
       }
     });
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, userId]);
 
   if (state.id !== id || state.status === "loading") {
     return (
-      <Frame>
+      <Frame title="Check this piece">
         <ActivityIndicator color={colors.ink} />
       </Frame>
     );
   }
   if (state.status === "error") {
     return (
-      <Frame>
+      <Frame title="Check this piece">
         <FormError message={state.message} />
       </Frame>
     );
   }
-  return <DraftForm key={state.draft.id} draft={state.draft} options={state.options} />;
+  return <ListingForm key={state.draft.id} draft={state.draft} options={state.options} settings={state.settings} />;
 }
 
-function Frame({ children }: { children: ReactNode }) {
+function Frame({ title, children }: { title: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>
-          Check this piece
+          {title}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.close}>
           <Icon name="close" size={20} color={colors.ink} />
@@ -90,10 +99,12 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function DraftForm({ draft, options }: Loaded) {
+function ListingForm({ draft, options, settings: loadedSettings }: Loaded) {
+  const isDraft = draft.status === "draft";
   const [changes, setChanges] = useState<DraftChanges>(draft);
+  const [settings, setSettings] = useState(loadedSettings);
   const [priceText, setPriceText] = useState(priceInput(draft.price_pence));
-  const [busy, setBusy] = useState<"save" | "confirm" | "delete" | null>(null);
+  const [busy, setBusy] = useState<Busy>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [brandMessage, setBrandMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +113,7 @@ function DraftForm({ draft, options }: Loaded) {
   const priceValid = priceText.trim() === "" || parsePrice(priceText) !== null;
   const missing = missingFields({ ...changes, price_pence: parsePrice(priceText) });
   const canConfirm = missing.length === 0 && priceValid && !brand?.is_banned;
+  const thing = isDraft ? "draft" : "listing";
 
   function update(fields: Partial<DraftChanges>) {
     setChanges((current) => ({ ...current, ...fields }));
@@ -124,44 +136,31 @@ function DraftForm({ draft, options }: Loaded) {
     }
   }
 
-  function toggleSpeed(speed: DeliverySpeed) {
-    const speeds = changes.delivery_speeds.includes(speed)
-      ? changes.delivery_speeds.filter((value) => value !== speed)
-      : [...changes.delivery_speeds, speed];
-    update({ delivery_speeds: speeds });
+  async function run(kind: Busy, action: () => Promise<{ ok: true } | { ok: false; message: string }>) {
+    setBusy(kind);
+    setError(null);
+    const result = await action();
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    router.back();
   }
 
-  async function save(thenConfirm: boolean) {
+  function save(thenConfirm: boolean) {
     if (!priceValid) {
       setError(PRICE_RULE);
       return;
     }
-    setBusy(thenConfirm ? "confirm" : "save");
-    setError(null);
-    const saved = await saveDraft(draft.id, { ...changes, price_pence: parsePrice(priceText) });
-    const result = saved.ok && thenConfirm ? await confirmDraft(draft.id) : saved;
-    setBusy(null);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    router.back();
-  }
-
-  async function remove() {
-    setBusy("delete");
-    setError(null);
-    const result = await deleteDraft(draft.id);
-    setBusy(null);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    router.back();
+    return run(thenConfirm ? "confirm" : "save", async () => {
+      const saved = await saveListing(draft.id, { ...changes, price_pence: parsePrice(priceText) });
+      return saved.ok && thenConfirm ? confirmDraft(draft.id) : saved;
+    });
   }
 
   return (
-    <Frame>
+    <Frame title={isDraft ? "Check this piece" : "Edit listing"}>
       <View style={styles.photos}>
         {[draft.front_photo_path, draft.back_photo_path].map((path, index) => (
           <View key={index} style={styles.photo}>
@@ -220,44 +219,65 @@ function DraftForm({ draft, options }: Loaded) {
       {priceValid ? null : <FormError message={PRICE_RULE} />}
 
       <Section label="Delivery" empty={changes.delivery_speeds.length === 0}>
-        <View style={styles.chips}>
-          {OFFERED_SPEEDS.map((option) => (
-            <Chip
-              key={option.speed}
-              label={option.label}
-              selected={changes.delivery_speeds.includes(option.speed)}
-              onPress={() => toggleSpeed(option.speed)}
-            />
-          ))}
-        </View>
+        <DeliverySpeeds
+          speeds={changes.delivery_speeds}
+          onChangeSpeeds={(delivery_speeds) => update({ delivery_speeds })}
+          settings={settings}
+          onChangeSettings={setSettings}
+        />
       </Section>
 
       <FormError message={error} />
-      {missing.length > 0 ? <Text style={styles.missing}>Add {missing.join(", ").toLowerCase()} to list this piece.</Text> : null}
+      {missing.length > 0 ? (
+        <Text style={styles.missing}>
+          Add {missing.join(", ").toLowerCase()} to {isDraft ? "list" : "save"} this piece.
+        </Text>
+      ) : null}
 
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: !canConfirm || busy !== null, busy: busy === "confirm" }}
+        accessibilityState={{ disabled: !canConfirm || busy !== null, busy: busy === (isDraft ? "confirm" : "save") }}
         disabled={!canConfirm || busy !== null}
-        onPress={() => save(true)}
+        onPress={() => save(isDraft)}
         style={[styles.darkPill, !canConfirm && styles.waiting]}
       >
-        {busy === "confirm" ? <ActivityIndicator color={colors.background} /> : <Text style={styles.darkPillText}>Confirm and list</Text>}
+        {busy === (isDraft ? "confirm" : "save") ? (
+          <ActivityIndicator color={colors.background} />
+        ) : (
+          <Text style={styles.darkPillText}>{isDraft ? "Confirm and list" : "Save changes"}</Text>
+        )}
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: busy !== null, busy: busy === "save" }}
-        disabled={busy !== null}
-        onPress={() => save(false)}
-        style={styles.outlinePill}
-      >
-        {busy === "save" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.outlineText}>Save for later</Text>}
-      </Pressable>
+      {isDraft ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy !== null, busy: busy === "save" }}
+          disabled={busy !== null}
+          onPress={() => save(false)}
+          style={styles.outlinePill}
+        >
+          {busy === "save" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.outlineText}>Save for later</Text>}
+        </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy !== null, busy: busy === "availability" }}
+          disabled={busy !== null}
+          onPress={() => run("availability", () => setListingAvailable(draft.id, draft.status === "unavailable"))}
+          style={styles.outlinePill}
+        >
+          {busy === "availability" ? (
+            <ActivityIndicator color={colors.ink} />
+          ) : (
+            <Text style={styles.outlineText}>{draft.status === "unavailable" ? "Put back on sale" : "Mark as unavailable"}</Text>
+          )}
+        </Pressable>
+      )}
+      {draft.status === "unavailable" ? <Text style={styles.missing}>Buyers can&apos;t see this piece while it&apos;s unavailable.</Text> : null}
 
       {confirmingDelete ? (
         <View style={styles.deleteRow}>
-          <Text style={styles.deleteQuestion}>Delete this draft?</Text>
-          <Pressable accessibilityRole="button" disabled={busy !== null} onPress={remove}>
+          <Text style={styles.deleteQuestion}>Delete this {thing}?</Text>
+          <Pressable accessibilityRole="button" disabled={busy !== null} onPress={() => run("delete", () => deleteListing(draft.id))}>
             <Text style={styles.deleteLink}>Yes, delete</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setConfirmingDelete(false)}>
@@ -266,7 +286,7 @@ function DraftForm({ draft, options }: Loaded) {
         </View>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => setConfirmingDelete(true)} style={styles.deleteRow}>
-          <Text style={styles.deleteLink}>Delete draft</Text>
+          <Text style={styles.deleteLink}>Delete {thing}</Text>
         </Pressable>
       )}
     </Frame>

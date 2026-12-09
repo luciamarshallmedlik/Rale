@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
-import { confirmDraft, deleteDraft, type Draft, getDrafts, missingFields } from "@/lib/drafts";
+import { confirmDraft, deleteListing, type Draft, getDrafts, missingFields } from "@/lib/drafts";
 import { formatPrice, photoUrl } from "@/lib/listings";
 import { useSession } from "@/lib/session";
 
@@ -51,7 +51,7 @@ export default function Drafts() {
   async function remove(id: string) {
     setConfirmingDelete(null);
     setError(null);
-    const result = await deleteDraft(id);
+    const result = await deleteListing(id);
     if (!result.ok) {
       setError(result.message);
       return;
@@ -171,7 +171,7 @@ export default function Drafts() {
                 {draft.price_pence === null ? null : <Text style={styles.tileTitle}>{formatPrice(draft.price_pence)}</Text>}
               </View>
               <DraftStatus draft={draft} />
-              <Pressable accessibilityRole="link" accessibilityLabel={`Edit ${draft.title || "draft"}`} onPress={() => router.push(`/draft/${draft.id}`)}>
+              <Pressable accessibilityRole="link" accessibilityLabel={`Edit ${draft.title || "draft"}`} onPress={() => router.push(`/edit-listing/${draft.id}`)}>
                 <Text style={styles.edit}>Edit</Text>
               </Pressable>
             </View>

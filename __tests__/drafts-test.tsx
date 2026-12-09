@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import Drafts from "@/app/drafts";
-import { confirmDraft, deleteDraft, type Draft, getDrafts } from "@/lib/drafts";
+import { confirmDraft, deleteListing, type Draft, getDrafts } from "@/lib/drafts";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/drafts", () => ({
   ...jest.requireActual("@/lib/drafts"),
   getDrafts: jest.fn(),
   confirmDraft: jest.fn(),
-  deleteDraft: jest.fn(),
+  deleteListing: jest.fn(),
 }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
@@ -22,6 +22,7 @@ jest.mock("expo-router", () => ({
 
 const ready: Draft = {
   id: "ready-id",
+  status: "draft",
   title: "Green silk wrap dress",
   brand_id: 5,
   category: "Dresses",
@@ -77,13 +78,13 @@ test("only complete drafts with an allowed brand are listed", async () => {
 });
 
 test("removing a draft asks first, then deletes it", async () => {
-  jest.mocked(deleteDraft).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(deleteListing).mockResolvedValue({ ok: true, value: null });
   await render(<Drafts />);
 
   await fireEvent.press(await screen.findByRole("button", { name: "Remove Green silk wrap dress" }));
-  expect(deleteDraft).not.toHaveBeenCalled();
+  expect(deleteListing).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
 
-  expect(deleteDraft).toHaveBeenCalledWith("ready-id");
+  expect(deleteListing).toHaveBeenCalledWith("ready-id");
   expect(await screen.findByText("2 drafts left to check")).toBeOnTheScreen();
 });

@@ -6,10 +6,13 @@ import QRCode from "react-native-qrcode-svg";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
+import { MyListings } from "@/components/my-listings";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
+import type { ListingSummary } from "@/lib/listings";
+import { getMyListings } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 import { useCaptureUploads } from "@/lib/use-capture-uploads";
 
@@ -30,6 +33,8 @@ export default function Sell() {
   const [refused, setRefused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftCount, setDraftCount] = useState(0);
+  const [listings, setListings] = useState<ListingSummary[]>([]);
+  const [listingsError, setListingsError] = useState<string | null>(null);
   const userId = session?.user.id;
 
   useFocusEffect(
@@ -42,6 +47,13 @@ export default function Sell() {
         if (current && result.ok) {
           setDraftCount(result.value.length);
         }
+      });
+      getMyListings(userId).then((result) => {
+        if (!current) {
+          return;
+        }
+        setListingsError(result.ok ? null : result.message);
+        setListings(result.ok ? result.value : []);
       });
       return () => {
         current = false;
@@ -125,6 +137,9 @@ export default function Sell() {
             <Button label="Open settings" variant="secondary" onPress={() => Linking.openSettings()} />
           </View>
         ) : null}
+
+        <FormError message={listingsError} />
+        {listings.length > 0 ? <MyListings listings={listings} isWide={isWide} /> : null}
       </View>
     </ScrollView>
   );

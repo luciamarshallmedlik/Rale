@@ -215,6 +215,19 @@ export type Database = {
           },
         ]
       }
+      london_postcodes: {
+        Row: {
+          code: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+        }
+        Update: {
+          code?: string
+        }
+        Relationships: []
+      }
       postage_prices: {
         Row: {
           price_pence: number
@@ -302,6 +315,42 @@ export type Database = {
           },
         ]
       }
+      seller_settings: {
+        Row: {
+          collection_address: string | null
+          collection_in_london: boolean
+          collection_postcode: string | null
+          collection_town: string | null
+          default_delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          seller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection_address?: string | null
+          collection_in_london?: boolean
+          collection_postcode?: string | null
+          collection_town?: string | null
+          default_delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          seller_id: string
+        }
+        Update: {
+          collection_address?: string | null
+          collection_in_london?: boolean
+          collection_postcode?: string | null
+          collection_town?: string | null
+          default_delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_settings_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -325,8 +374,8 @@ export type Database = {
         Returns: string
       }
       confirm_draft: { Args: { p_listing_id: string }; Returns: undefined }
-      delete_draft: { Args: { p_listing_id: string }; Returns: undefined }
-      save_draft: {
+      delete_listing: { Args: { p_listing_id: string }; Returns: undefined }
+      save_listing: {
         Args: {
           p_brand_id?: number
           p_category?: string
@@ -382,6 +431,14 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      set_collection_address: {
+        Args: { p_address: string; p_postcode: string; p_town: string }
+        Returns: boolean
+      }
+      set_listing_available: {
+        Args: { p_available: boolean; p_listing_id: string }
+        Returns: undefined
       }
       style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
     }
