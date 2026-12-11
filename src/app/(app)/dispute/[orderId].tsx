@@ -93,6 +93,7 @@ function DisputeDetails({ loaded, userId, onChanged }: { loaded: Loaded; userId:
     <>
       <View style={styles.status}>
         <Text style={styles.text}>{disputeStage(dispute, isSeller)}</Text>
+        {dispute.decision_reason ? <Text style={styles.muted}>RALE&apos;s reason: {dispute.decision_reason}</Text> : null}
         {dispute.status === "awaiting_seller" ? <Text style={styles.muted}>Seller answers by {formatDeadline(dispute.respond_by)}.</Text> : null}
         {dispute.status === "return_due" && dispute.return_due_at && !dispute.return_shipment ? (
           <Text style={styles.muted}>

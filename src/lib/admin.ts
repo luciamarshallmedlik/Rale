@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 
 import type { Database } from "@/lib/database.types";
 import { failure } from "@/lib/drafts";
+import { functionError } from "@/lib/function-error";
 import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
@@ -91,4 +92,34 @@ export async function restore(item: RemovedItem, reason: string): Promise<Result
       ? await supabase.rpc("restore_listing", { p_listing_id: item.target_id, p_reason: reason })
       : await supabase.rpc("restore_account", { p_user_id: item.target_id, p_reason: reason });
   return error ? failure("Restoring", error) : { ok: true, value: null };
+}
+
+export type EscalatedDispute = Database["public"]["Functions"]["escalated_disputes"]["Returns"][number];
+export type DisputeDecision = "full_refund" | "partial_refund" | "return_required" | "rejected";
+
+/** R4, Admins only: escalated disputes waiting for a decision, oldest first. */
+export async function getEscalatedDisputes(): Promise<Result<EscalatedDispute[]>> {
+  const { data, error } = await supabase.rpc("escalated_disputes");
+  if (error) {
+    console.error("Loading escalated disputes failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+/** Short lived links to a dispute's photos, by storage path. */
+export async function getDisputePhotoLinks(orderId: string): Promise<Result<Record<string, string>>> {
+  const { data, error } = await supabase.functions.invoke("admin-disputes", { body: { action: "photos", order_id: orderId } });
+  const urls: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "urls") : undefined;
+  if (error || typeof urls !== "object" || urls === null) {
+    return functionError(error, data, "Loading dispute photos", LOAD_ERROR);
+  }
+  return { ok: true, value: Object.fromEntries(Object.entries(urls).filter((entry): entry is [string, string] => typeof entry[1] === "string")) };
+}
+
+export async function decideDispute(orderId: string, decision: DisputeDecision, reason: string, amountPence?: number): Promise<Result<null>> {
+  const { data, error } = await supabase.functions.invoke("admin-disputes", {
+    body: { action: "decide", order_id: orderId, decision, reason, amount_pence: amountPence ?? null },
+  });
+  return error ? functionError(error, data, "Deciding dispute", "That didn't work. Try again.") : { ok: true, value: null };
 }

@@ -251,6 +251,8 @@ export function notificationMessage(kind: Exclude<Notification["kind"], OfferKin
       return `The buyer is returning ${pieces(order)} for a change of mind. They're refunded once it's back with you.`;
     case "change_of_mind_refunded":
       return `The change of mind return of ${pieces(order)} is back with the seller, and the buyer was refunded.`;
+    case "dispute_decided":
+      return `RALE decided the problem with ${pieces(order)}.`;
     case "dispute_withdrawn":
       return `The buyer closed the problem they reported with ${pieces(order)}. Your payout is no longer held.`;
   }

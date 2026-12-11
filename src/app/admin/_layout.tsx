@@ -12,6 +12,7 @@ type Section = { label: string; href: Href; adminOnly?: boolean };
 const SECTIONS: Section[] = [
   { label: "Reports", href: "/admin/reports" },
   { label: "Removed and suspended", href: "/admin/removed" },
+  { label: "Disputes", href: "/admin/disputes", adminOnly: true },
   { label: "Team", href: "/admin/team" },
   { label: "Audit log", href: "/admin/audit-log", adminOnly: true },
 ];

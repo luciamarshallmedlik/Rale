@@ -41,6 +41,8 @@ const dispute: Dispute = {
   seller_reply: null,
   seller_photo_paths: [],
   return_due_at: null,
+  decision: null,
+  decision_reason: null,
   return_shipment: null,
 };
 
@@ -207,4 +209,26 @@ test("a return not booked in time closes the dispute, and the seller is paid", a
   await render(<DisputeScreen />);
 
   expect(await screen.findByText("The buyer didn't book the return within 10 days, so the dispute closed and you'll be paid.")).toBeOnTheScreen();
+});
+
+test("when RALE rejects a claim, the seller is told they'll be paid and both see the reason", async () => {
+  mockUser.id = "seller-id";
+  jest.mocked(getDispute).mockResolvedValue({
+    ok: true,
+    value: { ...dispute, status: "rejected", decision: "rejected", decision_reason: "Photos show it arrived as described" },
+  });
+  await render(<DisputeScreen />);
+
+  expect(await screen.findByText("RALE decided in your favour, so you'll be paid.")).toBeOnTheScreen();
+  expect(screen.getByText("RALE's reason: Photos show it arrived as described")).toBeOnTheScreen();
+});
+
+test("when RALE decides a full refund, the buyer is told they get the price and postage back", async () => {
+  jest.mocked(getDispute).mockResolvedValue({
+    ok: true,
+    value: { ...dispute, status: "refunded", decision: "full_refund", decision_reason: "Tracking shows no delivery" },
+  });
+  await render(<DisputeScreen />);
+
+  expect(await screen.findByText("RALE decided you get the price and postage back.")).toBeOnTheScreen();
 });

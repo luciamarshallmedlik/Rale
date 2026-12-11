@@ -2,7 +2,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
 import type { Database } from "@/lib/database.types";
 import { functionError } from "@/lib/function-error";
-import type { Result } from "@/lib/listings";
+import { formatPrice, type Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 type DisputeRow = Database["public"]["Tables"]["disputes"]["Row"];
@@ -26,6 +26,8 @@ export type Dispute = Pick<
   | "seller_reply"
   | "seller_photo_paths"
   | "return_due_at"
+  | "decision"
+  | "decision_reason"
 > & { return_shipment: ReturnShipment | null };
 export type DisputeAction =
   | { action: "accept_return" | "accept_partial" | "escalate" | "withdraw" }
@@ -61,8 +63,28 @@ export function canOpenDispute(deliveredAt: string | null, now: Date): boolean {
   return deliveredAt !== null && now.getTime() - new Date(deliveredAt).getTime() <= 48 * 60 * 60 * 1000;
 }
 
+/** R4: what RALE decided, when it was RALE that settled it (a decided return reads like any other return). */
+function decisionStage(dispute: Dispute, isSeller: boolean): string | null {
+  switch (dispute.decision) {
+    case "full_refund":
+      return isSeller
+        ? "RALE decided the buyer gets the price and postage back. You aren't paid for this order, and the postage comes off your next payout."
+        : "RALE decided you get the price and postage back.";
+    case "partial_refund":
+      return `RALE decided on a partial refund of ${formatPrice(dispute.partial_refund_pence ?? 0)}${isSeller ? ", taken off your payout." : "."}`;
+    case "rejected":
+      return isSeller ? "RALE decided in your favour, so you'll be paid." : "RALE looked at the problem and decided against a refund.";
+    default:
+      return null;
+  }
+}
+
 /** Where the dispute stands, in words for the buyer or the seller. */
 export function disputeStage(dispute: Dispute, isSeller: boolean): string {
+  const ralesDecision = decisionStage(dispute, isSeller);
+  if (ralesDecision) {
+    return ralesDecision;
+  }
   switch (dispute.status) {
     case "awaiting_seller":
       return isSeller ? "The buyer reported a problem. Answer within 2 days." : "Waiting for the seller to answer, within 2 days.";
@@ -88,6 +110,8 @@ export function disputeStage(dispute: Dispute, isSeller: boolean): string {
       return isSeller
         ? "The buyer didn't book the return within 10 days, so the dispute closed and you'll be paid."
         : "You didn't book the return within 10 days, so the dispute closed.";
+    case "rejected":
+      return isSeller ? "RALE decided in your favour, so you'll be paid." : "RALE looked at the problem and decided against a refund.";
     case "refunded":
       return isSeller ? "The piece is back with you. The buyer got the price and postage back, and the postage comes off your next payout."
         : "The piece is back with the seller, and you got the price and postage back.";
@@ -116,7 +140,7 @@ export async function getDispute(orderId: string): Promise<Result<Dispute | null
   const { data, error } = await supabase
     .from("disputes")
     .select(
-      "order_id, buyer_id, seller_id, reason, description, photo_paths, status, respond_by, seller_missed, partial_refund_pence, seller_reply, seller_photo_paths, return_due_at, order:orders (return_shipment:return_shipments (collection_starts_at, tracking))",
+      "order_id, buyer_id, seller_id, reason, description, photo_paths, status, respond_by, seller_missed, partial_refund_pence, seller_reply, seller_photo_paths, return_due_at, decision, decision_reason, order:orders (return_shipment:return_shipments (collection_starts_at, tracking))",
     )
     .eq("order_id", orderId)
     .maybeSingle();
