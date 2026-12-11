@@ -5,7 +5,15 @@ import { supabase } from "@/lib/supabase";
 
 export type TaxStatus = Database["public"]["Functions"]["my_tax_status"]["Returns"][number];
 export type TaxIdKind = "nino" | "utr";
-export type TaxDetails = { kind: TaxIdKind; taxId: string; address: string; town: string; postcode: string };
+export type TaxDetails = {
+  firstName: string;
+  lastName: string;
+  kind: TaxIdKind;
+  taxId: string;
+  address: string;
+  town: string;
+  postcode: string;
+};
 
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
 
@@ -24,8 +32,10 @@ export function needsTaxDetails(status: TaxStatus): boolean {
   return status.reached && !status.details_given;
 }
 
-export async function submitTaxDetails({ kind, taxId, address, town, postcode }: TaxDetails): Promise<Result<null>> {
+export async function submitTaxDetails({ firstName, lastName, kind, taxId, address, town, postcode }: TaxDetails): Promise<Result<null>> {
   const { error } = await supabase.rpc("submit_tax_details", {
+    p_first_name: firstName,
+    p_last_name: lastName,
     p_kind: kind,
     p_tax_id: taxId,
     p_address: address,

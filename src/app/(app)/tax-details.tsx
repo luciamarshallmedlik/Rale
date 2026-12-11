@@ -17,6 +17,8 @@ const KINDS: { kind: TaxIdKind; label: string; field: string; placeholder: strin
 
 /** T6: a seller over HMRC's reporting threshold gives the details RALE reports. Date of birth is from sign up. */
 export default function TaxDetailsScreen() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [kind, setKind] = useState<TaxIdKind>("nino");
   const [taxId, setTaxId] = useState("");
   const [address, setAddress] = useState("");
@@ -29,7 +31,7 @@ export default function TaxDetailsScreen() {
   async function save() {
     setBusy(true);
     setError(null);
-    const result = await submitTaxDetails({ kind, taxId, address, town, postcode });
+    const result = await submitTaxDetails({ firstName, lastName, kind, taxId, address, town, postcode });
     setBusy(false);
     if (!result.ok) {
       return setError(result.message);
@@ -50,6 +52,9 @@ export default function TaxDetailsScreen() {
           date of birth, address, tax number and what you sold. It doesn&apos;t always mean you owe tax: HMRC&apos;s website explains
           when you do.
         </Text>
+        <TextField label="Legal first name" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
+        <TextField label="Legal last name" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
+        <Text style={styles.muted}>As on your passport or other official documents.</Text>
         {KINDS.map((choice) => (
           <Pressable
             key={choice.kind}

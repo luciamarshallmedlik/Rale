@@ -6,6 +6,8 @@ const row: HmrcReportRow = {
   seller_id: "seller-id",
   username: "hattie",
   display_name: "Hattie, Vintage",
+  legal_first_name: "Harriet",
+  legal_last_name: "Jones",
   date_of_birth: "1990-04-02",
   tax_id_kind: "nino",
   tax_id: "AB123456C",
@@ -25,10 +27,10 @@ test("the HMRC report has a heading row and one row per seller, in pounds", () =
   const [headings, first] = hmrcReportCsv([row]).split("\n");
 
   expect(headings).toBe(
-    "Username,Name,Date of birth,Tax ID type,Tax ID,Address,Town,Postcode,Stripe account,Sales,Sales total £,Jan to Mar £,Apr to Jun £,Jul to Sep £,Oct to Dec £",
+    "Username,Legal first name,Legal last name,Profile name,Date of birth,Tax ID type,Tax ID,Address,Town,Postcode,Stripe account,Sales,Sales total £,Jan to Mar £,Apr to Jun £,Jul to Sep £,Oct to Dec £",
   );
   expect(first).toBe(
-    `hattie,"Hattie, Vintage",1990-04-02,National Insurance number,AB123456C,'=1 Flower Street,London,E2 7DJ,acct_123,31,1820.50,0.00,500.00,320.50,1000.00`,
+    `hattie,Harriet,Jones,"Hattie, Vintage",1990-04-02,National Insurance number,AB123456C,'=1 Flower Street,London,E2 7DJ,acct_123,31,1820.50,0.00,500.00,320.50,1000.00`,
   );
 });
 

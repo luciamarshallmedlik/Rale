@@ -47,10 +47,12 @@ test("nothing shows under the threshold, or once details are given", async () =>
   expect(screen.queryByText(/report them to HMRC/)).toBeNull();
 });
 
-test("the seller gives a UTR and their address", async () => {
+test("the seller gives their legal name, a UTR and their address", async () => {
   jest.mocked(submitTaxDetails).mockResolvedValue({ ok: true, value: null });
   await render(<TaxDetailsScreen />);
 
+  await fireEvent.changeText(screen.getByLabelText("Legal first name"), "Maya");
+  await fireEvent.changeText(screen.getByLabelText("Legal last name"), "Okafor");
   await fireEvent.press(screen.getByRole("radio", { name: "Unique Taxpayer Reference (UTR)" }));
   await fireEvent.changeText(screen.getByLabelText("UTR"), "1234567890");
   await fireEvent.changeText(screen.getByLabelText("Home address"), "12 Mare Street");
@@ -58,7 +60,11 @@ test("the seller gives a UTR and their address", async () => {
   await fireEvent.changeText(screen.getByLabelText("Postcode"), "e83pn");
   await fireEvent.press(screen.getByRole("button", { name: "Save tax details" }));
 
-  expect(submitTaxDetails).toHaveBeenCalledWith({ kind: "utr", taxId: "1234567890", address: "12 Mare Street", town: "London", postcode: "e83pn" });
+  expect(submitTaxDetails).toHaveBeenCalledWith({
+    firstName: "Maya",
+    lastName: "Okafor",
+    kind: "utr",
+    taxId: "1234567890", address: "12 Mare Street", town: "London", postcode: "e83pn" });
   expect(router.replace).toHaveBeenCalledWith("/sell");
 });
 

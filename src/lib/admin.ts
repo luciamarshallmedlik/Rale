@@ -186,7 +186,9 @@ export async function getHmrcReport(year: number): Promise<Result<HmrcReportRow[
 
 const HMRC_COLUMNS: { heading: string; value: (row: HmrcReportRow) => string }[] = [
   { heading: "Username", value: (row) => row.username },
-  { heading: "Name", value: (row) => row.display_name },
+  { heading: "Legal first name", value: (row) => row.legal_first_name },
+  { heading: "Legal last name", value: (row) => row.legal_last_name },
+  { heading: "Profile name", value: (row) => row.display_name },
   { heading: "Date of birth", value: (row) => row.date_of_birth ?? "" },
   { heading: "Tax ID type", value: (row) => (row.tax_id_kind === "nino" ? "National Insurance number" : row.tax_id_kind === "utr" ? "UTR" : "") },
   { heading: "Tax ID", value: (row) => row.tax_id },

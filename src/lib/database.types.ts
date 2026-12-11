@@ -1582,6 +1582,8 @@ export type Database = {
       seller_tax_details: {
         Row: {
           address: string
+          legal_first_name: string
+          legal_last_name: string
           postcode: string
           seller_id: string
           submitted_at: string
@@ -1592,6 +1594,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address: string
+          legal_first_name: string
+          legal_last_name: string
           postcode: string
           seller_id: string
           submitted_at?: string
@@ -1601,6 +1605,8 @@ export type Database = {
         }
         Update: {
           address?: string
+          legal_first_name?: string
+          legal_last_name?: string
           postcode?: string
           seller_id?: string
           submitted_at?: string
@@ -2046,6 +2052,8 @@ export type Database = {
           address: string
           date_of_birth: string
           display_name: string
+          legal_first_name: string
+          legal_last_name: string
           postcode: string
           q1_pence: number
           q2_pence: number
@@ -2063,6 +2071,15 @@ export type Database = {
       }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
+      kept_sales: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          kept_pence: number
+          order_id: string
+          placed_at: string
+          seller_id: string
+        }[]
+      }
       lapse_dispute_responses: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2515,7 +2532,9 @@ export type Database = {
       submit_tax_details: {
         Args: {
           p_address: string
+          p_first_name: string
           p_kind: string
+          p_last_name: string
           p_postcode: string
           p_tax_id: string
           p_town: string
