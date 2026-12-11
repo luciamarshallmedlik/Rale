@@ -23,6 +23,7 @@ jest.mock("expo-router", () => {
 const sale: Notification = {
   id: "n1",
   kind: "sale",
+  offer: null,
   created_at: new Date(Date.now() - 10 * 60000).toISOString(),
   read_at: null,
   order: {
@@ -77,4 +78,23 @@ test("a buyer's accepted request opens their order", async () => {
   await fireEvent.press(await screen.findByText("Your next day request for Pink taffeta shorts was accepted. Pay by 11am on Sunday 13 December."));
 
   expect(router.push).toHaveBeenCalledWith("/order/order-id");
+});
+
+test("an offer shows in the seller's inbox and opens the offer", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({
+    ok: true,
+    value: [
+      {
+        ...sale,
+        kind: "offer",
+        order: null,
+        offer: { id: "offer-id", seller_id: "seller-id", amount_pence: 3000, counter_pence: null, listing: { title: "Silk scarf", front_photo_path: null } },
+      },
+    ],
+  });
+  await render(<Inbox />);
+
+  await fireEvent.press(await screen.findByText("A buyer offered £30 for Silk scarf. Accept, counter or decline within 48 hours."));
+
+  expect(router.push).toHaveBeenCalledWith("/offer/offer-id");
 });

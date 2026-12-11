@@ -162,3 +162,11 @@ test("sold pieces and my own pieces have no Add to bag", async () => {
   expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Add to bag" })).toBeNull();
 });
+
+test("a buyer can make an offer from the listing page", async () => {
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("link", { name: "Make an offer" }));
+
+  expect(router.push).toHaveBeenCalledWith("/make-offer/blouse-id");
+});

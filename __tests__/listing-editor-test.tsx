@@ -3,6 +3,7 @@ import { router } from "expo-router";
 
 import EditListing from "@/app/edit-listing/[id]";
 import { confirmDraft, type Draft, getDraftOptions, getListingToEdit, saveListing, setListingAvailable } from "@/lib/drafts";
+import { getLowestOffer, setLowestOffer } from "@/lib/offers";
 import { getSellerSettings, NEW_SELLER_SETTINGS, setCollectionAddress } from "@/lib/seller";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -20,6 +21,7 @@ jest.mock("@/lib/seller", () => ({
   getSellerSettings: jest.fn(),
   setCollectionAddress: jest.fn(),
 }));
+jest.mock("@/lib/offers", () => ({ ...jest.requireActual("@/lib/offers"), getLowestOffer: jest.fn(), setLowestOffer: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
@@ -65,6 +67,8 @@ beforeEach(() => {
   });
   jest.mocked(saveListing).mockResolvedValue({ ok: true, value: null });
   jest.mocked(confirmDraft).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(getLowestOffer).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(setLowestOffer).mockResolvedValue({ ok: true, value: null });
 });
 
 test("empty fields are marked Add this, and the draft can't be confirmed until they're filled in", async () => {
@@ -207,4 +211,17 @@ test("a sold or deleted piece can't be opened for editing", async () => {
   await render(<EditListing />);
 
   expect(await screen.findByText("We couldn't find that piece. It may have sold or been deleted.")).toBeOnTheScreen();
+});
+
+test("I can set the lowest offer I'll accept, and it's saved with the listing", async () => {
+  await render(<EditListing />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Ganni" }));
+  await fireEvent.changeText(screen.getByLabelText("Price, £"), "45");
+  await fireEvent.changeText(screen.getByLabelText("Lowest offer you'll accept, £ (optional)"), "35");
+  await fireEvent.press(screen.getByRole("button", { name: "Standard" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Confirm and list" }));
+
+  expect(setLowestOffer).toHaveBeenCalledWith("draft-id", 3500);
+  expect(confirmDraft).toHaveBeenCalledWith("draft-id");
 });

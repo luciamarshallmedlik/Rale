@@ -196,6 +196,30 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_offer_floors: {
+        Row: {
+          listing_id: string
+          lowest_offer_pence: number
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          lowest_offer_pence: number
+        }
+        Update: {
+          listing_id?: string
+          lowest_offer_pence?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_offer_floors_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_options: {
         Row: {
           kind: string
@@ -339,6 +363,7 @@ export type Database = {
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
+          offer_id: string | null
           order_id: string | null
           read_at: string | null
           user_id: string
@@ -348,6 +373,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: Database["public"]["Enums"]["notification_kind"]
+          offer_id?: string | null
           order_id?: string | null
           read_at?: string | null
           user_id: string
@@ -356,11 +382,19 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["notification_kind"]
+          offer_id?: string | null
           order_id?: string | null
           read_at?: string | null
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_order_id_fkey"
             columns: ["order_id"]
@@ -425,6 +459,71 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      offers: {
+        Row: {
+          amount_pence: number
+          buyer_id: string
+          counter_pence: number | null
+          created_at: string
+          expires_at: string
+          hold_until: string | null
+          id: string
+          listing_id: string
+          seller_id: string
+          status: Database["public"]["Enums"]["offer_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_pence: number
+          buyer_id: string
+          counter_pence?: number | null
+          created_at?: string
+          expires_at: string
+          hold_until?: string | null
+          id?: string
+          listing_id: string
+          seller_id: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount_pence?: number
+          buyer_id?: string
+          counter_pence?: number | null
+          created_at?: string
+          expires_at?: string
+          hold_until?: string | null
+          id?: string
+          listing_id?: string
+          seller_id?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_items: {
         Row: {
@@ -859,6 +958,15 @@ export type Database = {
         Args: { p_from: string; p_minutes: number }
         Returns: string
       }
+      answer_offer: {
+        Args: {
+          p_action: string
+          p_counter_pence: number
+          p_offer_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       apply_ai_draft: {
         Args: {
           p_brand_id: number
@@ -885,7 +993,7 @@ export type Database = {
         Returns: string
       }
       checkout_pieces: {
-        Args: { p_listing_ids: string[] }
+        Args: { p_buyer_id: string; p_listing_ids: string[] }
         Returns: {
           buyable: boolean
           delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
@@ -1006,12 +1114,27 @@ export type Database = {
       }
       lapse_requests: { Args: Record<PropertyKey, never>; Returns: number }
       listing_held: {
-        Args: { p_except: string; p_listing_id: string }
+        Args: { p_buyer_id: string; p_except: string; p_listing_id: string }
         Returns: boolean
+      }
+      make_offer: {
+        Args: {
+          p_amount_pence: number
+          p_buyer_id: string
+          p_listing_id: string
+        }
+        Returns: {
+          offer_id: string
+          outcome: string
+        }[]
       }
       mark_payout_sent: {
         Args: { p_payout_id: string; p_transfer_id: string }
         Returns: boolean
+      }
+      offer_price: {
+        Args: { p_at: string; p_buyer_id: string; p_listing_id: string }
+        Returns: number
       }
       orders_to_cancel: {
         Args: Record<PropertyKey, never>
@@ -1031,6 +1154,15 @@ export type Database = {
         }[]
       }
       postcode_in_london: { Args: { p_postcode: string }; Returns: boolean }
+      price_still_stands: {
+        Args: {
+          p_buyer_id: string
+          p_listing_id: string
+          p_ordered_at: string
+          p_price_pence: number
+        }
+        Returns: boolean
+      }
       record_courier_event: {
         Args: {
           p_courier_reference: string
@@ -1139,6 +1271,10 @@ export type Database = {
         Args: { p_available: boolean; p_listing_id: string }
         Returns: undefined
       }
+      set_lowest_offer: {
+        Args: { p_listing_id: string; p_lowest_offer_pence?: number }
+        Returns: undefined
+      }
       set_order_checkout_session: {
         Args: { p_order_id: string; p_session_id: string }
         Returns: undefined
@@ -1168,6 +1304,11 @@ export type Database = {
         | "delivered"
         | "delivery_failed"
         | "payout_sent"
+        | "offer"
+        | "offer_countered"
+        | "offer_accepted"
+        | "offer_declined"
+      offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
         | "placed"
@@ -1331,7 +1472,12 @@ export const Constants = {
         "delivered",
         "delivery_failed",
         "payout_sent",
+        "offer",
+        "offer_countered",
+        "offer_accepted",
+        "offer_declined",
       ],
+      offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [
         "awaiting_payment",
         "placed",

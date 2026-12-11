@@ -330,6 +330,9 @@ As a buyer, I want to offer a lower price.
 - The seller can accept, counter or decline. I can accept or decline a counter.
 - An offer or counter expires after 48 hours.
 - An accepted offer holds the piece at that price for me for 24 hours. After that, the hold ends and the listing returns to its normal price.
+- I can have one open offer on a piece at a time. The seller can counter once, between my offer and the price.
+- The seller's lowest offer is never shown to buyers.
+- While a piece is held for someone else, no one else's offer on it can be accepted.
 
 **M2 [M1] Messages**
 As a buyer or seller, I want to ask and answer questions.

@@ -1,5 +1,4 @@
-import { FunctionsHttpError } from "@supabase/supabase-js";
-
+import { functionError } from "@/lib/function-error";
 import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
@@ -11,14 +10,8 @@ function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
 
-/** The server's own message, such as a passed deadline, or a general one. */
-async function problem(error: unknown, data: unknown, what: string): Promise<{ ok: false; message: string }> {
-  console.error(`${what} failed`, error ?? data);
-  if (!(error instanceof FunctionsHttpError)) {
-    return { ok: false, message: ARRANGE_ERROR };
-  }
-  const message = field(await error.context.json().catch(() => null), "error");
-  return { ok: false, message: typeof message === "string" ? message : ARRANGE_ERROR };
+function problem(error: unknown, data: unknown, what: string): Promise<{ ok: false; message: string }> {
+  return functionError(error, data, what, ARRANGE_ERROR);
 }
 
 /** The 2-hour collection windows the seller can choose for this sale, as the start of each. */

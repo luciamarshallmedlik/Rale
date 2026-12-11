@@ -47,7 +47,7 @@ Deno.serve(async (request) => {
   }
 
   const [pieces, postage, london] = await Promise.all([
-    admin.rpc("checkout_pieces", { p_listing_ids: checkout.listingIds }),
+    admin.rpc("checkout_pieces", { p_listing_ids: checkout.listingIds, p_buyer_id: auth.user.id }),
     admin.from("postage_prices").select("price_pence").eq("speed", checkout.deliverySpeed).single(),
     admin.rpc("postcode_in_london", { p_postcode: checkout.address.postcode }),
   ]);

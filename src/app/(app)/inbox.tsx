@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router, useFocusEffect } from "expo-router";
+import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -10,10 +10,12 @@ import { colors, fonts } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
 import {
   getNotifications,
+  isOfferKind,
   markNotificationsRead,
   type Notification,
   notificationLink,
   notificationMessage,
+  offerMessage,
   timeAgo,
 } from "@/lib/notifications";
 import { useSession } from "@/lib/session";
@@ -64,7 +66,7 @@ export default function Inbox() {
         ) : null}
         {state.status === "loaded"
           ? state.notifications.map((notification) =>
-              notification.order ? <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} /> : null,
+              <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />,
             )
           : null}
       </View>
@@ -73,15 +75,25 @@ export default function Inbox() {
 }
 
 function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
-  const order = notification.order;
-  if (!order) {
+  const { order, offer, kind } = notification;
+  let content: { message: string; link: Href; photo: string | null | undefined } | null = null;
+  if (offer && isOfferKind(kind)) {
+    content = { message: offerMessage(kind, offer, offer.seller_id === userId), link: `/offer/${offer.id}`, photo: offer.listing?.front_photo_path };
+  } else if (order && !isOfferKind(kind)) {
+    content = {
+      message: notificationMessage(kind, order),
+      link: notificationLink(order.id, order.seller_id === userId),
+      photo: order.order_items[0]?.listing?.front_photo_path,
+    };
+  }
+  if (!content) {
     return null;
   }
-  const photo = order.order_items[0]?.listing?.front_photo_path;
+  const { message, link, photo } = content;
   return (
-    <Pressable accessibilityRole="link" onPress={() => router.push(notificationLink(order.id, order.seller_id === userId))} style={styles.row}>
+    <Pressable accessibilityRole="link" onPress={() => router.push(link)} style={styles.row}>
       <View style={styles.thumb}>{photo ? <Image source={photoUrl(photo)} style={styles.photo} contentFit="cover" /> : null}</View>
-      <Text style={styles.message}>{notificationMessage(notification.kind, order)}</Text>
+      <Text style={styles.message}>{message}</Text>
       <Text style={styles.time}>{timeAgo(notification.created_at, now)}</Text>
     </Pressable>
   );

@@ -12,7 +12,10 @@ type ShipmentRow = Database["public"]["Tables"]["shipments"]["Row"];
 
 type SoldPiece = Pick<OrderItemRow, "title" | "price_pence"> & { listing: { front_photo_path: string | null } | null };
 
+type OfferRow = Database["public"]["Tables"]["offers"]["Row"];
+
 export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at"> & {
+  offer: (Pick<OfferRow, "id" | "seller_id" | "amount_pence" | "counter_pence"> & { listing: { title: string; front_photo_path: string | null } | null }) | null;
   order: (Pick<OrderRow, "id" | "seller_id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
 };
 
@@ -30,7 +33,7 @@ export async function getNotifications(): Promise<Result<Notification[]>> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, kind, created_at, read_at, order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path)))",
+      "id, kind, created_at, read_at, order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -112,8 +115,34 @@ export function saleMessage(order: NotifiedOrder): string {
   return `You sold ${pieces(order)} for ${formatPrice(order.items_pence)}.${deadline}`;
 }
 
-/** What a notification says in the inbox. */
-export function notificationMessage(kind: Notification["kind"], order: NotifiedOrder): string {
+const OFFER_KINDS = ["offer", "offer_countered", "offer_accepted", "offer_declined"] as const;
+type OfferKind = (typeof OFFER_KINDS)[number];
+type NotifiedOffer = NonNullable<Notification["offer"]>;
+
+export function isOfferKind(kind: Notification["kind"]): kind is OfferKind {
+  return OFFER_KINDS.some((offerKind) => offerKind === kind);
+}
+
+/** What an offer notification says, for the buyer or the seller. */
+export function offerMessage(kind: OfferKind, offer: NotifiedOffer, isSeller: boolean): string {
+  const title = offer.listing?.title ?? "a piece";
+  const counter = formatPrice(offer.counter_pence ?? offer.amount_pence);
+  switch (kind) {
+    case "offer":
+      return `A buyer offered ${formatPrice(offer.amount_pence)} for ${title}. Accept, counter or decline within 48 hours.`;
+    case "offer_countered":
+      return `The seller countered your offer for ${title} with ${counter}.`;
+    case "offer_accepted":
+      return isSeller
+        ? `The buyer accepted your counter of ${counter} for ${title}.`
+        : `Your offer of ${counter} for ${title} was accepted. It's held for you for 24 hours.`;
+    case "offer_declined":
+      return isSeller ? `The buyer declined your counter of ${counter} for ${title}.` : `Your offer for ${title} was declined.`;
+  }
+}
+
+/** What an order notification says in the inbox. */
+export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind>, order: NotifiedOrder): string {
   const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
   switch (kind) {
     case "sale":

@@ -25,11 +25,12 @@ import {
   saveListing,
   setListingAvailable,
 } from "@/lib/drafts";
+import { getLowestOffer, setLowestOffer } from "@/lib/offers";
 import { photoUrl } from "@/lib/listings";
 import { getSellerSettings, type SellerSettings } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 
-type Loaded = { draft: Draft; options: DraftOptions; settings: SellerSettings };
+type Loaded = { draft: Draft; options: DraftOptions; settings: SellerSettings; lowestOffer: number | null };
 type LoadState = { id: string; status: "loading" } | { id: string; status: "error"; message: string } | ({ id: string; status: "loaded" } & Loaded);
 type Busy = "save" | "confirm" | "delete" | "availability" | null;
 
@@ -47,17 +48,17 @@ export default function EditListing() {
       return;
     }
     let current = true;
-    Promise.all([getListingToEdit(id), getDraftOptions(), getSellerSettings(userId)]).then(([draft, options, settings]) => {
+    Promise.all([getListingToEdit(id), getDraftOptions(), getSellerSettings(userId), getLowestOffer(id)]).then(([draft, options, settings, lowestOffer]) => {
       if (!current) {
         return;
       }
-      const failed = [draft, options, settings].find((result) => !result.ok);
+      const failed = [draft, options, settings, lowestOffer].find((result) => !result.ok);
       if (failed && !failed.ok) {
         setState({ id, status: "error", message: failed.message });
-      } else if (!draft.ok || !options.ok || !settings.ok || !draft.value) {
+      } else if (!draft.ok || !options.ok || !settings.ok || !lowestOffer.ok || !draft.value) {
         setState({ id, status: "error", message: NOT_FOUND });
       } else {
-        setState({ id, status: "loaded", draft: draft.value, options: options.value, settings: settings.value });
+        setState({ id, status: "loaded", draft: draft.value, options: options.value, settings: settings.value, lowestOffer: lowestOffer.value });
       }
     });
     return () => {
@@ -79,7 +80,9 @@ export default function EditListing() {
       </Frame>
     );
   }
-  return <ListingForm key={state.draft.id} draft={state.draft} options={state.options} settings={state.settings} />;
+  return (
+    <ListingForm key={state.draft.id} draft={state.draft} options={state.options} settings={state.settings} lowestOffer={state.lowestOffer} />
+  );
 }
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
@@ -99,11 +102,12 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function ListingForm({ draft, options, settings: loadedSettings }: Loaded) {
+function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: Loaded) {
   const isDraft = draft.status === "draft";
   const [changes, setChanges] = useState<DraftChanges>(draft);
   const [settings, setSettings] = useState(loadedSettings);
   const [priceText, setPriceText] = useState(priceInput(draft.price_pence));
+  const [lowestOfferText, setLowestOfferText] = useState(priceInput(lowestOffer));
   const [busy, setBusy] = useState<Busy>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [brandMessage, setBrandMessage] = useState<string | null>(null);
@@ -111,6 +115,8 @@ function ListingForm({ draft, options, settings: loadedSettings }: Loaded) {
 
   const brand = options.brands.find((option) => option.id === changes.brand_id) ?? null;
   const priceValid = priceText.trim() === "" || parsePrice(priceText) !== null;
+  const lowestOfferPence = lowestOfferText.trim() === "" ? null : parsePrice(lowestOfferText);
+  const lowestOfferValid = lowestOfferText.trim() === "" || lowestOfferPence !== null;
   const missing = missingFields({ ...changes, price_pence: parsePrice(priceText) });
   const canConfirm = missing.length === 0 && priceValid && !brand?.is_banned;
   const thing = isDraft ? "draft" : "listing";
@@ -149,12 +155,16 @@ function ListingForm({ draft, options, settings: loadedSettings }: Loaded) {
   }
 
   function save(thenConfirm: boolean) {
-    if (!priceValid) {
+    if (!priceValid || !lowestOfferValid) {
       setError(PRICE_RULE);
       return;
     }
     return run(thenConfirm ? "confirm" : "save", async () => {
       const saved = await saveListing(draft.id, { ...changes, price_pence: parsePrice(priceText) });
+      const floor = saved.ok && lowestOfferPence !== lowestOffer ? await setLowestOffer(draft.id, lowestOfferPence) : saved;
+      if (!floor.ok) {
+        return floor;
+      }
       return saved.ok && thenConfirm ? confirmDraft(draft.id) : saved;
     });
   }
@@ -217,6 +227,9 @@ function ListingForm({ draft, options, settings: loadedSettings }: Loaded) {
       />
       <TextRow label="Price, £" value={priceText} onChangeText={setPriceText} keyboardType="decimal-pad" />
       {priceValid ? null : <FormError message={PRICE_RULE} />}
+      <TextRow label="Lowest offer you'll accept, £ (optional)" value={lowestOfferText} onChangeText={setLowestOfferText} keyboardType="decimal-pad" />
+      {lowestOfferValid ? null : <FormError message={PRICE_RULE} />}
+      <Text style={styles.hint}>Offers below this are blocked. Buyers never see it.</Text>
 
       <Section label="Delivery" empty={changes.delivery_speeds.length === 0}>
         <DeliverySpeeds
@@ -364,6 +377,12 @@ function TextRow({ label, value, onChangeText, maxLength, multiline = false, key
 }
 
 const styles = StyleSheet.create({
+  hint: {
+    marginTop: -8,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.muted,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

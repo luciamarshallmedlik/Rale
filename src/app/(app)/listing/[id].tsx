@@ -98,7 +98,14 @@ export default function ListingScreen() {
             {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
             {listing.status === "sold" ? <Text style={styles.sold}>Sold</Text> : null}
           </View>
-          {listing.status === "live" && listing.seller_id !== userId ? <AddToBag listingId={listing.id} /> : null}
+          {listing.status === "live" && listing.seller_id !== userId ? (
+            <>
+              <AddToBag listingId={listing.id} />
+              <Pressable accessibilityRole="link" onPress={() => router.push(`/make-offer/${listing.id}`)} style={styles.offerLink}>
+                <Text style={styles.offerLinkText}>Make an offer</Text>
+              </Pressable>
+            </>
+          ) : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
           <FormError message={saveError} />
           <View style={styles.facts}>
@@ -171,6 +178,17 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 const styles = StyleSheet.create({
+  offerLink: {
+    alignSelf: "center",
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  offerLinkText: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    textDecorationLine: "underline",
+    color: colors.ink,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
