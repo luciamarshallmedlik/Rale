@@ -64,7 +64,7 @@ export default function Inbox() {
         ) : null}
         {state.status === "loaded"
           ? state.notifications.map((notification) =>
-              notification.order ? <NotificationRow key={notification.id} notification={notification} now={now} /> : null,
+              notification.order ? <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} /> : null,
             )
           : null}
       </View>
@@ -72,14 +72,14 @@ export default function Inbox() {
   );
 }
 
-function NotificationRow({ notification, now }: { notification: Notification; now: Date }) {
+function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
   const order = notification.order;
   if (!order) {
     return null;
   }
   const photo = order.order_items[0]?.listing?.front_photo_path;
   return (
-    <Pressable accessibilityRole="link" onPress={() => router.push(notificationLink(notification.kind, order.id))} style={styles.row}>
+    <Pressable accessibilityRole="link" onPress={() => router.push(notificationLink(order.id, order.seller_id === userId))} style={styles.row}>
       <View style={styles.thumb}>{photo ? <Image source={photoUrl(photo)} style={styles.photo} contentFit="cover" /> : null}</View>
       <Text style={styles.message}>{notificationMessage(notification.kind, order)}</Text>
       <Text style={styles.time}>{timeAgo(notification.created_at, now)}</Text>

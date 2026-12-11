@@ -168,6 +168,34 @@ export type Database = {
         }
         Relationships: []
       }
+      courier_events: {
+        Row: {
+          courier_reference: string
+          event_id: string
+          occurred_at: string
+          outcome: string
+          received_at: string
+          stage: Database["public"]["Enums"]["tracking_stage"]
+        }
+        ComputedFields: never
+        Insert: {
+          courier_reference: string
+          event_id: string
+          occurred_at: string
+          outcome: string
+          received_at?: string
+          stage: Database["public"]["Enums"]["tracking_stage"]
+        }
+        Update: {
+          courier_reference?: string
+          event_id?: string
+          occurred_at?: string
+          outcome?: string
+          received_at?: string
+          stage?: Database["public"]["Enums"]["tracking_stage"]
+        }
+        Relationships: []
+      }
       listing_options: {
         Row: {
           kind: string
@@ -782,26 +810,35 @@ export type Database = {
           collection_starts_at: string | null
           courier_reference: string
           created_at: string
+          delivered_at: string | null
           drop_off_by: string | null
           method: Database["public"]["Enums"]["shipment_method"]
           order_id: string
+          tracking: Database["public"]["Enums"]["tracking_stage"]
+          tracking_updated_at: string | null
         }
         ComputedFields: never
         Insert: {
           collection_starts_at?: string | null
           courier_reference: string
           created_at?: string
+          delivered_at?: string | null
           drop_off_by?: string | null
           method: Database["public"]["Enums"]["shipment_method"]
           order_id: string
+          tracking?: Database["public"]["Enums"]["tracking_stage"]
+          tracking_updated_at?: string | null
         }
         Update: {
           collection_starts_at?: string | null
           courier_reference?: string
           created_at?: string
+          delivered_at?: string | null
           drop_off_by?: string | null
           method?: Database["public"]["Enums"]["shipment_method"]
           order_id?: string
+          tracking?: Database["public"]["Enums"]["tracking_stage"]
+          tracking_updated_at?: string | null
         }
         Relationships: [
           {
@@ -972,6 +1009,10 @@ export type Database = {
         Args: { p_except: string; p_listing_id: string }
         Returns: boolean
       }
+      mark_payout_sent: {
+        Args: { p_payout_id: string; p_transfer_id: string }
+        Returns: boolean
+      }
       orders_to_cancel: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -979,7 +1020,26 @@ export type Database = {
           stripe_payment_intent_id: string
         }[]
       }
+      payouts_to_send: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_pence: number
+          order_id: string
+          payout_id: string
+          stripe_account_id: string
+          stripe_payment_intent_id: string
+        }[]
+      }
       postcode_in_london: { Args: { p_postcode: string }; Returns: boolean }
+      record_courier_event: {
+        Args: {
+          p_courier_reference: string
+          p_event_id: string
+          p_occurred_at: string
+          p_stage: Database["public"]["Enums"]["tracking_stage"]
+        }
+        Returns: string
+      }
       request_to_pay: {
         Args: { p_buyer_id: string; p_order_id: string }
         Returns: {
@@ -1103,6 +1163,11 @@ export type Database = {
         | "request_declined"
         | "request_lapsed"
         | "order_cancelled"
+        | "collected"
+        | "out_for_delivery"
+        | "delivered"
+        | "delivery_failed"
+        | "payout_sent"
       order_status:
         | "awaiting_payment"
         | "placed"
@@ -1116,6 +1181,12 @@ export type Database = {
       payout_status: "pending" | "sent" | "cancelled"
       seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
+      tracking_stage:
+        | "booked"
+        | "collected"
+        | "out_for_delivery"
+        | "delivered"
+        | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1255,6 +1326,11 @@ export const Constants = {
         "request_declined",
         "request_lapsed",
         "order_cancelled",
+        "collected",
+        "out_for_delivery",
+        "delivered",
+        "delivery_failed",
+        "payout_sent",
       ],
       order_status: [
         "awaiting_payment",
@@ -1270,6 +1346,13 @@ export const Constants = {
       payout_status: ["pending", "sent", "cancelled"],
       seller_miss_kind: ["unanswered_request", "missed_confirm"],
       shipment_method: ["collection", "drop_off"],
+      tracking_stage: [
+        "booked",
+        "collected",
+        "out_for_delivery",
+        "delivered",
+        "failed",
+      ],
     },
   },
 } as const

@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { TrackingSteps } from "@/components/tracking-steps";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -199,6 +200,7 @@ function Placed({ order }: { order: Order }) {
           Order {order.order_number}. Arrives {formatArrival(order.arrives_on)}.
         </Text>
       </View>
+      <TrackingSteps shipment={order.shipment} />
       <View style={styles.card}>
         {order.order_items.map((item) => (
           <Row key={item.listing_id} label={item.title} pence={item.price_pence} />

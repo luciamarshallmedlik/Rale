@@ -83,7 +83,7 @@ test("once a request is accepted, the seller waits for the buyer to pay", async 
       ...sale,
       status: "accepted",
       pay_by: "2026-12-12T10:00:00Z",
-      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890" },
+      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "booked" as const },
     },
   });
   await render(<SaleScreen />);
@@ -99,7 +99,7 @@ test("the seller books a 2-hour collection window, and then sees the courier's c
       ok: true,
       value: {
         ...sale,
-        shipment: { method: "collection", collection_starts_at: "2026-12-12T14:00:00Z", drop_off_by: null, courier_reference: "CS1234567890" },
+        shipment: { method: "collection", collection_starts_at: "2026-12-12T14:00:00Z", drop_off_by: null, courier_reference: "CS1234567890", tracking: "booked" as const },
       },
     });
   jest.mocked(getCollectionChoices).mockResolvedValue({
@@ -116,7 +116,8 @@ test("the seller books a 2-hour collection window, and then sees the courier's c
   await fireEvent.press(screen.getByRole("button", { name: "Book collection" }));
 
   expect(arrangeDelivery).toHaveBeenCalledWith("order-id", "2026-12-12T14:00:00Z");
-  expect(await screen.findByText("Collection booked")).toBeOnTheScreen();
+  expect(await screen.findByLabelText("Tracking: Collection booked")).toBeOnTheScreen();
+  expect(screen.getAllByText("Collection booked")).toHaveLength(2);
   expect(screen.getByText("Saturday 12 December, 2pm to 4pm. Have the parcel ready and show the courier this code.")).toBeOnTheScreen();
   expect(screen.getByText("QR code for CS1234567890")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Book a collection" })).toBeNull();
@@ -127,7 +128,7 @@ test("the seller can choose to drop it off", async () => {
     .mockResolvedValueOnce({ ok: true, value: sale })
     .mockResolvedValueOnce({
       ok: true,
-      value: { ...sale, shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890" } },
+      value: { ...sale, shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "booked" as const } },
     });
   jest.mocked(arrangeDelivery).mockResolvedValue({ ok: true, value: null });
   await render(<SaleScreen />);
@@ -173,4 +174,18 @@ test("a sale cancelled for missing the deadline tells the seller the pieces are 
 
   expect(await screen.findByText(/cancelled because it wasn't confirmed in time/)).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Book a collection" })).toBeNull();
+});
+
+test("once the courier has the parcel, the seller sees tracking instead of the code", async () => {
+  jest.mocked(getSale).mockResolvedValue({
+    ok: true,
+    value: {
+      ...sale,
+      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "out_for_delivery" },
+    },
+  });
+  await render(<SaleScreen />);
+
+  expect(await screen.findByLabelText("Tracking: Out for delivery")).toBeOnTheScreen();
+  expect(screen.queryByText("CS1234567890")).toBeNull();
 });

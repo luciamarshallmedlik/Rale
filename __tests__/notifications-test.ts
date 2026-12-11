@@ -10,7 +10,7 @@ test("deadlines are shown in London time", () => {
 
 test("a sale of several pieces names the first and counts the rest", () => {
   const piece = { title: "Pink taffeta shorts", price_pence: 700, listing: null };
-  const order = { id: "o", items_pence: 3100, confirm_by: null, pay_by: null, delivery_speed: "standard" as const, order_items: [piece, piece, piece] };
+  const order = { id: "o", seller_id: "s", items_pence: 3100, confirm_by: null, pay_by: null, delivery_speed: "standard" as const, order_items: [piece, piece, piece] };
 
   expect(saleMessage(order)).toBe("You sold Pink taffeta shorts and 2 more pieces for £31.");
 });
@@ -27,6 +27,7 @@ test("requests tell the seller when to answer, and the buyer what happened", () 
   const piece = { title: "Pink taffeta shorts", price_pence: 700, listing: null };
   const order = {
     id: "o",
+    seller_id: "s",
     items_pence: 700,
     confirm_by: "2026-12-11T13:00:00Z",
     pay_by: null,
@@ -40,13 +41,12 @@ test("requests tell the seller when to answer, and the buyer what happened", () 
   expect(notificationMessage("request_declined", order)).toBe(
     "Your same day request for Pink taffeta shorts was declined. You can check out with standard delivery instead.",
   );
-  expect(notificationLink("request", "o")).toBe("/sale/o");
-  expect(notificationLink("request_declined", "o")).toBe("/order/o");
 });
 
 test("buyers are told when a request lapses or an order is cancelled and refunded", () => {
   const order = {
     id: "o",
+    seller_id: "s",
     items_pence: 700,
     confirm_by: null,
     pay_by: null,
@@ -60,5 +60,24 @@ test("buyers are told when a request lapses or an order is cancelled and refunde
   expect(notificationMessage("order_cancelled", order)).toBe(
     "Your order of Pink taffeta shorts was cancelled because the seller didn't confirm it in time. You've been refunded in full.",
   );
-  expect(notificationLink("order_cancelled", "o")).toBe("/order/o");
+});
+
+test("tracking updates and payouts each say what happened, and open the sale or the order", () => {
+  const order = {
+    id: "o",
+    seller_id: "s",
+    items_pence: 3000,
+    confirm_by: null,
+    pay_by: null,
+    delivery_speed: "standard" as const,
+    order_items: [{ title: "Pink taffeta shorts", price_pence: 3000, listing: null }],
+  };
+
+  expect(notificationMessage("out_for_delivery", order)).toBe("Your parcel with Pink taffeta shorts is out for delivery.");
+  expect(notificationMessage("delivery_failed", order)).toBe(
+    "Delivery of your parcel with Pink taffeta shorts didn't go through. We're looking into it.",
+  );
+  expect(notificationMessage("payout_sent", order)).toBe("Your payout of £30 for Pink taffeta shorts is on its way to your bank.");
+  expect(notificationLink("o", true)).toBe("/sale/o");
+  expect(notificationLink("o", false)).toBe("/order/o");
 });

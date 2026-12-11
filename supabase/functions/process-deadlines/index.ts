@@ -1,5 +1,6 @@
-// O3: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, and cancels and refunds
-// standard orders the seller didn't confirm. Every step is safe to repeat, so a failed run is retried next time.
+// O3 and C4: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and refunds
+// standard orders the seller didn't confirm, and sends sellers the payouts released 2 days after delivery.
+// Every step is safe to repeat, so a failed run is retried next time.
 // Needs the STRIPE_SECRET_KEY and CRON_SECRET secrets. Deployed with --no-verify-jwt: the cron secret is the check.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import Stripe from "npm:stripe@23.3.0";
@@ -58,5 +59,49 @@ Deno.serve(async (request) => {
     }
   }
 
-  return Response.json({ lapsed: lapsed ?? 0, cancelled, failed });
+  const sent = await sendPayouts();
+  return Response.json({ lapsed: lapsed ?? 0, cancelled, failed: failed + sent.failed, paid: sent.paid });
 });
+
+async function sendPayouts(): Promise<{ paid: number; failed: number }> {
+  const { data: due, error } = await admin.rpc("payouts_to_send");
+  if (error) {
+    console.error("Finding payouts to send failed", error);
+    return { paid: 0, failed: 1 };
+  }
+  let paid = 0;
+  let failed = 0;
+  for (const payout of due ?? []) {
+    try {
+      if (!payout.stripe_payment_intent_id) {
+        throw new Error("Order has no payment");
+      }
+      // Tied to the buyer's charge, so Stripe sends it from that money even before it has settled.
+      const payment = await stripe.paymentIntents.retrieve(payout.stripe_payment_intent_id);
+      const charge = typeof payment.latest_charge === "string" ? payment.latest_charge : payment.latest_charge?.id;
+      if (!charge) {
+        throw new Error("Payment has no charge");
+      }
+      const transfer = await stripe.transfers.create(
+        {
+          amount: payout.amount_pence,
+          currency: "gbp",
+          destination: payout.stripe_account_id,
+          source_transaction: charge,
+          transfer_group: payout.order_id,
+          metadata: { order_id: payout.order_id, payout_id: payout.payout_id },
+        },
+        { idempotencyKey: `payout-${payout.payout_id}` },
+      );
+      const { error: markError } = await admin.rpc("mark_payout_sent", { p_payout_id: payout.payout_id, p_transfer_id: transfer.id });
+      if (markError) {
+        throw markError;
+      }
+      paid++;
+    } catch (error) {
+      failed++;
+      console.error("Sending payout failed", payout.payout_id, error);
+    }
+  }
+  return { paid, failed };
+}

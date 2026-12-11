@@ -28,6 +28,7 @@ const order: Order = {
   unavailable_titles: [],
   confirm_by: null,
   pay_by: null,
+  shipment: null,
   order_items: [
     { listing_id: "beanie", title: "Mohair beanie", price_pence: 2400 },
     { listing_id: "scarf", title: "Silk scarf", price_pence: 1600 },
@@ -122,4 +123,20 @@ test("an order the seller didn't confirm in time says it was cancelled and refun
 
   expect(await screen.findByText("Order cancelled")).toBeOnTheScreen();
   expect(screen.getByText(/so we cancelled it and refunded you in full/)).toBeOnTheScreen();
+});
+
+test("a placed order shows where the parcel is", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, shipment: { method: "collection", tracking: "collected" } } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByLabelText("Tracking: Collected")).toBeOnTheScreen();
+  expect(screen.getByText("Collection booked")).toBeOnTheScreen();
+});
+
+test("a failed delivery shows on the tracking", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, shipment: { method: "drop_off", tracking: "failed" } } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText("Delivery failed")).toBeOnTheScreen();
+  expect(screen.getByText("Awaiting drop off")).toBeOnTheScreen();
 });

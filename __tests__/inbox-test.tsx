@@ -27,6 +27,7 @@ const sale: Notification = {
   read_at: null,
   order: {
     id: "order-id",
+    seller_id: "seller-id",
     items_pence: 700,
     confirm_by: "2026-12-13T15:45:00Z",
     pay_by: null,
@@ -69,7 +70,7 @@ test("an inbox that won't load says so", async () => {
 test("a buyer's accepted request opens their order", async () => {
   jest.mocked(getNotifications).mockResolvedValue({
     ok: true,
-    value: [{ ...sale, kind: "request_accepted", order: sale.order && { ...sale.order, delivery_speed: "next_day", pay_by: "2026-12-13T11:00:00Z" } }],
+    value: [{ ...sale, kind: "request_accepted", order: sale.order && { ...sale.order, seller_id: "someone-else", delivery_speed: "next_day", pay_by: "2026-12-13T11:00:00Z" } }],
   });
   await render(<Inbox />);
 

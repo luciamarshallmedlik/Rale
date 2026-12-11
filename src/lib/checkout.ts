@@ -42,10 +42,13 @@ export type Order = Pick<
   | "unavailable_titles"
   | "confirm_by"
   | "pay_by"
-> & { order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[] };
+> & {
+  order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
+  shipment: Pick<Database["public"]["Tables"]["shipments"]["Row"], "method" | "tracking"> | null;
+};
 
 const ORDER_COLUMNS =
-  "id, order_number, status, delivery_speed, items_pence, postage_pence, fee_pence, total_pence, arrives_on, unavailable_titles, confirm_by, pay_by, order_items (listing_id, title, price_pence)";
+  "id, order_number, status, delivery_speed, items_pence, postage_pence, fee_pence, total_pence, arrives_on, unavailable_titles, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, tracking)";
 const START_ERROR = "Checkout isn't working right now. Check your connection and try again.";
 
 function field(value: unknown, key: string): unknown {

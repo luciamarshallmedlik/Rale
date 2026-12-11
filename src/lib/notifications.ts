@@ -13,7 +13,7 @@ type ShipmentRow = Database["public"]["Tables"]["shipments"]["Row"];
 type SoldPiece = Pick<OrderItemRow, "title" | "price_pence"> & { listing: { front_photo_path: string | null } | null };
 
 export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at"> & {
-  order: (Pick<OrderRow, "id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
+  order: (Pick<OrderRow, "id" | "seller_id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
 };
 
 export type Sale = Pick<
@@ -21,7 +21,7 @@ export type Sale = Pick<
   "id" | "order_number" | "status" | "items_pence" | "delivery_speed" | "delivery_town" | "delivery_postcode" | "arrives_on" | "confirm_by" | "pay_by"
 > & {
   order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
-  shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference"> | null;
+  shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference" | "tracking"> | null;
 };
 
 const LOAD_ERROR = "We couldn't load your inbox. Check your connection and try again.";
@@ -30,7 +30,7 @@ export async function getNotifications(): Promise<Result<Notification[]>> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, kind, created_at, read_at, order:orders (id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path)))",
+      "id, kind, created_at, read_at, order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path)))",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -87,7 +87,7 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference)",
+      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking)",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -128,14 +128,24 @@ export function notificationMessage(kind: Notification["kind"], order: NotifiedO
       return `Your ${speed} request for ${pieces(order)} was declined. You can check out with standard delivery instead.`;
     case "request_lapsed":
       return `The seller didn't answer your ${speed} request for ${pieces(order)} in time. You can check out with standard delivery instead.`;
+    case "collected":
+      return `Your parcel with ${pieces(order)} was collected by the courier.`;
+    case "out_for_delivery":
+      return `Your parcel with ${pieces(order)} is out for delivery.`;
+    case "delivered":
+      return `Your parcel with ${pieces(order)} was delivered.`;
+    case "delivery_failed":
+      return `Delivery of your parcel with ${pieces(order)} didn't go through. We're looking into it.`;
+    case "payout_sent":
+      return `Your payout of ${formatPrice(order.items_pence)} for ${pieces(order)} is on its way to your bank.`;
     case "order_cancelled":
       return `Your order of ${pieces(order)} was cancelled because the seller didn't confirm it in time. You've been refunded in full.`;
   }
 }
 
-/** Where tapping a notification goes: sellers to the sale, buyers to their order. */
-export function notificationLink(kind: Notification["kind"], orderId: string): Href {
-  return kind === "sale" || kind === "request" ? `/sale/${orderId}` : `/order/${orderId}`;
+/** Where tapping a notification goes: the seller to their sale, the buyer to their order. */
+export function notificationLink(orderId: string, isSeller: boolean): Href {
+  return isSeller ? `/sale/${orderId}` : `/order/${orderId}`;
 }
 
 /** "3:45pm on Friday 11 December", in London time. */

@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { BackButton } from "@/components/back-button";
 import { ArrangeDelivery, ShipmentCard } from "@/components/arrange-delivery";
 import { FormError } from "@/components/form-error";
+import { TrackingSteps } from "@/components/tracking-steps";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
 import { formatArrival } from "@/lib/checkout";
@@ -60,7 +61,10 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
         {isRequest ? "Request" : "Sold"}
       </Text>
       <Text style={styles.muted}>Order {sale.order_number}</Text>
-      {sale.shipment && (sale.status === "placed" || awaitingPayment) ? <ShipmentCard shipment={sale.shipment} /> : null}
+      {sale.status === "placed" && sale.shipment ? <TrackingSteps shipment={sale.shipment} /> : null}
+      {sale.shipment && ((sale.status === "placed" && sale.shipment.tracking === "booked") || awaitingPayment) ? (
+        <ShipmentCard shipment={sale.shipment} />
+      ) : null}
       {awaitingPayment && sale.pay_by ? (
         <Text style={styles.text}>You accepted. The buyer has until {formatDeadline(sale.pay_by)} to pay, and we&apos;ll tell you when they do.</Text>
       ) : null}
