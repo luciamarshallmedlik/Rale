@@ -8,6 +8,7 @@ import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
+import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
 import { useSession } from "@/lib/session";
 
@@ -72,12 +73,76 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-      {isOwn ? <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} /> : null}
+      {isOwn ? (
+        <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} />
+      ) : (
+        <BlockButton userId={profile.id} username={profile.username} />
+      )}
     </ScrollView>
   );
 }
 
+/** A7: block or unblock someone from their profile. Blocking asks first and says what it does. */
+function BlockButton({ userId, username }: { userId: string; username: string }) {
+  const [blocked, setBlockedState] = useState<boolean | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    isBlockedByMe(userId).then((result) => {
+      if (current) {
+        setError(result.ok ? null : result.message);
+        setBlockedState(result.ok ? result.value : null);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [userId]);
+
+  async function change(block: boolean) {
+    setBusy(true);
+    setError(null);
+    const result = await setBlocked(userId, block);
+    setBusy(false);
+    setConfirming(false);
+    if (!result.ok) {
+      return setError(result.message);
+    }
+    setBlockedState(block);
+  }
+
+  if (blocked === null) {
+    return <FormError message={error} />;
+  }
+  return (
+    <View style={styles.block}>
+      {confirming ? (
+        <>
+          <Text style={styles.bio}>
+            Block @{username}? They won&apos;t be able to see your profile or listings, message you or make offers. They aren&apos;t told.
+          </Text>
+          <Button label="Block" onPress={() => change(true)} busy={busy} />
+          <Button label="Cancel" variant="secondary" onPress={() => setConfirming(false)} />
+        </>
+      ) : blocked ? (
+        <Button label="Unblock" variant="secondary" onPress={() => change(false)} busy={busy} />
+      ) : (
+        <Button label="Block" variant="secondary" onPress={() => setConfirming(true)} />
+      )}
+      <FormError message={error} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  block: {
+    alignSelf: "stretch",
+    gap: 10,
+    marginTop: 12,
+  },
   centred: {
     flex: 1,
     alignItems: "center",

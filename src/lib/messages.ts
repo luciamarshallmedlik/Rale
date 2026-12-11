@@ -109,6 +109,21 @@ export async function isBlockedByMe(userId: string): Promise<Result<boolean>> {
   return { ok: true, value: data !== null };
 }
 
+export type BlockedAccount = { id: string; username: string; display_name: string; avatar_path: string | null };
+
+/** A7: the people I've blocked, most recent first. */
+export async function getBlockedAccounts(): Promise<Result<BlockedAccount[]>> {
+  const { data, error } = await supabase
+    .from("blocks")
+    .select("blocked:profiles!blocks_blocked_id_fkey (id, username, display_name, avatar_path)")
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("Loading blocked accounts failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data.flatMap((row) => (row.blocked ? [row.blocked] : [])) };
+}
+
 export async function setBlocked(userId: string, blocked: boolean): Promise<Result<null>> {
   const { error } = blocked
     ? await supabase.rpc("block_user", { p_user_id: userId })

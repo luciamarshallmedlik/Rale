@@ -1689,6 +1689,7 @@ export type Database = {
           title: string
         }[]
       }
+      is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
       lapse_dispute_responses: {
         Args: Record<PropertyKey, never>

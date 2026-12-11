@@ -60,6 +60,15 @@ export default function Settings() {
             <Text style={styles.listLabel}>Payouts</Text>
             <Text style={styles.listLabel}>›</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Blocked accounts"
+            onPress={() => router.push("/blocked-accounts")}
+            style={styles.listRow}
+          >
+            <Text style={styles.listLabel}>Blocked accounts</Text>
+            <Text style={styles.listLabel}>›</Text>
+          </Pressable>
         </View>
         <FormError message={error} />
         <Button label="Log out" variant="secondary" onPress={logOut} />
