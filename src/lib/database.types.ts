@@ -58,6 +58,48 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_actions: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          reason: string
+          target_id: string
+          target_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          reason: string
+          target_id: string
+          target_kind: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          reason?: string
+          target_id?: string
+          target_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_actions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_drafting_runs: {
         Row: {
           cache_creation_input_tokens: number
@@ -1518,6 +1560,43 @@ export type Database = {
           },
         ]
       }
+      team_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          role: Database["public"]["Enums"]["team_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          role: Database["public"]["Enums"]["team_role"]
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          role?: Database["public"]["Enums"]["team_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1558,6 +1637,19 @@ export type Database = {
           p_title: string
         }
         Returns: undefined
+      }
+      audit_log: {
+        Args: { p_before?: number }
+        Returns: {
+          action: string
+          actor: string
+          created_at: string
+          details: Json
+          id: number
+          reason: string
+          target_id: string
+          target_kind: string
+        }[]
       }
       block_user: { Args: { p_user_id: string }; Returns: undefined }
       blocked_between: { Args: { p_a: string; p_b: string }; Returns: boolean }
@@ -1712,6 +1804,16 @@ export type Database = {
         Args: { p_buyer_id: string; p_except: string; p_listing_id: string }
         Returns: boolean
       }
+      log_admin_action: {
+        Args: {
+          p_action: string
+          p_details?: Json
+          p_reason: string
+          p_target_id: string
+          p_target_kind: string
+        }
+        Returns: undefined
+      }
       make_offer: {
         Args: {
           p_amount_pence: number
@@ -1759,6 +1861,10 @@ export type Database = {
           sales: number
           sales_pence: number
         }[]
+      }
+      my_team_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["team_role"]
       }
       offer_price: {
         Args: { p_at: string; p_buyer_id: string; p_listing_id: string }
@@ -1825,6 +1931,10 @@ export type Database = {
         Args: { p_listing_id: string }
         Returns: undefined
       }
+      remove_team_member: {
+        Args: { p_reason: string; p_user_id: string }
+        Returns: undefined
+      }
       report_message: {
         Args: {
           p_detail: string
@@ -1853,6 +1963,10 @@ export type Database = {
           stripe_checkout_session_id: string
           titles: string[]
         }[]
+      }
+      require_team_role: {
+        Args: { p_role: Database["public"]["Enums"]["team_role"] }
+        Returns: undefined
       }
       respond_to_dispute: {
         Args: {
@@ -2007,6 +2121,14 @@ export type Database = {
         Args: { p_kind: Database["public"]["Enums"]["seller_kind"] }
         Returns: undefined
       }
+      set_team_member: {
+        Args: {
+          p_reason: string
+          p_role: Database["public"]["Enums"]["team_role"]
+          p_username: string
+        }
+        Returns: undefined
+      }
       settle_seller_charges: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2031,6 +2153,16 @@ export type Database = {
         Returns: {
           sales: number
           sales_pence: number
+        }[]
+      }
+      team_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          display_name: string
+          role: Database["public"]["Enums"]["team_role"]
+          user_id: string
+          username: string
         }[]
       }
       unblock_user: { Args: { p_user_id: string }; Returns: undefined }
@@ -2106,6 +2238,7 @@ export type Database = {
       seller_kind: "individual" | "business"
       seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
+      team_role: "moderator" | "admin"
       tracking_stage:
         | "booked"
         | "collected"
@@ -2317,6 +2450,7 @@ export const Constants = {
       seller_kind: ["individual", "business"],
       seller_miss_kind: ["unanswered_request", "missed_confirm"],
       shipment_method: ["collection", "drop_off"],
+      team_role: ["moderator", "admin"],
       tracking_stage: [
         "booked",
         "collected",

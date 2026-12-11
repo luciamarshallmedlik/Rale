@@ -52,6 +52,7 @@ function RootNavigator() {
         <Stack.Screen name="capture" options={{ gestureEnabled: false }} />
         <Stack.Screen name="drafts" />
         <Stack.Screen name="edit-listing/[id]" />
+        <Stack.Screen name="admin" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasProfile}>
         <Stack.Screen name="finish-profile" />
