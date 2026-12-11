@@ -123,3 +123,20 @@ export async function decideDispute(orderId: string, decision: DisputeDecision, 
   });
   return error ? functionError(error, data, "Deciding dispute", "That didn't work. Try again.") : { ok: true, value: null };
 }
+
+export type AdminBrand = Database["public"]["Functions"]["admin_brands"]["Returns"][number];
+
+/** T3: brands matching a search, banned ones first. */
+export async function getAdminBrands(search: string): Promise<Result<AdminBrand[]>> {
+  const { data, error } = await supabase.rpc("admin_brands", { p_search: search });
+  if (error) {
+    console.error("Loading brands failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function setBrandBan(brandId: number, banned: boolean, reason: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_brand_ban", { p_brand_id: brandId, p_banned: banned, p_reason: reason });
+  return error ? failure(banned ? "Banning brand" : "Lifting brand ban", error) : { ok: true, value: null };
+}

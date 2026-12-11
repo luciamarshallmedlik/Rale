@@ -107,7 +107,7 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
   if (isModerationKind(kind)) {
     content = {
       message: moderationMessage(kind, listing?.title, notification.note),
-      link: listing && kind.startsWith("listing_") ? `/edit-listing/${listing.id}` : null,
+      link: listing && (kind.startsWith("listing_") || kind === "brand_banned") ? `/edit-listing/${listing.id}` : null,
       photo: listing?.front_photo_path,
     };
   } else if (kind === "price_drop") {

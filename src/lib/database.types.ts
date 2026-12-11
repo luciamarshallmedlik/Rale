@@ -211,17 +211,20 @@ export type Database = {
       }
       brands: {
         Row: {
+          ban_reason: string | null
           id: number
           is_banned: boolean
           name: string
         }
         ComputedFields: never
         Insert: {
+          ban_reason?: string | null
           id?: never
           is_banned?: boolean
           name: string
         }
         Update: {
+          ban_reason?: string | null
           id?: never
           is_banned?: boolean
           name?: string
@@ -1685,6 +1688,16 @@ export type Database = {
         Args: { p_from: string; p_minutes: number }
         Returns: string
       }
+      admin_brands: {
+        Args: { p_search: string }
+        Returns: {
+          ban_reason: string
+          id: number
+          is_banned: boolean
+          live_listings: number
+          name: string
+        }[]
+      }
       answer_dispute: {
         Args: { p_action: string; p_order_id: string; p_user_id: string }
         Returns: string
@@ -2270,6 +2283,10 @@ export type Database = {
         Args: { p_buyer_id: string; p_order_id: string }
         Returns: undefined
       }
+      set_brand_ban: {
+        Args: { p_banned: boolean; p_brand_id: number; p_reason: string }
+        Returns: undefined
+      }
       set_change_of_mind_exempt: {
         Args: { p_exempt: boolean; p_listing_id: string }
         Returns: undefined
@@ -2411,6 +2428,7 @@ export type Database = {
         | "account_suspended"
         | "account_restored"
         | "dispute_decided"
+        | "brand_banned"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2630,6 +2648,7 @@ export const Constants = {
         "account_suspended",
         "account_restored",
         "dispute_decided",
+        "brand_banned",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

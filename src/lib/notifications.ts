@@ -142,6 +142,7 @@ const MODERATION_KINDS = [
   "account_warning",
   "account_suspended",
   "account_restored",
+  "brand_banned",
 ] as const;
 type ModerationKind = (typeof MODERATION_KINDS)[number];
 
@@ -166,6 +167,8 @@ export function moderationMessage(kind: ModerationKind, listingTitle: string | u
       return `Your account is suspended, so your listings are hidden and you can't list new pieces.${reason}`;
     case "account_restored":
       return `Your account is no longer suspended.${reason}`;
+    case "brand_banned":
+      return `${piece} is hidden because RALE no longer allows its brand.${reason}`;
   }
 }
 
