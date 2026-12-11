@@ -216,3 +216,9 @@ export function hmrcReportCsv(rows: HmrcReportRow[]): string {
   const lines = [HMRC_COLUMNS.map((column) => column.heading), ...rows.map((row) => HMRC_COLUMNS.map((column) => column.value(row)))];
   return lines.map((cells) => cells.map(csvCell).join(",")).join("\n");
 }
+
+/** T2, Admins only: bans an account for good and blocks its login. */
+export async function banAccount(userId: string, reason: string): Promise<Result<null>> {
+  const { data, error } = await supabase.functions.invoke("admin-accounts", { body: { action: "ban", user_id: userId, reason } });
+  return error ? functionError(error, data, "Banning account", "That didn't work. Try again.") : { ok: true, value: null };
+}

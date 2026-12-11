@@ -1258,6 +1258,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_path: string | null
+          banned_at: string | null
           bio: string
           created_at: string
           deleted_at: string | null
@@ -1273,6 +1274,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_path?: string | null
+          banned_at?: string | null
           bio?: string
           created_at?: string
           deleted_at?: string | null
@@ -1287,6 +1289,7 @@ export type Database = {
         }
         Update: {
           avatar_path?: string | null
+          banned_at?: string | null
           bio?: string
           created_at?: string
           deleted_at?: string | null
@@ -2141,6 +2144,7 @@ export type Database = {
       moderation_removed: {
         Args: Record<PropertyKey, never>
         Returns: {
+          banned: boolean
           kind: string
           owner_username: string
           since: string
@@ -2228,6 +2232,10 @@ export type Database = {
           p_price_pence: number
         }
         Returns: boolean
+      }
+      record_account_ban: {
+        Args: { p_admin_id: string; p_reason: string; p_user_id: string }
+        Returns: undefined
       }
       record_courier_event: {
         Args: {
