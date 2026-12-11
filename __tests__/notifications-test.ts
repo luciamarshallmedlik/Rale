@@ -43,3 +43,22 @@ test("requests tell the seller when to answer, and the buyer what happened", () 
   expect(notificationLink("request", "o")).toBe("/sale/o");
   expect(notificationLink("request_declined", "o")).toBe("/order/o");
 });
+
+test("buyers are told when a request lapses or an order is cancelled and refunded", () => {
+  const order = {
+    id: "o",
+    items_pence: 700,
+    confirm_by: null,
+    pay_by: null,
+    delivery_speed: "next_day" as const,
+    order_items: [{ title: "Pink taffeta shorts", price_pence: 700, listing: null }],
+  };
+
+  expect(notificationMessage("request_lapsed", order)).toBe(
+    "The seller didn't answer your next day request for Pink taffeta shorts in time. You can check out with standard delivery instead.",
+  );
+  expect(notificationMessage("order_cancelled", order)).toBe(
+    "Your order of Pink taffeta shorts was cancelled because the seller didn't confirm it in time. You've been refunded in full.",
+  );
+  expect(notificationLink("order_cancelled", "o")).toBe("/order/o");
+});

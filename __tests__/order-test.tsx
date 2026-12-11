@@ -108,3 +108,18 @@ test("an accepted request not paid in time isn't going ahead", async () => {
   expect(await screen.findByText("Not going ahead")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
 });
+
+test("a request the seller never answered says so, once its time has lapsed", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, status: "lapsed", delivery_speed: "next_day", pay_by: null } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText(/The seller didn't answer in time/)).toBeOnTheScreen();
+});
+
+test("an order the seller didn't confirm in time says it was cancelled and refunded", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, status: "cancelled" } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText("Order cancelled")).toBeOnTheScreen();
+  expect(screen.getByText(/so we cancelled it and refunded you in full/)).toBeOnTheScreen();
+});

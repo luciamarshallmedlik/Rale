@@ -166,3 +166,11 @@ test("once the deadline has passed, the seller can't arrange delivery", async ()
   expect(await screen.findByText("The deadline to confirm this sale has passed.")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Book a collection" })).toBeNull();
 });
+
+test("a sale cancelled for missing the deadline tells the seller the pieces are back on sale", async () => {
+  jest.mocked(getSale).mockResolvedValue({ ok: true, value: { ...sale, status: "cancelled" } });
+  await render(<SaleScreen />);
+
+  expect(await screen.findByText(/cancelled because it wasn't confirmed in time/)).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Book a collection" })).toBeNull();
+});

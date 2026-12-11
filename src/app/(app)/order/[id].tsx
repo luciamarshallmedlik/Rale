@@ -64,6 +64,7 @@ export default function OrderScreen() {
           <Waiting gaveUp={state.status === "loaded" && state.gaveUp} />
         ) : null}
         {state.status === "loaded" && state.order?.status === "placed" ? <Placed order={state.order} /> : null}
+        {state.status === "loaded" && state.order?.status === "cancelled" ? <Cancelled /> : null}
         {state.status === "loaded" && state.order && isRequest(state.order) && !waitingForPayment(state.order, paying) ? (
           <Request order={state.order} />
         ) : null}
@@ -80,7 +81,7 @@ function waitingForPayment(order: Order | null, paying: string | undefined): boo
 }
 
 function isRequest(order: Order): boolean {
-  return order.status === "requested" || order.status === "accepted" || order.status === "declined";
+  return order.status === "requested" || order.status === "accepted" || order.status === "declined" || order.status === "lapsed";
 }
 
 /** A same day or next day request: waiting for the seller, accepted and ready to pay, or not going ahead. */
@@ -140,7 +141,7 @@ function Request({ order }: { order: Order }) {
   const reason =
     order.status === "declined"
       ? `The seller can't send it ${speed}.`
-      : order.status === "requested"
+      : order.status === "requested" || (order.status === "lapsed" && !order.pay_by)
         ? "The seller didn't answer in time."
         : "The time to pay has passed.";
   return (
@@ -152,6 +153,21 @@ function Request({ order }: { order: Order }) {
         {reason} You haven&apos;t been charged, and you can check out with standard delivery instead.
       </Text>
       <Button label="Back to bag" onPress={() => router.replace("/bag")} />
+    </View>
+  );
+}
+
+function Cancelled() {
+  return (
+    <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.notPlaced}>
+        Order cancelled
+      </Text>
+      <Text style={styles.text}>
+        The seller didn&apos;t confirm your order in time, so we cancelled it and refunded you in full. It can take up to 10 days to
+        show on your statement.
+      </Text>
+      <Button label="Keep shopping" onPress={() => router.replace("/")} />
     </View>
   );
 }

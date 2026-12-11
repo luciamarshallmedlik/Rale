@@ -52,7 +52,7 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
   const now = new Date();
   const answerOpen = !sale.shipment && sale.confirm_by !== null && new Date(sale.confirm_by) > now;
   const awaitingPayment = sale.status === "accepted" && sale.pay_by !== null && new Date(sale.pay_by) > now;
-  const isRequest = sale.status === "requested" || sale.status === "accepted" || sale.status === "declined";
+  const isRequest = sale.status === "requested" || sale.status === "accepted" || sale.status === "declined" || sale.status === "lapsed";
   const speed = sale.delivery_speed === "same_day" ? "Same day" : "Next day";
   return (
     <>
@@ -64,11 +64,16 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
       {awaitingPayment && sale.pay_by ? (
         <Text style={styles.text}>You accepted. The buyer has until {formatDeadline(sale.pay_by)} to pay, and we&apos;ll tell you when they do.</Text>
       ) : null}
-      {sale.status === "accepted" && !awaitingPayment ? (
+      {(sale.status === "accepted" && !awaitingPayment) || (sale.status === "lapsed" && sale.pay_by) ? (
         <Text style={styles.text}>The buyer didn&apos;t pay in time, so this sale isn&apos;t going ahead.</Text>
       ) : null}
       {sale.status === "declined" ? <Text style={styles.text}>You declined this request.</Text> : null}
-      {sale.status === "requested" && !answerOpen ? <Text style={styles.text}>This request wasn&apos;t answered in time.</Text> : null}
+      {sale.status === "cancelled" ? (
+        <Text style={styles.text}>
+          This sale was cancelled because it wasn&apos;t confirmed in time. The buyer was refunded and your pieces are back on sale.
+        </Text>
+      ) : null}
+      {(sale.status === "requested" && !answerOpen) || (sale.status === "lapsed" && !sale.pay_by) ? <Text style={styles.text}>This request wasn&apos;t answered in time.</Text> : null}
       {sale.status === "placed" && !sale.shipment && !answerOpen ? (
         <Text style={styles.text}>The deadline to confirm this sale has passed.</Text>
       ) : null}

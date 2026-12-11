@@ -126,6 +126,10 @@ export function notificationMessage(kind: Notification["kind"], order: NotifiedO
       return `Your ${speed} request for ${pieces(order)} was accepted.${order.pay_by ? ` Pay by ${formatDeadline(order.pay_by)}.` : ""}`;
     case "request_declined":
       return `Your ${speed} request for ${pieces(order)} was declined. You can check out with standard delivery instead.`;
+    case "request_lapsed":
+      return `The seller didn't answer your ${speed} request for ${pieces(order)} in time. You can check out with standard delivery instead.`;
+    case "order_cancelled":
+      return `Your order of ${pieces(order)} was cancelled because the seller didn't confirm it in time. You've been refunded in full.`;
   }
 }
 

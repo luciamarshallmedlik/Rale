@@ -701,6 +701,46 @@ export type Database = {
           },
         ]
       }
+      seller_misses: {
+        Row: {
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["seller_miss_kind"]
+          order_id: string
+          seller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["seller_miss_kind"]
+          order_id: string
+          seller_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["seller_miss_kind"]
+          order_id?: string
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_misses_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_misses_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_settings: {
         Row: {
           collection_address: string | null
@@ -798,6 +838,7 @@ export type Database = {
         Returns: undefined
       }
       can_offer_same_day: { Args: { p_seller_id: string }; Returns: boolean }
+      cancel_order: { Args: { p_order_id: string }; Returns: boolean }
       capture_piece: {
         Args: {
           p_back_photo_path: string
@@ -926,9 +967,17 @@ export type Database = {
           title: string
         }[]
       }
+      lapse_requests: { Args: Record<PropertyKey, never>; Returns: number }
       listing_held: {
         Args: { p_except: string; p_listing_id: string }
         Returns: boolean
+      }
+      orders_to_cancel: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          order_id: string
+          stripe_payment_intent_id: string
+        }[]
       }
       postcode_in_london: { Args: { p_postcode: string }; Returns: boolean }
       request_to_pay: {
@@ -1052,6 +1101,8 @@ export type Database = {
         | "request"
         | "request_accepted"
         | "request_declined"
+        | "request_lapsed"
+        | "order_cancelled"
       order_status:
         | "awaiting_payment"
         | "placed"
@@ -1060,7 +1111,10 @@ export type Database = {
         | "requested"
         | "accepted"
         | "declined"
-      payout_status: "pending" | "sent"
+        | "lapsed"
+        | "cancelled"
+      payout_status: "pending" | "sent" | "cancelled"
+      seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
     }
     CompositeTypes: {
@@ -1199,6 +1253,8 @@ export const Constants = {
         "request",
         "request_accepted",
         "request_declined",
+        "request_lapsed",
+        "order_cancelled",
       ],
       order_status: [
         "awaiting_payment",
@@ -1208,8 +1264,11 @@ export const Constants = {
         "requested",
         "accepted",
         "declined",
+        "lapsed",
+        "cancelled",
       ],
-      payout_status: ["pending", "sent"],
+      payout_status: ["pending", "sent", "cancelled"],
+      seller_miss_kind: ["unanswered_request", "missed_confirm"],
       shipment_method: ["collection", "drop_off"],
     },
   },
