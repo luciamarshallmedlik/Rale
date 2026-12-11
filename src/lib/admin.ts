@@ -140,3 +140,20 @@ export async function setBrandBan(brandId: number, banned: boolean, reason: stri
   const { error } = await supabase.rpc("set_brand_ban", { p_brand_id: brandId, p_banned: banned, p_reason: reason });
   return error ? failure(banned ? "Banning brand" : "Lifting brand ban", error) : { ok: true, value: null };
 }
+
+export type BrandVerificationRequestForReview = Database["public"]["Functions"]["brand_verification_queue"]["Returns"][number];
+
+/** T4: brand verification requests waiting for a Moderator, oldest first. */
+export async function getBrandVerificationQueue(): Promise<Result<BrandVerificationRequestForReview[]>> {
+  const { data, error } = await supabase.rpc("brand_verification_queue");
+  if (error) {
+    console.error("Loading brand verification queue failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function decideBrandVerification(requestId: string, approve: boolean, reason: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("decide_brand_verification", { p_request_id: requestId, p_approve: approve, p_reason: reason });
+  return error ? failure("Deciding brand verification", error) : { ok: true, value: null };
+}

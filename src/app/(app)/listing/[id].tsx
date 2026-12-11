@@ -25,7 +25,7 @@ import {
   type PostagePrices,
 } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
-import { recordListingView } from "@/lib/seller";
+import { brandTagLabel, recordListingView } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 
 type LoadState =
@@ -123,6 +123,7 @@ export default function ListingScreen() {
               <Text style={styles.reportLink}>Report this listing</Text>
             </Pressable>
           ) : null}
+          {brandTagLabel(listing.brand_tag) ? <Text style={styles.brandTag}>{brandTagLabel(listing.brand_tag)}</Text> : null}
           <View style={styles.facts}>
             <Fact label="Size" value={listing.size} />
             <Fact label="Brand" value={listing.brand?.name} />
@@ -204,6 +205,17 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 const styles = StyleSheet.create({
+  brandTag: {
+    alignSelf: "flex-start",
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.ink,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
   reportLink: {
     fontFamily: fonts.body,
     fontSize: 13,

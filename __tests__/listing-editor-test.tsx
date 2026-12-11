@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import EditListing from "@/app/edit-listing/[id]";
 import { confirmDraft, type Draft, getDraftOptions, getListingToEdit, saveListing, setListingAvailable } from "@/lib/drafts";
 import { getLowestOffer, setLowestOffer } from "@/lib/offers";
-import { getSellerSettings, setChangeOfMindExempt, NEW_SELLER_SETTINGS, setCollectionAddress } from "@/lib/seller";
+import { getSellerSettings, setBrandTag, setChangeOfMindExempt, NEW_SELLER_SETTINGS, setCollectionAddress } from "@/lib/seller";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/drafts", () => ({
@@ -21,9 +21,10 @@ jest.mock("@/lib/seller", () => ({
   getSellerSettings: jest.fn(),
   setCollectionAddress: jest.fn(),
   setChangeOfMindExempt: jest.fn(),
+  setBrandTag: jest.fn(),
 }));
 jest.mock("@/lib/offers", () => ({ ...jest.requireActual("@/lib/offers"), getLowestOffer: jest.fn(), setLowestOffer: jest.fn() }));
-const mockProfile = { seller_kind: "individual" };
+const mockProfile = { seller_kind: "individual", is_verified_brand: false };
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } }, profile: mockProfile }) }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
@@ -48,12 +49,14 @@ const draft: Draft = {
   front_photo_path: "u1/a_front.jpg",
   back_photo_path: "u1/a_back.jpg",
   no_change_of_mind_return: false,
+  brand_tag: null,
   brand: null,
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockProfile.seller_kind = "individual";
+  mockProfile.is_verified_brand = false;
   jest.mocked(getListingToEdit).mockResolvedValue({ ok: true, value: draft });
   jest.mocked(getSellerSettings).mockResolvedValue({ ok: true, value: NEW_SELLER_SETTINGS });
   jest.mocked(getDraftOptions).mockResolvedValue({
@@ -248,4 +251,25 @@ test("individual sellers don't see the change of mind setting", async () => {
 
   expect(await screen.findByLabelText("Price, £")).toBeOnTheScreen();
   expect(screen.queryByLabelText("Can't be returned for a change of mind")).toBeNull();
+});
+
+test("a verified brand tags a listing as a sample", async () => {
+  mockProfile.seller_kind = "business";
+  mockProfile.is_verified_brand = true;
+  jest.mocked(getListingToEdit).mockResolvedValue({ ok: true, value: liveListing });
+  jest.mocked(saveListing).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(setBrandTag).mockResolvedValue({ ok: true, value: null });
+  await render(<EditListing />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Sample" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+
+  expect(setBrandTag).toHaveBeenCalledWith("draft-id", "sample");
+});
+
+test("sellers who aren't verified brands can't tag listings", async () => {
+  await render(<EditListing />);
+
+  expect(await screen.findByLabelText("Price, £")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Unworn return" })).toBeNull();
 });

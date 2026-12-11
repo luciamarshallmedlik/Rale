@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import ListingScreen from "@/app/(app)/listing/[id]";
@@ -35,6 +35,7 @@ const blouse: ListingDetail = {
   no_change_of_mind_return: false,
   seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false, seller_kind: "individual" },
   removed_at: null,
+  brand_tag: null,
 };
 
 jest.mock("@/lib/listings", () => ({
@@ -227,4 +228,19 @@ test("opening a listing counts a view for its seller", async () => {
 
   expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
   expect(recordListingView).toHaveBeenCalledWith(blouse.id);
+});
+
+test("a verified brand's sample shows the Brand badge and the Sample tag", async () => {
+  jest.mocked(getListing).mockResolvedValue({
+    ok: true,
+    value: {
+      ...blouse,
+      brand_tag: "sample",
+      seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: true, seller_kind: "business" },
+    },
+  });
+  await render(<ListingScreen />);
+
+  expect(within(await screen.findByLabelText("Sold by Maya Okafor")).getByText("Brand")).toBeOnTheScreen();
+  expect(screen.getByText("Sample")).toBeOnTheScreen();
 });

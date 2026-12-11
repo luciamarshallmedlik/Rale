@@ -209,6 +209,61 @@ export type Database = {
           },
         ]
       }
+      brand_verification_requests: {
+        Row: {
+          company_name: string
+          company_number: string
+          contact_email: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_name: string
+          company_number: string
+          contact_email: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          company_name?: string
+          company_number?: string
+          contact_email?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_verification_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brand_verification_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           ban_reason: string | null
@@ -628,6 +683,7 @@ export type Database = {
           ai_status: string | null
           back_photo_path: string | null
           brand_id: number | null
+          brand_tag: string | null
           category: string | null
           colours: string[]
           condition: string | null
@@ -652,6 +708,7 @@ export type Database = {
           ai_status?: string | null
           back_photo_path?: string | null
           brand_id?: number | null
+          brand_tag?: string | null
           category?: string | null
           colours?: string[]
           condition?: string | null
@@ -675,6 +732,7 @@ export type Database = {
           ai_status?: string | null
           back_photo_path?: string | null
           brand_id?: number | null
+          brand_tag?: string | null
           category?: string | null
           colours?: string[]
           condition?: string | null
@@ -1741,6 +1799,18 @@ export type Database = {
       }
       block_user: { Args: { p_user_id: string }; Returns: undefined }
       blocked_between: { Args: { p_a: string; p_b: string }; Returns: boolean }
+      brand_verification_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_name: string
+          company_number: string
+          contact_email: string
+          created_at: string
+          display_name: string
+          request_id: string
+          username: string
+        }[]
+      }
       can_offer_same_day: { Args: { p_seller_id: string }; Returns: boolean }
       cancel_order: { Args: { p_order_id: string }; Returns: boolean }
       capture_piece: {
@@ -1840,6 +1910,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      decide_brand_verification: {
+        Args: { p_approve: boolean; p_reason: string; p_request_id: string }
+        Returns: undefined
       }
       decide_report: {
         Args: { p_decision: string; p_reason: string; p_report_id: string }
@@ -2128,6 +2202,14 @@ export type Database = {
         }
         Returns: string
       }
+      request_brand_verification: {
+        Args: {
+          p_company_name: string
+          p_company_number: string
+          p_contact_email: string
+        }
+        Returns: undefined
+      }
       request_change_of_mind_return: {
         Args: {
           p_buyer_id: string
@@ -2250,6 +2332,7 @@ export type Database = {
           ai_status: string | null
           back_photo_path: string | null
           brand_id: number | null
+          brand_tag: string | null
           category: string | null
           colours: string[]
           condition: string | null
@@ -2285,6 +2368,10 @@ export type Database = {
       }
       set_brand_ban: {
         Args: { p_banned: boolean; p_brand_id: number; p_reason: string }
+        Returns: undefined
+      }
+      set_brand_tag: {
+        Args: { p_listing_id: string; p_tag?: string }
         Returns: undefined
       }
       set_change_of_mind_exempt: {
@@ -2429,6 +2516,8 @@ export type Database = {
         | "account_restored"
         | "dispute_decided"
         | "brand_banned"
+        | "brand_verification_approved"
+        | "brand_verification_rejected"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2649,6 +2738,8 @@ export const Constants = {
         "account_restored",
         "dispute_decided",
         "brand_banned",
+        "brand_verification_approved",
+        "brand_verification_rejected",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

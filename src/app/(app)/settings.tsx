@@ -18,6 +18,7 @@ const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
     rows: [
       { label: "Name, email and password", href: "/account" },
       { label: "Addresses", href: "/addresses" },
+      { label: "Brand verification", href: "/brand-verification" },
       { label: "Delete account", href: "/delete-account" },
     ],
   },

@@ -143,6 +143,8 @@ const MODERATION_KINDS = [
   "account_suspended",
   "account_restored",
   "brand_banned",
+  "brand_verification_approved",
+  "brand_verification_rejected",
 ] as const;
 type ModerationKind = (typeof MODERATION_KINDS)[number];
 
@@ -167,6 +169,10 @@ export function moderationMessage(kind: ModerationKind, listingTitle: string | u
       return `Your account is suspended, so your listings are hidden and you can't list new pieces.${reason}`;
     case "account_restored":
       return `Your account is no longer suspended.${reason}`;
+    case "brand_verification_approved":
+      return `Your account is now a verified brand.${reason}`;
+    case "brand_verification_rejected":
+      return `Your brand verification wasn't approved.${reason}`;
     case "brand_banned":
       return `${piece} is hidden because RALE no longer allows its brand.${reason}`;
   }

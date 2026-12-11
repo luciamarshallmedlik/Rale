@@ -39,6 +39,7 @@ const ready: Draft = {
   front_photo_path: "u1/a_front.jpg",
   back_photo_path: "u1/a_back.jpg",
   no_change_of_mind_return: false,
+  brand_tag: null,
   brand: { name: "Ganni", is_banned: false },
 };
 const empty: Draft = {

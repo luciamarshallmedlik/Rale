@@ -27,7 +27,7 @@ import {
 } from "@/lib/drafts";
 import { getLowestOffer, setLowestOffer } from "@/lib/offers";
 import { photoUrl } from "@/lib/listings";
-import { getSellerSettings, type SellerSettings, setChangeOfMindExempt } from "@/lib/seller";
+import { BRAND_TAGS, getSellerSettings, type SellerSettings, setBrandTag, setChangeOfMindExempt } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 
 type Loaded = { draft: Draft; options: DraftOptions; settings: SellerSettings; lowestOffer: number | null };
@@ -109,7 +109,9 @@ function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: 
   const [priceText, setPriceText] = useState(priceInput(draft.price_pence));
   const [lowestOfferText, setLowestOfferText] = useState(priceInput(lowestOffer));
   const [noChangeOfMind, setNoChangeOfMind] = useState(draft.no_change_of_mind_return);
-  const isBusiness = useSession().profile?.seller_kind === "business";
+  const profile = useSession().profile;
+  const isBusiness = profile?.seller_kind === "business";
+  const [brandTag, setBrandTagChoice] = useState(draft.brand_tag);
   const [busy, setBusy] = useState<Busy>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [brandMessage, setBrandMessage] = useState<string | null>(null);
@@ -170,6 +172,10 @@ function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: 
       const exempt = noChangeOfMind !== draft.no_change_of_mind_return ? await setChangeOfMindExempt(draft.id, noChangeOfMind) : floor;
       if (!exempt.ok) {
         return exempt;
+      }
+      const tagged = brandTag !== draft.brand_tag ? await setBrandTag(draft.id, brandTag) : exempt;
+      if (!tagged.ok) {
+        return tagged;
       }
       return saved.ok && thenConfirm ? confirmDraft(draft.id) : saved;
     });
@@ -248,6 +254,21 @@ function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: 
           </View>
           <Text style={styles.hint}>Only for pieces the law excludes, such as pierced earrings with a broken hygiene seal.</Text>
         </>
+      ) : null}
+
+      {profile?.is_verified_brand ? (
+        <Section label="Brand tag (optional)" empty={false}>
+          <View style={styles.chips}>
+            {BRAND_TAGS.map((tag) => (
+              <Chip
+                key={tag.value}
+                label={tag.label}
+                selected={brandTag === tag.value}
+                onPress={() => setBrandTagChoice(brandTag === tag.value ? null : tag.value)}
+              />
+            ))}
+          </View>
+        </Section>
       ) : null}
 
       <Section label="Delivery" empty={changes.delivery_speeds.length === 0}>

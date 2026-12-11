@@ -12,6 +12,7 @@ const hattie: Profile = {
   style_tags: ["Knitwear"],
   avatar_path: null,
   seller_kind: null,
+  is_verified_brand: false,
 };
 
 let mockOwnProfile: Profile | null = null;

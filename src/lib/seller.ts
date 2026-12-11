@@ -83,6 +83,22 @@ export async function setChangeOfMindExempt(listingId: string, exempt: boolean):
   return error ? failure("Saving the returns setting", error) : { ok: true, value: null };
 }
 
+export const BRAND_TAGS = [
+  { value: "archive", label: "Archive" },
+  { value: "sample", label: "Sample" },
+  { value: "unworn_return", label: "Unworn return" },
+] as const;
+
+export function brandTagLabel(tag: string | null): string | null {
+  return BRAND_TAGS.find((option) => option.value === tag)?.label ?? null;
+}
+
+/** S7: only verified brands can tag a listing Archive, Sample or Unworn return. */
+export async function setBrandTag(listingId: string, tag: string | null): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_brand_tag", { p_listing_id: listingId, p_tag: tag ?? undefined });
+  return error ? failure("Saving the brand tag", error) : { ok: true, value: null };
+}
+
 /** S8: how many times each of my listings was viewed, by listing id. Listings nobody has viewed are left out. */
 export async function getMyListingViews(): Promise<Result<Map<string, number>>> {
   const { data, error } = await supabase.rpc("my_listing_views");

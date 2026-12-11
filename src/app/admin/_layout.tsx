@@ -14,6 +14,7 @@ const SECTIONS: Section[] = [
   { label: "Removed and suspended", href: "/admin/removed" },
   { label: "Disputes", href: "/admin/disputes", adminOnly: true },
   { label: "Brands", href: "/admin/brands" },
+  { label: "Brand verification", href: "/admin/brand-verification" },
   { label: "Team", href: "/admin/team" },
   { label: "Audit log", href: "/admin/audit-log", adminOnly: true },
 ];

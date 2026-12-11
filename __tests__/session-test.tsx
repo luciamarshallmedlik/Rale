@@ -27,6 +27,7 @@ const maya: Profile = {
   style_tags: [],
   avatar_path: null,
   seller_kind: null,
+  is_verified_brand: false,
 };
 
 /** What the app's root decides to show, written down every time it renders. */
