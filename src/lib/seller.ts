@@ -21,7 +21,7 @@ export const NEW_SELLER_SETTINGS: SellerSettings = {
 };
 
 const SETTINGS_COLUMNS = "default_delivery_speeds, collection_address, collection_town, collection_postcode, collection_in_london";
-const LISTINGS_COLUMNS = "id, title, price_pence, size, delivery_speeds, front_photo_path, status";
+const LISTINGS_COLUMNS = "id, title, price_pence, size, delivery_speeds, front_photo_path, status, removed_at";
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
 
 /** "e83pn" → "E8 3PN", the way the server stores postcodes. */

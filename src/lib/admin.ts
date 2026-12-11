@@ -55,3 +55,40 @@ export async function getAuditLog(before?: number): Promise<Result<AuditEntry[]>
   }
   return { ok: true, value: data };
 }
+
+export type QueuedReport = Database["public"]["Functions"]["moderation_queue"]["Returns"][number];
+export type RemovedItem = Database["public"]["Functions"]["moderation_removed"]["Returns"][number];
+export type ReportDecision = "dismiss" | "remove" | "warn" | "suspend";
+
+/** T1 and T2: open reports, oldest first. */
+export async function getModerationQueue(): Promise<Result<QueuedReport[]>> {
+  const { data, error } = await supabase.rpc("moderation_queue");
+  if (error) {
+    console.error("Loading moderation queue failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function decideReport(reportId: string, decision: ReportDecision, reason: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("decide_report", { p_report_id: reportId, p_decision: decision, p_reason: reason });
+  return error ? failure("Deciding report", error) : { ok: true, value: null };
+}
+
+/** Removed listings and suspended accounts, to restore. */
+export async function getRemoved(): Promise<Result<RemovedItem[]>> {
+  const { data, error } = await supabase.rpc("moderation_removed");
+  if (error) {
+    console.error("Loading removed content failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function restore(item: RemovedItem, reason: string): Promise<Result<null>> {
+  const { error } =
+    item.kind === "listing"
+      ? await supabase.rpc("restore_listing", { p_listing_id: item.target_id, p_reason: reason })
+      : await supabase.rpc("restore_account", { p_user_id: item.target_id, p_reason: reason });
+  return error ? failure("Restoring", error) : { ok: true, value: null };
+}

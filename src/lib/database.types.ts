@@ -618,6 +618,7 @@ export type Database = {
           no_change_of_mind_return: boolean
           price_pence: number | null
           published_at: string | null
+          removed_at: string | null
           seller_id: string
           size: string | null
           status: Database["public"]["Enums"]["listing_status"]
@@ -641,6 +642,7 @@ export type Database = {
           no_change_of_mind_return?: boolean
           price_pence?: number | null
           published_at?: string | null
+          removed_at?: string | null
           seller_id: string
           size?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
@@ -663,6 +665,7 @@ export type Database = {
           no_change_of_mind_return?: boolean
           price_pence?: number | null
           published_at?: string | null
+          removed_at?: string | null
           seller_id?: string
           size?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
@@ -705,6 +708,7 @@ export type Database = {
           created_at: string
           id: string
           read_at: string | null
+          removed_at: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -714,6 +718,7 @@ export type Database = {
           created_at?: string
           id?: string
           read_at?: string | null
+          removed_at?: string | null
           sender_id: string
         }
         Update: {
@@ -722,6 +727,7 @@ export type Database = {
           created_at?: string
           id?: string
           read_at?: string | null
+          removed_at?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -747,10 +753,12 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
           listing_id: string | null
+          note: string | null
           offer_id: string | null
           order_id: string | null
           price_pence: number | null
           read_at: string | null
+          report_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -759,10 +767,12 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["notification_kind"]
           listing_id?: string | null
+          note?: string | null
           offer_id?: string | null
           order_id?: string | null
           price_pence?: number | null
           read_at?: string | null
+          report_id?: string | null
           user_id: string
         }
         Update: {
@@ -770,10 +780,12 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["notification_kind"]
           listing_id?: string | null
+          note?: string | null
           offer_id?: string | null
           order_id?: string | null
           price_pence?: number | null
           read_at?: string | null
+          report_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -796,6 +808,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
             referencedColumns: ["id"]
           },
           {
@@ -1205,35 +1224,72 @@ export type Database = {
       reports: {
         Row: {
           created_at: string
+          decided_at: string | null
+          decided_by: string | null
           detail: string | null
           id: string
-          message_id: string
+          listing_id: string | null
+          message_id: string | null
+          profile_id: string | null
           reason: Database["public"]["Enums"]["report_reason"]
           reporter_id: string
+          status: string
+          report_owner: string | null
         }
-        ComputedFields: never
+        ComputedFields: "report_owner"
         Insert: {
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
           detail?: string | null
           id?: string
-          message_id: string
+          listing_id?: string | null
+          message_id?: string | null
+          profile_id?: string | null
           reason: Database["public"]["Enums"]["report_reason"]
           reporter_id: string
+          status?: string
         }
         Update: {
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
           detail?: string | null
           id?: string
-          message_id?: string
+          listing_id?: string | null
+          message_id?: string | null
+          profile_id?: string | null
           reason?: Database["public"]["Enums"]["report_reason"]
           reporter_id?: string
+          status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reports_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reports_message_id_fkey"
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1753,6 +1809,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      decide_report: {
+        Args: { p_decision: string; p_reason: string; p_report_id: string }
+        Returns: undefined
+      }
       decline_request: {
         Args: { p_order_id: string; p_seller_id: string }
         Returns: undefined
@@ -1840,6 +1900,33 @@ export type Database = {
       mark_return_refunded: {
         Args: { p_order_id: string; p_refund_id: string }
         Returns: boolean
+      }
+      moderation_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          detail: string
+          kind: string
+          owner_id: string
+          owner_suspended: boolean
+          owner_username: string
+          reason: Database["public"]["Enums"]["report_reason"]
+          report_id: string
+          reporter_username: string
+          reports_on_target: number
+          summary: string
+          target_id: string
+        }[]
+      }
+      moderation_removed: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kind: string
+          owner_username: string
+          since: string
+          summary: string
+          target_id: string
+        }[]
       }
       my_account_deletion_blockers: {
         Args: Record<PropertyKey, never>
@@ -1935,6 +2022,15 @@ export type Database = {
         Args: { p_reason: string; p_user_id: string }
         Returns: undefined
       }
+      report_content: {
+        Args: {
+          p_detail: string
+          p_kind: string
+          p_reason: Database["public"]["Enums"]["report_reason"]
+          p_target_id: string
+        }
+        Returns: undefined
+      }
       report_message: {
         Args: {
           p_detail: string
@@ -1942,6 +2038,15 @@ export type Database = {
           p_reason: Database["public"]["Enums"]["report_reason"]
         }
         Returns: undefined
+      }
+      report_owner: {
+        Args: {
+          p_report: Omit<
+            Database["public"]["Tables"]["reports"]["Row"],
+            Database["public"]["Tables"]["reports"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       request_change_of_mind_return: {
         Args: {
@@ -1978,6 +2083,14 @@ export type Database = {
           p_seller_id: string
         }
         Returns: string
+      }
+      restore_account: {
+        Args: { p_reason: string; p_user_id: string }
+        Returns: undefined
+      }
+      restore_listing: {
+        Args: { p_listing_id: string; p_reason: string }
+        Returns: undefined
       }
       return_to_book: {
         Args: { p_buyer_id: string; p_order_id: string }
@@ -2069,6 +2182,7 @@ export type Database = {
           no_change_of_mind_return: boolean
           price_pence: number | null
           published_at: string | null
+          removed_at: string | null
           seller_id: string
           size: string | null
           status: Database["public"]["Enums"]["listing_status"]
@@ -2218,6 +2332,12 @@ export type Database = {
         | "tax_details_needed"
         | "tax_payouts_held"
         | "price_drop"
+        | "report_decided"
+        | "listing_removed"
+        | "listing_restored"
+        | "account_warning"
+        | "account_suspended"
+        | "account_restored"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2235,6 +2355,8 @@ export type Database = {
         | "abusive"
         | "paying_outside_rale"
         | "something_else"
+        | "counterfeit"
+        | "prohibited_item"
       seller_kind: "individual" | "business"
       seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
@@ -2427,6 +2549,12 @@ export const Constants = {
         "tax_details_needed",
         "tax_payouts_held",
         "price_drop",
+        "report_decided",
+        "listing_removed",
+        "listing_restored",
+        "account_warning",
+        "account_suspended",
+        "account_restored",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [
@@ -2446,6 +2574,8 @@ export const Constants = {
         "abusive",
         "paying_outside_rale",
         "something_else",
+        "counterfeit",
+        "prohibited_item",
       ],
       seller_kind: ["individual", "business"],
       seller_miss_kind: ["unanswered_request", "missed_confirm"],

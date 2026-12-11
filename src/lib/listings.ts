@@ -10,7 +10,8 @@ export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 export type ListingSummary = Pick<
   ListingRow,
   "id" | "title" | "price_pence" | "size" | "delivery_speeds" | "front_photo_path" | "status"
->;
+> &
+  Partial<Pick<ListingRow, "removed_at">>;
 
 export type ListingDetail = Omit<ListingRow, "ai_status" | "ai_started_at"> & {
   brand: { name: string } | null;

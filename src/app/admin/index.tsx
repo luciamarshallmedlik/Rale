@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 
-/** The admin app opens on the Team page until there are more sections. */
+/** The admin app opens on the moderation queue. */
 export default function AdminHome() {
-  return <Redirect href="/admin/team" />;
+  return <Redirect href="/admin/reports" />;
 }

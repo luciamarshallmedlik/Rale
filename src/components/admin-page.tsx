@@ -45,6 +45,13 @@ export const adminStyles = StyleSheet.create({
     gap: 12,
     maxWidth: 480,
   },
+  card: {
+    gap: 10,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+  },
   choices: {
     flexDirection: "row",
     flexWrap: "wrap",

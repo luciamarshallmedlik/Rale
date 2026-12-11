@@ -22,13 +22,13 @@ export function MyListings({ listings, views, isWide }: { listings: ListingSumma
         {listings.map((listing) => {
           const viewCount = views.get(listing.id) ?? 0;
           const viewText = `${viewCount} ${viewCount === 1 ? "view" : "views"}`;
-          const status = STATUS_LABELS[listing.status] ?? "";
+          const status = listing.removed_at ? "Removed by RALE" : (STATUS_LABELS[listing.status] ?? "");
           const price = listing.price_pence === null ? "" : formatPrice(listing.price_pence);
           return (
             <Pressable
               key={listing.id}
               accessibilityRole="link"
-              accessibilityLabel={`${listing.title}, ${price}, ${status}${listing.status === "live" ? `, ${viewText}` : ""}`}
+              accessibilityLabel={`${listing.title}, ${price}, ${status}${listing.status === "live" && !listing.removed_at ? `, ${viewText}` : ""}`}
               onPress={() => router.push(listing.status === "sold" ? `/listing/${listing.id}` : `/edit-listing/${listing.id}`)}
               style={[styles.card, isWide && styles.cardWide]}
             >
@@ -46,7 +46,7 @@ export function MyListings({ listings, views, isWide }: { listings: ListingSumma
               </Text>
               <View style={styles.details}>
                 <Text style={styles.price}>{price}</Text>
-                <Text style={styles.status}>{listing.status === "live" ? viewText : status}</Text>
+                <Text style={styles.status}>{listing.status === "live" && !listing.removed_at ? viewText : status}</Text>
               </View>
             </Pressable>
           );

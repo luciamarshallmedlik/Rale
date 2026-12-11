@@ -34,6 +34,7 @@ const blouse: ListingDetail = {
   brand: { name: "Arket" },
   no_change_of_mind_return: false,
   seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false, seller_kind: "individual" },
+  removed_at: null,
 };
 
 jest.mock("@/lib/listings", () => ({

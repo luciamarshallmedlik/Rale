@@ -76,7 +76,14 @@ export default function ProfileScreen() {
       {isOwn ? (
         <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} />
       ) : (
-        <BlockButton userId={profile.id} username={profile.username} />
+        <>
+          <BlockButton userId={profile.id} username={profile.username} />
+          <Button
+            label="Report"
+            variant="secondary"
+            onPress={() => router.push({ pathname: "/report", params: { kind: "profile", id: profile.id, name: `@${profile.username}` } })}
+          />
+        </>
       )}
     </ScrollView>
   );

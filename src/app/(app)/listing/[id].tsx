@@ -115,6 +115,14 @@ export default function ListingScreen() {
           ) : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
           <FormError message={saveError} />
+          {listing.seller_id !== userId ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: "/report", params: { kind: "listing", id: listing.id, name: listing.title } })}
+            >
+              <Text style={styles.reportLink}>Report this listing</Text>
+            </Pressable>
+          ) : null}
           <View style={styles.facts}>
             <Fact label="Size" value={listing.size} />
             <Fact label="Brand" value={listing.brand?.name} />
@@ -196,6 +204,12 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 const styles = StyleSheet.create({
+  reportLink: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.muted,
+    textDecorationLine: "underline",
+  },
   links: {
     flexDirection: "row",
     justifyContent: "center",

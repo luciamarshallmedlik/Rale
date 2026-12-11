@@ -28,6 +28,7 @@ const sale: Notification = {
   offer: null,
   listing: null,
   price_pence: null,
+  note: null,
   created_at: new Date(Date.now() - 10 * 60000).toISOString(),
   read_at: null,
   order: {
@@ -156,4 +157,32 @@ test("a saved piece that got cheaper shows its new price and opens the listing",
   await fireEvent.press(await screen.findByText("Velvet blazer, which you saved, is now £35."));
 
   expect(router.push).toHaveBeenCalledWith("/listing/listing-id");
+});
+
+test("a seller whose listing was removed sees why and can open it", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({
+    ok: true,
+    value: [
+      {
+        ...sale,
+        kind: "listing_removed",
+        order: null,
+        note: "Counterfeit brand",
+        listing: { id: "listing-id", title: "Velvet blazer", front_photo_path: null },
+      },
+    ],
+  });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  await fireEvent.press(await screen.findByText("Velvet blazer was removed by RALE. Reason: Counterfeit brand"));
+  expect(router.push).toHaveBeenCalledWith("/edit-listing/listing-id");
+});
+
+test("a reporter is told a decision was made", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [{ ...sale, kind: "report_decided", order: null }] });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  expect(await screen.findByText("Thanks for your report. The RALE team looked at it and made a decision.")).toBeOnTheScreen();
 });

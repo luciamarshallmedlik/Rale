@@ -12,11 +12,13 @@ import { photoUrl } from "@/lib/listings";
 import {
   getNotifications,
   isOfferKind,
+  isModerationKind,
   isTaxKind,
   markNotificationsRead,
   type Notification,
   notificationLink,
   notificationMessage,
+  moderationMessage,
   offerMessage,
   priceDropMessage,
   taxMessage,
@@ -101,8 +103,14 @@ export default function Inbox() {
 
 function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
   const { order, offer, listing, kind } = notification;
-  let content: { message: string; link: Href; photo: string | null | undefined } | null = null;
-  if (kind === "price_drop") {
+  let content: { message: string; link: Href | null; photo: string | null | undefined } | null = null;
+  if (isModerationKind(kind)) {
+    content = {
+      message: moderationMessage(kind, listing?.title, notification.note),
+      link: listing && kind.startsWith("listing_") ? `/edit-listing/${listing.id}` : null,
+      photo: listing?.front_photo_path,
+    };
+  } else if (kind === "price_drop") {
     content = listing
       ? { message: priceDropMessage(listing.title, notification.price_pence), link: `/listing/${listing.id}`, photo: listing.front_photo_path }
       : null;
@@ -121,12 +129,19 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
     return null;
   }
   const { message, link, photo } = content;
-  return (
-    <Pressable accessibilityRole="link" onPress={() => router.push(link)} style={styles.row}>
+  const row = (
+    <>
       <View style={styles.thumb}>{photo ? <Image source={photoUrl(photo)} style={styles.photo} contentFit="cover" /> : null}</View>
       <Text style={styles.message}>{message}</Text>
       <Text style={styles.time}>{timeAgo(notification.created_at, now)}</Text>
+    </>
+  );
+  return link ? (
+    <Pressable accessibilityRole="link" onPress={() => router.push(link)} style={styles.row}>
+      {row}
     </Pressable>
+  ) : (
+    <View style={styles.row}>{row}</View>
   );
 }
 

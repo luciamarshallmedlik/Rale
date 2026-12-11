@@ -10,6 +10,8 @@ type Section = { label: string; href: Href; adminOnly?: boolean };
 
 // T2: the sections of the admin app. Each story adds its own.
 const SECTIONS: Section[] = [
+  { label: "Reports", href: "/admin/reports" },
+  { label: "Removed and suspended", href: "/admin/removed" },
   { label: "Team", href: "/admin/team" },
   { label: "Audit log", href: "/admin/audit-log", adminOnly: true },
 ];
