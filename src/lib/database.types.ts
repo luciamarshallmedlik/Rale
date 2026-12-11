@@ -2037,6 +2037,27 @@ export type Database = {
           title: string
         }[]
       }
+      hmrc_report: {
+        Args: { p_year: number }
+        Returns: {
+          address: string
+          date_of_birth: string
+          display_name: string
+          postcode: string
+          q1_pence: number
+          q2_pence: number
+          q3_pence: number
+          q4_pence: number
+          sales: number
+          sales_pence: number
+          seller_id: string
+          stripe_account_id: string
+          tax_id: string
+          tax_id_kind: string
+          town: string
+          username: string
+        }[]
+      }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
       lapse_dispute_responses: {

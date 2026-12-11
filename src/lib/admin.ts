@@ -175,3 +175,44 @@ export async function decideTraderReview(reviewId: string, action: TraderReviewA
   const { error } = await supabase.rpc("decide_trader_review", { p_review_id: reviewId, p_action: action, p_reason: reason });
   return error ? failure("Deciding trader review", error) : { ok: true, value: null };
 }
+
+export type HmrcReportRow = Database["public"]["Functions"]["hmrc_report"]["Returns"][number];
+
+/** T6, Admins only: sellers over HMRC's threshold in a calendar year. Each export is in the audit log. */
+export async function getHmrcReport(year: number): Promise<Result<HmrcReportRow[]>> {
+  const { data, error } = await supabase.rpc("hmrc_report", { p_year: year });
+  return error ? failure("Exporting HMRC report", error) : { ok: true, value: data };
+}
+
+const HMRC_COLUMNS: { heading: string; value: (row: HmrcReportRow) => string }[] = [
+  { heading: "Username", value: (row) => row.username },
+  { heading: "Name", value: (row) => row.display_name },
+  { heading: "Date of birth", value: (row) => row.date_of_birth ?? "" },
+  { heading: "Tax ID type", value: (row) => (row.tax_id_kind === "nino" ? "National Insurance number" : row.tax_id_kind === "utr" ? "UTR" : "") },
+  { heading: "Tax ID", value: (row) => row.tax_id },
+  { heading: "Address", value: (row) => row.address },
+  { heading: "Town", value: (row) => row.town },
+  { heading: "Postcode", value: (row) => row.postcode },
+  { heading: "Stripe account", value: (row) => row.stripe_account_id },
+  { heading: "Sales", value: (row) => String(row.sales) },
+  { heading: "Sales total £", value: (row) => pounds(row.sales_pence) },
+  { heading: "Jan to Mar £", value: (row) => pounds(row.q1_pence) },
+  { heading: "Apr to Jun £", value: (row) => pounds(row.q2_pence) },
+  { heading: "Jul to Sep £", value: (row) => pounds(row.q3_pence) },
+  { heading: "Oct to Dec £", value: (row) => pounds(row.q4_pence) },
+];
+
+function pounds(pence: number): string {
+  return (pence / 100).toFixed(2);
+}
+
+function csvCell(text: string): string {
+  // A leading = + - or @ would run as a formula in a spreadsheet.
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+export function hmrcReportCsv(rows: HmrcReportRow[]): string {
+  const lines = [HMRC_COLUMNS.map((column) => column.heading), ...rows.map((row) => HMRC_COLUMNS.map((column) => column.value(row)))];
+  return lines.map((cells) => cells.map(csvCell).join(",")).join("\n");
+}
