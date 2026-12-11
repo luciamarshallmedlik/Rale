@@ -55,6 +55,12 @@ export default function Settings() {
             <Text style={styles.editLabel}>Edit</Text>
           </Pressable>
         </View>
+        <View style={styles.list}>
+          <Pressable accessibilityRole="link" accessibilityLabel="Payouts" onPress={() => router.push("/payouts")} style={styles.listRow}>
+            <Text style={styles.listLabel}>Payouts</Text>
+            <Text style={styles.listLabel}>›</Text>
+          </Pressable>
+        </View>
         <FormError message={error} />
         <Button label="Log out" variant="secondary" onPress={logOut} />
       </View>
@@ -119,6 +125,23 @@ const styles = StyleSheet.create({
   editLabel: {
     fontFamily: fonts.body,
     fontSize: 13,
+    color: colors.ink,
+  },
+  list: {
+    overflow: "hidden",
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  listRow: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+  },
+  listLabel: {
+    fontFamily: fonts.body,
+    fontSize: 15,
     color: colors.ink,
   },
 });

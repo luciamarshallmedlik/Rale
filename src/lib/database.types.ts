@@ -477,6 +477,91 @@ export type Database = {
           },
         ]
       }
+      payout_accounts: {
+        Row: {
+          details_submitted: boolean
+          payouts_enabled: boolean
+          seller_id: string
+          stripe_account_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          details_submitted?: boolean
+          payouts_enabled?: boolean
+          seller_id: string
+          stripe_account_id: string
+          updated_at?: string
+        }
+        Update: {
+          details_submitted?: boolean
+          payouts_enabled?: boolean
+          seller_id?: string
+          stripe_account_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_accounts_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount_pence: number
+          created_at: string
+          id: string
+          order_id: string
+          release_at: string | null
+          seller_id: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["payout_status"]
+          stripe_transfer_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_pence: number
+          created_at?: string
+          id?: string
+          order_id: string
+          release_at?: string | null
+          seller_id: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["payout_status"]
+          stripe_transfer_id?: string | null
+        }
+        Update: {
+          amount_pence?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          release_at?: string | null
+          seller_id?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["payout_status"]
+          stripe_transfer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payouts_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       postage_prices: {
         Row: {
           price_pence: number
@@ -741,6 +826,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_payout_account: {
+        Args: { p_seller_id: string; p_stripe_account_id: string }
+        Returns: string
+      }
       search_shop: {
         Args: {
           p_brand_ids?: number[]
@@ -795,12 +884,21 @@ export type Database = {
         Args: { p_order_id: string; p_session_id: string }
         Returns: undefined
       }
+      set_payout_account_status: {
+        Args: {
+          p_details_submitted: boolean
+          p_payouts_enabled: boolean
+          p_seller_id: string
+        }
+        Returns: undefined
+      }
       style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
     }
     Enums: {
       delivery_speed: "same_day" | "next_day" | "standard"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
       order_status: "awaiting_payment" | "placed" | "payment_failed" | "expired"
+      payout_status: "pending" | "sent"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -934,6 +1032,7 @@ export const Constants = {
       delivery_speed: ["same_day", "next_day", "standard"],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
       order_status: ["awaiting_payment", "placed", "payment_failed", "expired"],
+      payout_status: ["pending", "sent"],
     },
   },
 } as const

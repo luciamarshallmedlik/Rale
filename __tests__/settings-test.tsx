@@ -32,3 +32,11 @@ test("settings tells me when logging out fails", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't log you out. Try again.");
 });
+
+test("settings opens Payouts", async () => {
+  await render(<Settings />);
+
+  fireEvent.press(screen.getByRole("link", { name: "Payouts" }));
+
+  expect(router.push).toHaveBeenCalledWith("/payouts");
+});
