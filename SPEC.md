@@ -361,7 +361,7 @@ As a buyer, I want help when a piece isn't as described.
 As a seller, I want to resolve a dispute myself.
 - I have 2 days to accept a return, offer a partial refund, or reply with my side and photos.
 - If I don't respond in 2 days, the buyer wins automatically, and the buyer can return the piece for a full refund.
-- A return after a dispute goes by a courier the buyer books in the app, collected from the buyer and taken to the seller's address. The buyer is refunded everything they paid once it's delivered back, and the seller isn't paid. Until RALE decides otherwise, RALE pays the return postage.
+- A return after a dispute goes by a courier the buyer books in the app, collected from the buyer and taken to the seller's address. Once it's delivered back, the buyer gets the item price and the original postage back. The buyer protection fee (5% + 70p) is never refunded and stays with RALE. The seller isn't paid for the piece and is charged the original postage, taken off their next payouts. Until RALE decides otherwise, RALE pays the return postage. If the buyer doesn't book the return within 10 days, the dispute closes and the seller is paid.
 
 **R4 [M1] Escalate to RALE**
 As a buyer or seller, I want a person to decide when we disagree.

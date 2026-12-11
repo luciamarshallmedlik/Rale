@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chip } from "@/components/chip";
@@ -27,7 +27,7 @@ import {
 } from "@/lib/drafts";
 import { getLowestOffer, setLowestOffer } from "@/lib/offers";
 import { photoUrl } from "@/lib/listings";
-import { getSellerSettings, type SellerSettings } from "@/lib/seller";
+import { getSellerSettings, type SellerSettings, setChangeOfMindExempt } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 
 type Loaded = { draft: Draft; options: DraftOptions; settings: SellerSettings; lowestOffer: number | null };
@@ -108,6 +108,8 @@ function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: 
   const [settings, setSettings] = useState(loadedSettings);
   const [priceText, setPriceText] = useState(priceInput(draft.price_pence));
   const [lowestOfferText, setLowestOfferText] = useState(priceInput(lowestOffer));
+  const [noChangeOfMind, setNoChangeOfMind] = useState(draft.no_change_of_mind_return);
+  const isBusiness = useSession().profile?.seller_kind === "business";
   const [busy, setBusy] = useState<Busy>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [brandMessage, setBrandMessage] = useState<string | null>(null);
@@ -164,6 +166,10 @@ function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: 
       const floor = saved.ok && lowestOfferPence !== lowestOffer ? await setLowestOffer(draft.id, lowestOfferPence) : saved;
       if (!floor.ok) {
         return floor;
+      }
+      const exempt = noChangeOfMind !== draft.no_change_of_mind_return ? await setChangeOfMindExempt(draft.id, noChangeOfMind) : floor;
+      if (!exempt.ok) {
+        return exempt;
       }
       return saved.ok && thenConfirm ? confirmDraft(draft.id) : saved;
     });
@@ -230,6 +236,19 @@ function ListingForm({ draft, options, settings: loadedSettings, lowestOffer }: 
       <TextRow label="Lowest offer you'll accept, £ (optional)" value={lowestOfferText} onChangeText={setLowestOfferText} keyboardType="decimal-pad" />
       {lowestOfferValid ? null : <FormError message={PRICE_RULE} />}
       <Text style={styles.hint}>Offers below this are blocked. Buyers never see it.</Text>
+      {isBusiness ? (
+        <>
+          <View style={styles.switchRow}>
+            <Switch
+              accessibilityLabel="Can't be returned for a change of mind"
+              value={noChangeOfMind}
+              onValueChange={setNoChangeOfMind}
+            />
+            <Text style={styles.switchLabel}>Can&apos;t be returned for a change of mind</Text>
+          </View>
+          <Text style={styles.hint}>Only for pieces the law excludes, such as pierced earrings with a broken hygiene seal.</Text>
+        </>
+      ) : null}
 
       <Section label="Delivery" empty={changes.delivery_speeds.length === 0}>
         <DeliverySpeeds
@@ -377,6 +396,17 @@ function TextRow({ label, value, onChangeText, maxLength, multiline = false, key
 }
 
 const styles = StyleSheet.create({
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  switchLabel: {
+    flex: 1,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+  },
   hint: {
     marginTop: -8,
     fontFamily: fonts.body,

@@ -10,6 +10,7 @@ import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
 import { canOpenDispute } from "@/lib/disputes";
+import { canReturnForChangeOfMind } from "@/lib/returns";
 import { formatArrival, getOrder, openPaymentPage, type Order, payForRequest } from "@/lib/checkout";
 import { formatPrice } from "@/lib/listings";
 import { formatDeadline } from "@/lib/notifications";
@@ -216,8 +217,14 @@ function Placed({ order }: { order: Order }) {
       {order.dispute ? (
         <Button label="View the problem you reported" variant="secondary" onPress={() => router.push(`/dispute/${order.id}`)} />
       ) : null}
-      {!order.dispute && canOpenDispute(order.shipment?.delivered_at ?? null, new Date()) ? (
+      {!order.dispute && !order.change_of_mind_return && canOpenDispute(order.shipment?.delivered_at ?? null, new Date()) ? (
         <Button label="Report a problem" variant="secondary" onPress={() => router.push(`/report-problem/${order.id}`)} />
+      ) : null}
+      {order.change_of_mind_return ? (
+        <Button label="View your return" variant="secondary" onPress={() => router.push(`/return/${order.id}`)} />
+      ) : null}
+      {!order.dispute && !order.change_of_mind_return && canReturnForChangeOfMind(order.from_business, order.shipment?.delivered_at ?? null, new Date()) ? (
+        <Button label="Return for a change of mind" variant="secondary" onPress={() => router.push(`/return/${order.id}`)} />
       ) : null}
       <Button label="Keep shopping" onPress={() => router.replace("/shop")} />
       <Button label="Back to bag" variant="secondary" onPress={() => router.replace("/bag")} />

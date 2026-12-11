@@ -1,5 +1,5 @@
 // R2 and R3: buyers open disputes, sellers respond, buyers accept a partial refund, either side escalates,
-// and buyers book the courier for a return. The rules (2 day windows, photos, amounts) are checked in the
+// buyers of business sellers ask for a change of mind return (R1), and buyers book the courier for a return. The rules (2 day windows, photos, amounts) are checked in the
 // database; refunds go through Stripe here, and the refund after a return in the process-deadlines function.
 // Needs the STRIPE_SECRET_KEY secret.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -86,6 +86,19 @@ Deno.serve(async (request) => {
 
   if (dispute.action === "accept_partial") {
     return acceptPartialRefund(dispute.orderId, userId, json);
+  }
+
+  if (dispute.action === "request_return") {
+    const { data, error } = await admin.rpc("request_change_of_mind_return", {
+      p_order_id: dispute.orderId,
+      p_buyer_id: userId,
+      p_listing_ids: dispute.listingIds,
+    });
+    if (error) {
+      console.error("Requesting return failed", error);
+      return json({ error: TRY_AGAIN }, 500);
+    }
+    return answer(data, ["requested"]);
   }
 
   if (dispute.action === "return_slots" || dispute.action === "book_return") {

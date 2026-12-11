@@ -68,3 +68,17 @@ export async function getMyListings(userId: string): Promise<Result<ListingSumma
   }
   return { ok: true, value: data };
 }
+
+export type SellerKind = Database["public"]["Enums"]["seller_kind"];
+
+/** S7: the seller says once whether they sell as an individual or a business. */
+export async function setSellerKind(kind: SellerKind): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_seller_kind", { p_kind: kind });
+  return error ? failure("Saving how you sell", error) : { ok: true, value: null };
+}
+
+/** R1: marks a piece the law excludes from change of mind returns, such as pierced earrings. */
+export async function setChangeOfMindExempt(listingId: string, exempt: boolean): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_change_of_mind_exempt", { p_listing_id: listingId, p_exempt: exempt });
+  return error ? failure("Saving the returns setting", error) : { ok: true, value: null };
+}

@@ -202,6 +202,74 @@ export type Database = {
         }
         Relationships: []
       }
+      change_of_mind_returns: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          items_pence: number
+          listing_ids: string[]
+          order_id: string
+          postage_refund_pence: number
+          refund_pence: number | null
+          refunded_at: string | null
+          return_postage_pence: number
+          seller_id: string
+          status: Database["public"]["Enums"]["change_of_mind_status"]
+          stripe_refund_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          items_pence: number
+          listing_ids: string[]
+          order_id: string
+          postage_refund_pence: number
+          refund_pence?: never
+          refunded_at?: string | null
+          return_postage_pence: number
+          seller_id: string
+          status?: Database["public"]["Enums"]["change_of_mind_status"]
+          stripe_refund_id?: string | null
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          items_pence?: number
+          listing_ids?: string[]
+          order_id?: string
+          postage_refund_pence?: number
+          refund_pence?: never
+          refunded_at?: string | null
+          return_postage_pence?: number
+          seller_id?: string
+          status?: Database["public"]["Enums"]["change_of_mind_status"]
+          stripe_refund_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_of_mind_returns_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_of_mind_returns_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_of_mind_returns_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           buyer_id: string
@@ -305,6 +373,7 @@ export type Database = {
           reason: Database["public"]["Enums"]["dispute_reason"]
           respond_by: string
           responded_at: string | null
+          return_due_at: string | null
           seller_id: string
           seller_missed: boolean
           seller_photo_paths: string[]
@@ -327,6 +396,7 @@ export type Database = {
           reason: Database["public"]["Enums"]["dispute_reason"]
           respond_by: string
           responded_at?: string | null
+          return_due_at?: string | null
           seller_id: string
           seller_missed?: boolean
           seller_photo_paths?: string[]
@@ -348,6 +418,7 @@ export type Database = {
           reason?: Database["public"]["Enums"]["dispute_reason"]
           respond_by?: string
           responded_at?: string | null
+          return_due_at?: string | null
           seller_id?: string
           seller_missed?: boolean
           seller_photo_paths?: string[]
@@ -468,6 +539,7 @@ export type Database = {
           fabric: string
           front_photo_path: string | null
           id: string
+          no_change_of_mind_return: boolean
           price_pence: number | null
           published_at: string | null
           seller_id: string
@@ -490,6 +562,7 @@ export type Database = {
           fabric?: string
           front_photo_path?: string | null
           id?: string
+          no_change_of_mind_return?: boolean
           price_pence?: number | null
           published_at?: string | null
           seller_id: string
@@ -511,6 +584,7 @@ export type Database = {
           fabric?: string
           front_photo_path?: string | null
           id?: string
+          no_change_of_mind_return?: boolean
           price_pence?: number | null
           published_at?: string | null
           seller_id?: string
@@ -807,6 +881,7 @@ export type Database = {
           delivery_speed: Database["public"]["Enums"]["delivery_speed"]
           delivery_town: string
           fee_pence: number
+          from_business: boolean
           id: string
           items_pence: number
           order_number: string
@@ -832,6 +907,7 @@ export type Database = {
           delivery_speed: Database["public"]["Enums"]["delivery_speed"]
           delivery_town: string
           fee_pence: number
+          from_business?: boolean
           id?: string
           items_pence: number
           order_number?: string
@@ -856,6 +932,7 @@ export type Database = {
           delivery_speed?: Database["public"]["Enums"]["delivery_speed"]
           delivery_town?: string
           fee_pence?: number
+          from_business?: boolean
           id?: string
           items_pence?: number
           order_number?: string
@@ -923,6 +1000,7 @@ export type Database = {
         Row: {
           amount_pence: number
           created_at: string
+          deducted_pence: number
           id: string
           order_id: string
           release_at: string | null
@@ -935,6 +1013,7 @@ export type Database = {
         Insert: {
           amount_pence: number
           created_at?: string
+          deducted_pence?: number
           id?: string
           order_id: string
           release_at?: string | null
@@ -946,6 +1025,7 @@ export type Database = {
         Update: {
           amount_pence?: number
           created_at?: string
+          deducted_pence?: number
           id?: string
           order_id?: string
           release_at?: string | null
@@ -997,6 +1077,7 @@ export type Database = {
           is_suspended: boolean
           is_verified_brand: boolean
           is_verified_seller: boolean
+          seller_kind: Database["public"]["Enums"]["seller_kind"] | null
           style_tags: string[]
           username: string
         }
@@ -1010,6 +1091,7 @@ export type Database = {
           is_suspended?: boolean
           is_verified_brand?: boolean
           is_verified_seller?: boolean
+          seller_kind?: Database["public"]["Enums"]["seller_kind"] | null
           style_tags?: string[]
           username: string
         }
@@ -1022,6 +1104,7 @@ export type Database = {
           is_suspended?: boolean
           is_verified_brand?: boolean
           is_verified_seller?: boolean
+          seller_kind?: Database["public"]["Enums"]["seller_kind"] | null
           style_tags?: string[]
           username?: string
         }
@@ -1104,8 +1187,8 @@ export type Database = {
             foreignKeyName: "return_shipments_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: true
-            referencedRelation: "disputes"
-            referencedColumns: ["order_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1137,6 +1220,52 @@ export type Database = {
           {
             foreignKeyName: "saved_listings_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_charges: {
+        Row: {
+          amount_pence: number
+          created_at: string
+          id: string
+          order_id: string
+          reason: string
+          remaining_pence: number
+          seller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_pence: number
+          created_at?: string
+          id?: string
+          order_id: string
+          reason: string
+          remaining_pence: number
+          seller_id: string
+        }
+        Update: {
+          amount_pence?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          remaining_pence?: number
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_charges_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_charges_seller_id_fkey"
+            columns: ["seller_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1378,6 +1507,7 @@ export type Database = {
           delivery_speed: Database["public"]["Enums"]["delivery_speed"]
           delivery_town: string
           fee_pence: number
+          from_business: boolean
           id: string
           items_pence: number
           order_number: string
@@ -1433,11 +1563,16 @@ export type Database = {
           title: string
         }[]
       }
+      is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
       lapse_dispute_responses: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
       lapse_requests: { Args: Record<PropertyKey, never>; Returns: number }
+      lapse_unbooked_returns: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       listing_held: {
         Args: { p_buyer_id: string; p_except: string; p_listing_id: string }
         Returns: boolean
@@ -1538,6 +1673,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      request_change_of_mind_return: {
+        Args: {
+          p_buyer_id: string
+          p_listing_ids: string[]
+          p_order_id: string
+        }
+        Returns: string
+      }
       request_to_pay: {
         Args: { p_buyer_id: string; p_order_id: string }
         Returns: {
@@ -1574,7 +1717,9 @@ export type Database = {
       returns_to_refund: {
         Args: Record<PropertyKey, never>
         Returns: {
+          amount_pence: number
           order_id: string
+          reason: string
           stripe_payment_intent_id: string
         }[]
       }
@@ -1647,6 +1792,7 @@ export type Database = {
           fabric: string
           front_photo_path: string | null
           id: string
+          no_change_of_mind_return: boolean
           price_pence: number | null
           published_at: string | null
           seller_id: string
@@ -1667,6 +1813,10 @@ export type Database = {
       }
       send_request: {
         Args: { p_buyer_id: string; p_order_id: string }
+        Returns: undefined
+      }
+      set_change_of_mind_exempt: {
+        Args: { p_exempt: boolean; p_listing_id: string }
         Returns: undefined
       }
       set_collection_address: {
@@ -1693,6 +1843,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_seller_kind: {
+        Args: { p_kind: Database["public"]["Enums"]["seller_kind"] }
+        Returns: undefined
+      }
+      settle_seller_charges: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       start_conversation: {
         Args: { p_listing_id?: string; p_order_id?: string }
         Returns: string
@@ -1701,6 +1859,7 @@ export type Database = {
       unblock_user: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
+      change_of_mind_status: "requested" | "refunded"
       delivery_speed: "same_day" | "next_day" | "standard"
       dispute_reason:
         | "wrong_item"
@@ -1718,6 +1877,7 @@ export type Database = {
         | "withdrawn"
         | "escalated"
         | "refunded"
+        | "return_not_booked"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
       notification_kind:
         | "sale"
@@ -1743,6 +1903,9 @@ export type Database = {
         | "dispute_withdrawn"
         | "return_booked"
         | "return_refunded"
+        | "change_of_mind_return"
+        | "change_of_mind_refunded"
+        | "return_not_booked"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -1760,6 +1923,7 @@ export type Database = {
         | "abusive"
         | "paying_outside_rale"
         | "something_else"
+      seller_kind: "individual" | "business"
       seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
       tracking_stage:
@@ -1898,6 +2062,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      change_of_mind_status: ["requested", "refunded"],
       delivery_speed: ["same_day", "next_day", "standard"],
       dispute_reason: [
         "wrong_item",
@@ -1916,6 +2081,7 @@ export const Constants = {
         "withdrawn",
         "escalated",
         "refunded",
+        "return_not_booked",
       ],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
       notification_kind: [
@@ -1942,6 +2108,9 @@ export const Constants = {
         "dispute_withdrawn",
         "return_booked",
         "return_refunded",
+        "change_of_mind_return",
+        "change_of_mind_refunded",
+        "return_not_booked",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [
@@ -1962,6 +2131,7 @@ export const Constants = {
         "paying_outside_rale",
         "something_else",
       ],
+      seller_kind: ["individual", "business"],
       seller_miss_kind: ["unanswered_request", "missed_confirm"],
       shipment_method: ["collection", "drop_off"],
       tracking_stage: [

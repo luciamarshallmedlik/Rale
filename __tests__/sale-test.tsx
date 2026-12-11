@@ -48,6 +48,7 @@ const sale: Sale = {
   ],
   shipment: null,
   dispute: null,
+  change_of_mind_return: null,
 };
 
 test("a seller sees what sold, their payout, where it's going and when to confirm by", async () => {

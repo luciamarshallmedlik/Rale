@@ -8,6 +8,7 @@ export type DisputeRequest =
   | { action: "partial_refund"; orderId: string; amountPence: number }
   | { action: "reply"; orderId: string; reply: string; photoPaths: string[] }
   | { action: "book_return"; orderId: string; startsAt: string }
+  | { action: "request_return"; orderId: string; listingIds: string[] }
   | { action: "accept_partial" | "escalate" | "withdraw" | "return_slots"; orderId: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,6 +63,13 @@ export function readDisputeRequest(body: unknown): DisputeRequest | { message: s
     }
     return { action, orderId, reply, photoPaths };
   }
+  if (action === "request_return") {
+    const listingIds = field(body, "listing_ids");
+    if (!Array.isArray(listingIds) || listingIds.length === 0 || listingIds.length > 50 || !listingIds.every((id) => typeof id === "string" && UUID.test(id))) {
+      return { message: "Choose the pieces to return." };
+    }
+    return { action, orderId, listingIds };
+  }
   if (action === "book_return") {
     const startsAt = field(body, "starts_at");
     if (typeof startsAt !== "string" || Number.isNaN(Date.parse(startsAt))) {
@@ -89,4 +97,10 @@ export const OUTCOME_MESSAGES: Record<string, string> = {
   bad_amount: "A partial refund needs to be at least £1 and less than the price.",
   bad_reply: "Write your reply in up to 2,000 characters.",
   already_booked: "The return is already booked.",
+  return_open: "You've already asked to return this order.",
+  not_business: "Change of mind returns are only for pieces bought from business sellers.",
+  already_requested: "You've already asked to return this order.",
+  dispute_open: "There's a problem reported for this order, so it's handled there instead.",
+  bad_pieces: "Some of those pieces can't be returned for a change of mind.",
+  too_small: "Returning these would cost more than the refund. Choose more pieces or keep them.",
 };

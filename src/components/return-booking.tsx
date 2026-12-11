@@ -8,14 +8,14 @@ import { AddressForm } from "@/components/delivery-speeds";
 import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
 import { formatDay, formatWindow } from "@/lib/delivery";
-import { bookReturn, type Dispute, getReturnSlots, returnProgress } from "@/lib/disputes";
+import { bookReturn, getReturnSlots, returnProgress, type ReturnShipment } from "@/lib/disputes";
 import { getSellerSettings, type SellerSettings } from "@/lib/seller";
 
-type Props = { dispute: Dispute; isSeller: boolean; userId: string; onChanged: () => void };
+type Props = { orderId: string; shipment: ReturnShipment | null; isSeller: boolean; userId: string; onChanged: () => void };
 
-/** A piece going back: the buyer books the courier, the seller makes sure there's an address, both see progress. */
-export function ReturnBooking({ dispute, isSeller, userId, onChanged }: Props) {
-  const shipment = dispute.return_shipment;
+/** A return going back, after a dispute or a change of mind: the buyer books the courier, the seller makes sure
+ * there's an address, and both see where it is. */
+export function ReturnBooking({ orderId, shipment, isSeller, userId, onChanged }: Props) {
   if (shipment) {
     return (
       <View style={styles.card}>
@@ -27,7 +27,7 @@ export function ReturnBooking({ dispute, isSeller, userId, onChanged }: Props) {
       </View>
     );
   }
-  return isSeller ? <SellerAddress userId={userId} /> : <BuyerBooking orderId={dispute.order_id} onBooked={onChanged} />;
+  return isSeller ? <SellerAddress userId={userId} /> : <BuyerBooking orderId={orderId} onBooked={onChanged} />;
 }
 
 function SellerAddress({ userId }: { userId: string }) {
@@ -105,7 +105,7 @@ function BuyerBooking({ orderId, onBooked }: { orderId: string; onBooked: () => 
   if (!slots) {
     return (
       <View style={styles.actions}>
-        <Text style={styles.text}>A courier collects the piece from you and takes it back. It&apos;s free for you.</Text>
+        <Text style={styles.text}>A courier collects from you and takes it back to the seller.</Text>
         <Button label="Book the return courier" onPress={loadSlots} busy={busy === "slots"} />
         <FormError message={error} />
       </View>

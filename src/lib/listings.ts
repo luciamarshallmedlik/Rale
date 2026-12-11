@@ -14,7 +14,7 @@ export type ListingSummary = Pick<
 
 export type ListingDetail = Omit<ListingRow, "ai_status" | "ai_started_at"> & {
   brand: { name: string } | null;
-  seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean } | null;
+  seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean; seller_kind: SellerKind | null } | null;
 };
 
 export type PriceRange = { label: string; minPence?: number; maxPence?: number };
@@ -91,7 +91,7 @@ export async function searchShop(filters: ShopFilters): Promise<Result<ListingSu
 export async function getListing(id: string): Promise<Result<ListingDetail | null>> {
   const { data, error } = await supabase
     .from("listings")
-    .select("*, brand:brands(name), seller:profiles!listings_seller_id_fkey(username, display_name, avatar_path, is_verified_brand)")
+    .select("*, brand:brands(name), seller:profiles!listings_seller_id_fkey(username, display_name, avatar_path, is_verified_brand, seller_kind)")
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -179,4 +179,11 @@ export function activeFilterCount(filters: ShopFilters): number {
     filters.priceRange !== null,
     ...[filters.sizes, filters.colours, filters.brandIds, filters.conditions].map((list) => list.length > 0),
   ].filter(Boolean).length;
+}
+
+type SellerKind = Database["public"]["Enums"]["seller_kind"];
+
+/** S7: business sellers, and verified brands (always businesses), give buyers 14 days to return for a change of mind. */
+export function isBusinessSeller(seller: { is_verified_brand: boolean; seller_kind: SellerKind | null }): boolean {
+  return seller.is_verified_brand || seller.seller_kind === "business";
 }

@@ -28,6 +28,7 @@ export type Sale = Pick<
   order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
   shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference" | "tracking"> | null;
   dispute: Pick<Database["public"]["Tables"]["disputes"]["Row"], "status"> | null;
+  change_of_mind_return: Pick<Database["public"]["Tables"]["change_of_mind_returns"]["Row"], "status"> | null;
 };
 
 const LOAD_ERROR = "We couldn't load your inbox. Check your connection and try again.";
@@ -97,7 +98,7 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking), dispute:disputes (status)",
+      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking), dispute:disputes (status), change_of_mind_return:change_of_mind_returns (status)",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -181,24 +182,33 @@ export function notificationMessage(kind: Exclude<Notification["kind"], OfferKin
     case "dispute_answered":
       return `The seller answered the problem you reported with ${pieces(order)}.`;
     case "dispute_return_due":
-      return `${pieces(order)} is going back to the seller for a full refund.`;
+      return `${pieces(order)} is going back to the seller, and the buyer gets the price and postage back.`;
     case "dispute_refunded":
       return `The problem with ${pieces(order)} was settled with a partial refund.`;
     case "dispute_escalated":
       return `The problem with ${pieces(order)} was passed to RALE. We'll decide within 3 working days.`;
     case "return_booked":
       return `The buyer booked the courier to return ${pieces(order)} to you.`;
+    case "return_not_booked":
+      return `The return of ${pieces(order)} wasn't booked within 10 days, so the dispute closed.`;
     case "return_refunded":
-      return `${pieces(order)} is back with the seller, and the buyer was refunded in full.`;
+      return `${pieces(order)} is back with the seller, and the buyer got the price and postage back.`;
+    case "change_of_mind_return":
+      return `The buyer is returning ${pieces(order)} for a change of mind. They're refunded once it's back with you.`;
+    case "change_of_mind_refunded":
+      return `The change of mind return of ${pieces(order)} is back with the seller, and the buyer was refunded.`;
     case "dispute_withdrawn":
       return `The buyer closed the problem they reported with ${pieces(order)}. Your payout is no longer held.`;
   }
 }
 
-/** Where tapping a notification goes: a dispute update to the dispute, otherwise the seller to their sale
- * and the buyer to their order. */
+/** Where tapping a notification goes: a return or dispute update to it, otherwise the seller to their sale
+ * and the buyer to their order. A booked return goes to the sale, which links to either kind of return. */
 export function notificationLink(orderId: string, isSeller: boolean, kind?: Notification["kind"]): Href {
-  if (kind?.startsWith("dispute_") || kind?.startsWith("return_")) {
+  if (kind?.startsWith("change_of_mind_")) {
+    return `/return/${orderId}`;
+  }
+  if (kind?.startsWith("dispute_") || kind === "return_refunded" || kind === "return_not_booked") {
     return `/dispute/${orderId}`;
   }
   return isSeller ? `/sale/${orderId}` : `/order/${orderId}`;

@@ -99,6 +99,9 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
       {sale.status === "placed" || sale.status === "requested" || sale.status === "accepted" ? (
         <MessageButton about={{ orderId: sale.id }} label="Message the buyer" />
       ) : null}
+      {sale.change_of_mind_return ? (
+        <Button label="See the return" onPress={() => router.push(`/return/${sale.id}`)} />
+      ) : null}
       {sale.dispute ? (
         <Button label="See the buyer's problem and answer" onPress={() => router.push(`/dispute/${sale.id}`)} />
       ) : null}

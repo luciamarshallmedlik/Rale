@@ -18,6 +18,7 @@ import {
   getListing,
   getMoreLikeThis,
   getPostagePrices,
+  isBusinessSeller,
   type ListingDetail,
   type ListingSummary,
   photoUrl,
@@ -120,6 +121,16 @@ export default function ListingScreen() {
             <Fact label="Fabric" value={listing.fabric} />
           </View>
           {listing.description ? <Text style={styles.text}>{listing.description}</Text> : null}
+          {listing.seller && isBusinessSeller(listing.seller) ? (
+            <View style={styles.postage}>
+              <Text style={styles.sectionTitle}>Returns</Text>
+              <Text style={styles.text}>
+                {listing.no_change_of_mind_return
+                  ? "Sold by a business, but this piece can't be returned for a change of mind, by law. You're still covered if it isn't as described."
+                  : "Sold by a business, so you can return it within 14 days of delivery for any reason. You pay the return postage, taken off your refund."}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.postage}>
             <Text style={styles.sectionTitle}>UK postage</Text>
             {listing.delivery_speeds.map((speed) => (
@@ -165,6 +176,7 @@ function SellerRow({ seller }: { seller: NonNullable<ListingDetail["seller"]> })
       <Avatar path={seller.avatar_path} name={seller.display_name} size={32} />
       <Text style={styles.sellerName}>{seller.display_name}</Text>
       {seller.is_verified_brand ? <Text style={styles.badge}>Brand</Text> : null}
+      {!seller.is_verified_brand && seller.seller_kind === "business" ? <Text style={styles.badge}>Business</Text> : null}
     </Pressable>
   );
 }

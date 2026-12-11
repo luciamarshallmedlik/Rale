@@ -40,6 +40,7 @@ const dispute: Dispute = {
   partial_refund_pence: null,
   seller_reply: null,
   seller_photo_paths: [],
+  return_due_at: null,
   return_shipment: null,
 };
 
@@ -147,7 +148,7 @@ test("a seller who didn't answer in time loses, and the buyer books the return c
   jest.mocked(bookReturn).mockResolvedValue({ ok: true, value: null });
   await render(<DisputeScreen />);
 
-  expect(await screen.findByText("The seller didn't answer within 2 days. You can return the piece for a full refund.")).toBeOnTheScreen();
+  expect(await screen.findByText("The seller didn't answer within 2 days. You can return the piece and get the price and postage back.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Book the return courier" }));
   await fireEvent.press(await screen.findByRole("button", { name: "12pm to 2pm" }));
   await fireEvent.press(screen.getByRole("button", { name: "Book collection" }));
@@ -176,12 +177,34 @@ test("a seller without an address is asked for one so the return can come back",
   expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
 });
 
-test("after the return, both see the full refund", async () => {
-  jest.mocked(getDispute).mockResolvedValue({
-    ok: true,
-    value: { ...dispute, status: "refunded", return_shipment: { collection_starts_at: "2026-12-14T10:00:00Z", tracking: "delivered" } },
-  });
+test("after the return, the buyer has the price and postage back, and the seller pays the postage", async () => {
+  const returned: Dispute = {
+    ...dispute,
+    status: "refunded",
+    return_shipment: { collection_starts_at: "2026-12-14T10:00:00Z", tracking: "delivered" },
+  };
+  jest.mocked(getDispute).mockResolvedValue({ ok: true, value: returned });
+  await render(<DisputeScreen />);
+  expect(await screen.findByText("The piece is back with the seller, and you got the price and postage back.")).toBeOnTheScreen();
+
+  mockUser.id = "seller-id";
+  await render(<DisputeScreen />);
+  expect(
+    await screen.findByText("The piece is back with you. The buyer got the price and postage back, and the postage comes off your next payout."),
+  ).toBeOnTheScreen();
+});
+
+test("the buyer is told to book the return within 10 days", async () => {
+  jest.mocked(getDispute).mockResolvedValue({ ok: true, value: { ...dispute, status: "return_due", return_due_at: "2026-12-11T10:00:00Z" } });
   await render(<DisputeScreen />);
 
-  expect(await screen.findByText("The piece is back with the seller, and you were refunded in full.")).toBeOnTheScreen();
+  expect(await screen.findByText(/Book the courier by 10am on Monday 21 December, or the dispute closes./)).toBeOnTheScreen();
+});
+
+test("a return not booked in time closes the dispute, and the seller is paid", async () => {
+  mockUser.id = "seller-id";
+  jest.mocked(getDispute).mockResolvedValue({ ok: true, value: { ...dispute, status: "return_not_booked", return_due_at: "2026-12-01T10:00:00Z" } });
+  await render(<DisputeScreen />);
+
+  expect(await screen.findByText("The buyer didn't book the return within 10 days, so the dispute closed and you'll be paid.")).toBeOnTheScreen();
 });

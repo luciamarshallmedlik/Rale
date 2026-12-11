@@ -9,7 +9,8 @@ import { getMyListings } from "@/lib/seller";
 
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
 jest.mock("@/lib/use-capture-uploads", () => ({ useCaptureUploads: () => ({ waiting: 0, error: null }) }));
-jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
+const mockProfile: { seller_kind: string | null } = { seller_kind: "individual" };
+jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } }, profile: mockProfile }) }));
 jest.mock("react-native-qrcode-svg", () => {
   const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
   return ({ value }: { value: string }) => <Text>QR code for {value}</Text>;
@@ -30,6 +31,7 @@ jest.mock("expo-router", () => ({
 const originalOS = Platform.OS;
 beforeEach(() => {
   jest.clearAllMocks();
+  mockProfile.seller_kind = "individual";
   jest.mocked(getMyListings).mockResolvedValue({ ok: true, value: [] });
 });
 afterEach(() => {
@@ -105,4 +107,15 @@ test("tapping a listing opens it to edit, but a sold one opens its listing page"
   expect(router.push).toHaveBeenCalledWith("/edit-listing/a");
   await fireEvent.press(screen.getByRole("link", { name: /Satin mini/ }));
   expect(router.push).toHaveBeenCalledWith("/listing/c");
+});
+
+test("before selling for the first time, I'm asked whether I'm an individual or a business", async () => {
+  mockProfile.seller_kind = null;
+  Platform.OS = "ios";
+  await render(<Sell />);
+
+  await fireEvent.press(screen.getByRole("button", { name: /Sell in one upload/ }));
+
+  expect(router.push).toHaveBeenCalledWith("/seller-kind");
+  expect(requestCapturePermissions).not.toHaveBeenCalled();
 });

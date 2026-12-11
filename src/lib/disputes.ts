@@ -25,7 +25,8 @@ export type Dispute = Pick<
   | "partial_refund_pence"
   | "seller_reply"
   | "seller_photo_paths"
-> & { return_shipment: Pick<ReturnShipmentRow, "collection_starts_at" | "tracking"> | null };
+  | "return_due_at"
+> & { return_shipment: ReturnShipment | null };
 export type DisputeAction =
   | { action: "accept_return" | "accept_partial" | "escalate" | "withdraw" }
   | { action: "partial_refund"; amount_pence: number }
@@ -48,6 +49,13 @@ export function reasonLabel(reason: DisputeReason): string {
   return DISPUTE_REASONS.find((option) => option.value === reason)?.label ?? "Something else";
 }
 
+const RETURN_BOOKING_DAYS = 10;
+
+/** When the buyer has to book the return courier by: 10 days after the return was agreed. */
+export function bookReturnBy(returnDueAt: string): string {
+  return new Date(new Date(returnDueAt).getTime() + RETURN_BOOKING_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
+
 /** True while a delivered order is still inside the 2 day window for reporting a problem. */
 export function canOpenDispute(deliveredAt: string | null, now: Date): boolean {
   return deliveredAt !== null && now.getTime() - new Date(deliveredAt).getTime() <= 48 * 60 * 60 * 1000;
@@ -65,20 +73,28 @@ export function disputeStage(dispute: Dispute, isSeller: boolean): string {
     case "return_due":
       if (dispute.seller_missed) {
         return isSeller
-          ? "You didn't answer within 2 days, so the buyer can return the piece for a full refund."
-          : "The seller didn't answer within 2 days. You can return the piece for a full refund.";
+          ? "You didn't answer within 2 days, so the buyer can return the piece and get the price and postage back."
+          : "The seller didn't answer within 2 days. You can return the piece and get the price and postage back.";
       }
-      return isSeller ? "You agreed to a return. The buyer gets a full refund once it's back." : "The seller agreed to a return for a full refund.";
+      return isSeller ? "You agreed to a return. Once it's back, the buyer gets the price and postage back, and the postage comes off your next payout."
+        : "The seller agreed to a return. You get the price and postage back once it's with them.";
     case "partially_refunded":
       return "Settled with a partial refund.";
     case "withdrawn":
       return "The buyer closed this dispute.";
     case "escalated":
       return "Our team is looking at this and will decide within 3 working days.";
+    case "return_not_booked":
+      return isSeller
+        ? "The buyer didn't book the return within 10 days, so the dispute closed and you'll be paid."
+        : "You didn't book the return within 10 days, so the dispute closed.";
     case "refunded":
-      return isSeller ? "The piece is back with you, and the buyer was refunded in full." : "The piece is back with the seller, and you were refunded in full.";
+      return isSeller ? "The piece is back with you. The buyer got the price and postage back, and the postage comes off your next payout."
+        : "The piece is back with the seller, and you got the price and postage back.";
   }
 }
+
+export type ReturnShipment = Pick<ReturnShipmentRow, "collection_starts_at" | "tracking">;
 
 /** Where a return is, in words for the buyer or the seller. */
 export function returnProgress(tracking: TrackingStage, isSeller: boolean): string {
@@ -90,7 +106,7 @@ export function returnProgress(tracking: TrackingStage, isSeller: boolean): stri
     case "out_for_delivery":
       return isSeller ? "Out for delivery to you." : "Out for delivery to the seller.";
     case "delivered":
-      return isSeller ? "Delivered back to you." : "Back with the seller. Your full refund is on its way.";
+      return isSeller ? "Delivered back to you." : "Back with the seller. Your refund is on its way.";
     case "failed":
       return "The return couldn't be delivered. We're looking into it.";
   }
@@ -100,7 +116,7 @@ export async function getDispute(orderId: string): Promise<Result<Dispute | null
   const { data, error } = await supabase
     .from("disputes")
     .select(
-      "order_id, buyer_id, seller_id, reason, description, photo_paths, status, respond_by, seller_missed, partial_refund_pence, seller_reply, seller_photo_paths, return_shipment:return_shipments (collection_starts_at, tracking)",
+      "order_id, buyer_id, seller_id, reason, description, photo_paths, status, respond_by, seller_missed, partial_refund_pence, seller_reply, seller_photo_paths, return_due_at, order:orders (return_shipment:return_shipments (collection_starts_at, tracking))",
     )
     .eq("order_id", orderId)
     .maybeSingle();
@@ -108,7 +124,11 @@ export async function getDispute(orderId: string): Promise<Result<Dispute | null
     console.error("Loading dispute failed", error);
     return { ok: false, message: "We couldn't load this dispute. Check your connection and try again." };
   }
-  return { ok: true, value: data };
+  if (!data) {
+    return { ok: true, value: null };
+  }
+  const { order, ...dispute } = data;
+  return { ok: true, value: { ...dispute, return_shipment: order?.return_shipment ?? null } };
 }
 
 /** Resizes and uploads one photo into my folder for this order. Returns its path. */

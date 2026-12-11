@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/page-header";
 import { ReturnBooking } from "@/components/return-booking";
 import { TextField } from "@/components/text-field";
 import { colors, fonts, radius } from "@/constants/theme";
-import { actOnDispute, type Dispute, type DisputeAction, disputePhotoUrls, disputeStage, getDispute, reasonLabel } from "@/lib/disputes";
+import { actOnDispute, bookReturnBy, type Dispute, type DisputeAction, disputePhotoUrls, disputeStage, getDispute, reasonLabel } from "@/lib/disputes";
 import { formatPrice } from "@/lib/listings";
 import { formatDeadline } from "@/lib/notifications";
 import { parsePrice } from "@/lib/drafts";
@@ -94,6 +94,12 @@ function DisputeDetails({ loaded, userId, onChanged }: { loaded: Loaded; userId:
       <View style={styles.status}>
         <Text style={styles.text}>{disputeStage(dispute, isSeller)}</Text>
         {dispute.status === "awaiting_seller" ? <Text style={styles.muted}>Seller answers by {formatDeadline(dispute.respond_by)}.</Text> : null}
+        {dispute.status === "return_due" && dispute.return_due_at && !dispute.return_shipment ? (
+          <Text style={styles.muted}>
+            {isSeller ? "The buyer has until" : "Book the courier by"} {formatDeadline(bookReturnBy(dispute.return_due_at))}
+            {isSeller ? " to book the courier." : ", or the dispute closes."}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.card}>
@@ -133,7 +139,7 @@ function DisputeDetails({ loaded, userId, onChanged }: { loaded: Loaded; userId:
         <Button label="Close, the problem is sorted" variant="secondary" onPress={() => act({ action: "withdraw" })} busy={busy === "withdraw"} />
       ) : null}
       {dispute.status === "return_due" || dispute.status === "refunded" ? (
-        <ReturnBooking dispute={dispute} isSeller={isSeller} userId={userId} onChanged={onChanged} />
+        <ReturnBooking orderId={dispute.order_id} shipment={dispute.return_shipment} isSeller={isSeller} userId={userId} onChanged={onChanged} />
       ) : null}
     </>
   );
@@ -167,7 +173,7 @@ function SellerAnswer({ dispute, userId, busy, act }: SellerAnswerProps) {
 
   return (
     <View style={styles.actions}>
-      <Button label="Accept a return for a full refund" onPress={() => act({ action: "accept_return" })} busy={busy === "accept_return"} />
+      <Button label="Accept a return" onPress={() => act({ action: "accept_return" })} busy={busy === "accept_return"} />
       <Button label="Offer a partial refund" variant="secondary" onPress={() => setMode("partial")} />
       <Button label="Reply with my side" variant="secondary" onPress={() => setMode("reply")} />
       {mode === "partial" ? (

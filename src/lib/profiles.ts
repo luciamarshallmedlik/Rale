@@ -5,13 +5,13 @@ import { supabase } from "@/lib/supabase";
 
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 
-export type Profile = Pick<ProfileRow, "id" | "username" | "display_name" | "bio" | "style_tags" | "avatar_path">;
+export type Profile = Pick<ProfileRow, "id" | "username" | "display_name" | "bio" | "style_tags" | "avatar_path" | "seller_kind">;
 
 export type ProfileChanges = Pick<Profile, "username" | "display_name" | "bio" | "style_tags">;
 
 type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 
-const PROFILE_COLUMNS = "id, username, display_name, bio, style_tags, avatar_path";
+const PROFILE_COLUMNS = "id, username, display_name, bio, style_tags, avatar_path, seller_kind";
 const AVATAR_BUCKET = "avatars";
 const AVATAR_WIDTH = 512;
 const GENERIC_ERROR = "Something went wrong. Try again.";

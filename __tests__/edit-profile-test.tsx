@@ -11,6 +11,7 @@ const maya: Profile = {
   bio: "",
   style_tags: [],
   avatar_path: null,
+  seller_kind: null,
 };
 
 const mockRefreshProfile = jest.fn();

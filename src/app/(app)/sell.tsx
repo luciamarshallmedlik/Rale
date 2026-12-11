@@ -27,7 +27,7 @@ const STEPS = [
 ];
 
 export default function Sell() {
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const uploads = useCaptureUploads(session?.user.id);
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [showPhoneCode, setShowPhoneCode] = useState(false);
@@ -63,6 +63,10 @@ export default function Sell() {
   );
 
   async function startCapture() {
+    if (profile && !profile.seller_kind) {
+      router.push("/seller-kind");
+      return;
+    }
     if (Platform.OS === "web") {
       setShowPhoneCode(true);
       return;

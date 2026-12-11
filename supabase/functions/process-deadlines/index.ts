@@ -1,6 +1,8 @@
 // O3, C4 and R3: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and refunds
-// standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, refunds
-// buyers whose return has reached the seller, and sends sellers the payouts released 2 days after delivery.
+// standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, closes
+// dispute returns not booked within 10 days, refunds
+// buyers whose return has reached the seller, takes what sellers owe off their payouts, and sends sellers the
+// payouts that are due.
 // Every step is safe to repeat, so a failed run is retried next time.
 // Needs the STRIPE_SECRET_KEY and CRON_SECRET secrets. Deployed with --no-verify-jwt: the cron secret is the check.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -32,6 +34,10 @@ Deno.serve(async (request) => {
   const { error: disputeError } = await admin.rpc("lapse_dispute_responses");
   if (disputeError) {
     console.error("Settling unanswered disputes failed", disputeError);
+  }
+  const { error: unbookedError } = await admin.rpc("lapse_unbooked_returns");
+  if (unbookedError) {
+    console.error("Closing unbooked returns failed", unbookedError);
   }
 
   const { data: due, error: dueError } = await admin.rpc("orders_to_cancel");
@@ -66,6 +72,12 @@ Deno.serve(async (request) => {
   }
 
   const returned = await refundReturns();
+  const { error: chargeError } = await admin.rpc("settle_seller_charges");
+  if (chargeError) {
+    // Payouts wait rather than go out without what the seller owes taken off.
+    console.error("Settling seller charges failed", chargeError);
+    return Response.json({ lapsed: lapsed ?? 0, cancelled, refunded: returned.refunded, failed: failed + returned.failed + 1, paid: 0 }, { status: 500 });
+  }
   const sent = await sendPayouts();
   return Response.json({
     lapsed: lapsed ?? 0,
@@ -76,7 +88,7 @@ Deno.serve(async (request) => {
   });
 });
 
-// Refunds everything the buyer paid once their return is back with the seller. Refund first, then record it;
+// Refunds the buyer once their return is back with the seller. Refund first, then record it;
 // the same Stripe refund comes back if a run is repeated.
 async function refundReturns(): Promise<{ refunded: number; failed: number }> {
   const { data: due, error } = await admin.rpc("returns_to_refund");
@@ -92,7 +104,13 @@ async function refundReturns(): Promise<{ refunded: number; failed: number }> {
         throw new Error("Order has no payment");
       }
       const refund = await stripe.refunds.create(
-        { payment_intent: item.stripe_payment_intent_id, metadata: { order_id: item.order_id, reason: "dispute_return" } },
+        {
+          payment_intent: item.stripe_payment_intent_id,
+          // A dispute return refunds the price and postage (never the buyer protection fee); a change of mind
+          // return refunds the amount worked out for it.
+          amount: item.amount_pence,
+          metadata: { order_id: item.order_id, reason: item.reason },
+        },
         { idempotencyKey: `dispute-return-${item.order_id}` },
       );
       const { error: markError } = await admin.rpc("mark_return_refunded", { p_order_id: item.order_id, p_refund_id: refund.id });

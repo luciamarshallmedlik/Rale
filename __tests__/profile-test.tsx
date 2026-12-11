@@ -10,6 +10,7 @@ const hattie: Profile = {
   bio: "Soft, bright, handmade.",
   style_tags: ["Knitwear"],
   avatar_path: null,
+  seller_kind: null,
 };
 
 let mockOwnProfile: Profile | null = null;

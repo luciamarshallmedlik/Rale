@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import EditListing from "@/app/edit-listing/[id]";
 import { confirmDraft, type Draft, getDraftOptions, getListingToEdit, saveListing, setListingAvailable } from "@/lib/drafts";
 import { getLowestOffer, setLowestOffer } from "@/lib/offers";
-import { getSellerSettings, NEW_SELLER_SETTINGS, setCollectionAddress } from "@/lib/seller";
+import { getSellerSettings, setChangeOfMindExempt, NEW_SELLER_SETTINGS, setCollectionAddress } from "@/lib/seller";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/drafts", () => ({
@@ -20,9 +20,11 @@ jest.mock("@/lib/seller", () => ({
   ...jest.requireActual("@/lib/seller"),
   getSellerSettings: jest.fn(),
   setCollectionAddress: jest.fn(),
+  setChangeOfMindExempt: jest.fn(),
 }));
 jest.mock("@/lib/offers", () => ({ ...jest.requireActual("@/lib/offers"), getLowestOffer: jest.fn(), setLowestOffer: jest.fn() }));
-jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
+const mockProfile = { seller_kind: "individual" };
+jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } }, profile: mockProfile }) }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   photoUrl: (path: string) => `https://photos.test/${path}`,
@@ -45,11 +47,13 @@ const draft: Draft = {
   delivery_speeds: [],
   front_photo_path: "u1/a_front.jpg",
   back_photo_path: "u1/a_back.jpg",
+  no_change_of_mind_return: false,
   brand: null,
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockProfile.seller_kind = "individual";
   jest.mocked(getListingToEdit).mockResolvedValue({ ok: true, value: draft });
   jest.mocked(getSellerSettings).mockResolvedValue({ ok: true, value: NEW_SELLER_SETTINGS });
   jest.mocked(getDraftOptions).mockResolvedValue({
@@ -224,4 +228,24 @@ test("I can set the lowest offer I'll accept, and it's saved with the listing", 
 
   expect(setLowestOffer).toHaveBeenCalledWith("draft-id", 3500);
   expect(confirmDraft).toHaveBeenCalledWith("draft-id");
+});
+
+test("a business seller can mark a piece the law excludes from change of mind returns", async () => {
+  mockProfile.seller_kind = "business";
+  jest.mocked(getListingToEdit).mockResolvedValue({ ok: true, value: liveListing });
+  jest.mocked(saveListing).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(setChangeOfMindExempt).mockResolvedValue({ ok: true, value: null });
+  await render(<EditListing />);
+
+  await fireEvent(await screen.findByLabelText("Can't be returned for a change of mind"), "valueChange", true);
+  await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+
+  expect(setChangeOfMindExempt).toHaveBeenCalledWith("draft-id", true);
+});
+
+test("individual sellers don't see the change of mind setting", async () => {
+  await render(<EditListing />);
+
+  expect(await screen.findByLabelText("Price, £")).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Can't be returned for a change of mind")).toBeNull();
 });

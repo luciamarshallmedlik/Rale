@@ -30,8 +30,10 @@ const order: Order = {
   unavailable_titles: [],
   confirm_by: null,
   pay_by: null,
+  from_business: false,
   shipment: null,
   dispute: null,
+  change_of_mind_return: null,
   order_items: [
     { listing_id: "beanie", title: "Mohair beanie", price_pence: 2400 },
     { listing_id: "scarf", title: "Silk scarf", price_pence: 1600 },
@@ -172,4 +174,16 @@ test("an order with a reported problem links to it", async () => {
 
   await fireEvent.press(await screen.findByRole("button", { name: "View the problem you reported" }));
   expect(router.push).toHaveBeenCalledWith("/dispute/order-id");
+});
+
+test("an order from a business seller can be returned for a change of mind within 14 days", async () => {
+  jest.mocked(getOrder).mockResolvedValue({
+    ok: true,
+    value: { ...order, from_business: true, shipment: { method: "collection", tracking: "delivered", delivered_at: "2026-12-05T15:00:00Z" } },
+  });
+  await render(<OrderScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Return for a change of mind" }));
+  expect(router.push).toHaveBeenCalledWith("/return/order-id");
+  expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
 });

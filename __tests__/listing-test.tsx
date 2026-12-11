@@ -30,7 +30,8 @@ const blouse: ListingDetail = {
   created_at: "2026-12-01T10:00:00Z",
   published_at: "2026-12-01T10:00:00Z",
   brand: { name: "Arket" },
-  seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false },
+  no_change_of_mind_return: false,
+  seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false, seller_kind: "individual" },
 };
 
 jest.mock("@/lib/listings", () => ({
@@ -181,4 +182,38 @@ test("a buyer can message the seller about the piece", async () => {
 
   expect(startConversation).toHaveBeenCalledWith({ listingId: "blouse-id" });
   expect(router.push).toHaveBeenCalledWith("/conversation/conversation-id");
+});
+
+test("a business seller's piece says Business and explains the 14 day returns", async () => {
+  jest.mocked(getListing).mockResolvedValue({
+    ok: true,
+    value: { ...blouse, seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false, seller_kind: "business" } },
+  });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByText("Business")).toBeOnTheScreen();
+  expect(screen.getByText(/return it within 14 days of delivery for any reason/)).toBeOnTheScreen();
+});
+
+test("a piece the law excludes says it can't be returned for a change of mind", async () => {
+  jest.mocked(getListing).mockResolvedValue({
+    ok: true,
+    value: {
+      ...blouse,
+      no_change_of_mind_return: true,
+      seller: { username: "maya", display_name: "Maya Okafor", avatar_path: null, is_verified_brand: false, seller_kind: "business" },
+    },
+  });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByText(/can't be returned for a change of mind, by law/)).toBeOnTheScreen();
+});
+
+test("an individual seller's piece has no change of mind returns", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
+  expect(screen.queryByText("Returns")).toBeNull();
+  expect(screen.queryByText("Business")).toBeNull();
 });
