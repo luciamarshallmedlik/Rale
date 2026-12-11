@@ -140,7 +140,7 @@ As a user, I want to delete my account and my data.
 
 **A6 [M1] Download my data**
 As a user, I want a copy of my data.
-- I can request an export from Settings, and I get a download link by email within 30 days.
+- I can download an export of my data straight from Settings, as one file.
 
 **A7 [M1] Block a user**
 As a user, I want to block someone.

@@ -29,7 +29,13 @@ const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
       { label: "Payment methods", href: "/payment-methods" },
     ],
   },
-  { title: "Privacy", rows: [{ label: "Blocked accounts", href: "/blocked-accounts" }] },
+  {
+    title: "Privacy",
+    rows: [
+      { label: "Blocked accounts", href: "/blocked-accounts" },
+      { label: "Download my data", href: "/my-data" },
+    ],
+  },
 ];
 
 export default function Settings() {

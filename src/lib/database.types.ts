@@ -2173,6 +2173,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      my_data_export: { Args: Record<PropertyKey, never>; Returns: Json }
       my_listing_views: {
         Args: Record<PropertyKey, never>
         Returns: {
