@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Private notes, such as test account logins
+*.local.md

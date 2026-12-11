@@ -29,7 +29,7 @@ export default function Welcome() {
           <Image key={index} source={photo} contentFit="cover" style={styles.photo} />
         ))}
       </View>
-      <Logo size={35} />
+      <Logo size={26} />
       <View style={styles.actions}>
         <Button label="Create account" onPress={() => router.push("/sign-up")} />
         <Button label="Log in" variant="secondary" onPress={() => router.push("/log-in")} />

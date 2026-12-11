@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import ListingScreen from "@/app/(app)/listing/[id]";
+import { addToBag, isInBag } from "@/lib/bag";
 import { getListing, getMoreLikeThis, getPostagePrices, type ListingDetail } from "@/lib/listings";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -41,6 +43,9 @@ jest.mock("@/lib/profiles", () => ({ avatarUrl: jest.fn() }));
 jest.mock("@/lib/saved", () => ({
   useSavedIds: () => ({ savedIds: mockSavedIds, toggleSave: mockToggleSave, error: null }),
 }));
+jest.mock("@/lib/bag", () => ({ addToBag: jest.fn(), isInBag: jest.fn() }));
+let mockUserId = "buyer-id";
+jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: mockUserId } } }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({ id: "blouse-id" }),
@@ -49,6 +54,9 @@ jest.mock("expo-router", () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockSavedIds = new Set();
+  mockUserId = "buyer-id";
+  jest.mocked(isInBag).mockResolvedValue({ ok: true, value: false });
+  jest.mocked(addToBag).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getPostagePrices).mockResolvedValue({ ok: true, value: { same_day: 799, next_day: 499, standard: 350 } });
   jest.mocked(getMoreLikeThis).mockResolvedValue({ ok: true, value: [] });
 });
@@ -111,4 +119,46 @@ test("a listing nobody can see any more says so", async () => {
   await render(<ListingScreen />);
 
   expect(await screen.findByText("This piece isn't available any more.")).toBeOnTheScreen();
+});
+
+test("I can add a piece to my bag, and then open the bag from the same button", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Add to bag" }));
+
+  expect(addToBag).toHaveBeenCalledWith("blouse-id");
+  await fireEvent.press(await screen.findByRole("button", { name: "Added to bag · view bag" }));
+  expect(router.push).toHaveBeenCalledWith("/bag");
+});
+
+test("a piece already in my bag says so", async () => {
+  jest.mocked(isInBag).mockResolvedValue({ ok: true, value: true });
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByRole("button", { name: "Added to bag · view bag" })).toBeOnTheScreen();
+});
+
+test("a piece that just sold can't be added, and I'm told why", async () => {
+  jest.mocked(addToBag).mockResolvedValue({ ok: false, message: "This piece can't be added to your bag. It may have just sold." });
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Add to bag" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("This piece can't be added to your bag. It may have just sold.");
+});
+
+test("sold pieces and my own pieces have no Add to bag", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: { ...blouse, status: "sold" } });
+  await render(<ListingScreen />);
+  expect(await screen.findByText("Sold")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Add to bag" })).toBeNull();
+
+  mockUserId = "seller-id";
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+  expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Add to bag" })).toBeNull();
 });

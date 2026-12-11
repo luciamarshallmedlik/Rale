@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AddToBag } from "@/components/add-to-bag";
 import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
@@ -22,6 +23,7 @@ import {
   type PostagePrices,
 } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
+import { useSession } from "@/lib/session";
 
 type LoadState =
   | { status: "loading" }
@@ -35,6 +37,7 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [loaded, setLoaded] = useState<LoadedFor | null>(null);
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
+  const userId = useSession().session?.user.id;
   const insets = useSafeAreaInsets();
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
 
@@ -95,6 +98,7 @@ export default function ListingScreen() {
             {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
             {listing.status === "sold" ? <Text style={styles.sold}>Sold</Text> : null}
           </View>
+          {listing.status === "live" && listing.seller_id !== userId ? <AddToBag listingId={listing.id} /> : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
           <FormError message={saveError} />
           <View style={styles.facts}>

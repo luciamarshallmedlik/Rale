@@ -106,6 +106,33 @@ export type Database = {
           },
         ]
       }
+      bag_items: {
+        Row: {
+          created_at: string
+          listing_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bag_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           id: number
@@ -328,6 +355,128 @@ export type Database = {
         }
         Relationships: []
       }
+      order_items: {
+        Row: {
+          listing_id: string
+          order_id: string
+          price_pence: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          order_id: string
+          price_pence: number
+          title: string
+        }
+        Update: {
+          listing_id?: string
+          order_id?: string
+          price_pence?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          arrives_on: string
+          buyer_id: string
+          created_at: string
+          delivery_address: string
+          delivery_name: string
+          delivery_postcode: string
+          delivery_speed: Database["public"]["Enums"]["delivery_speed"]
+          delivery_town: string
+          fee_pence: number
+          id: string
+          items_pence: number
+          order_number: string
+          placed_at: string | null
+          postage_pence: number
+          seller_id: string
+          status: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          total_pence: number | null
+          unavailable_titles: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          arrives_on: string
+          buyer_id: string
+          created_at?: string
+          delivery_address: string
+          delivery_name: string
+          delivery_postcode: string
+          delivery_speed: Database["public"]["Enums"]["delivery_speed"]
+          delivery_town: string
+          fee_pence: number
+          id?: string
+          items_pence: number
+          order_number?: string
+          placed_at?: string | null
+          postage_pence: number
+          seller_id: string
+          status?: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          total_pence?: never
+          unavailable_titles?: string[]
+        }
+        Update: {
+          arrives_on?: string
+          buyer_id?: string
+          created_at?: string
+          delivery_address?: string
+          delivery_name?: string
+          delivery_postcode?: string
+          delivery_speed?: Database["public"]["Enums"]["delivery_speed"]
+          delivery_town?: string
+          fee_pence?: number
+          id?: string
+          items_pence?: number
+          order_number?: string
+          placed_at?: string | null
+          postage_pence?: number
+          seller_id?: string
+          status?: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          total_pence?: never
+          unavailable_titles?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       postage_prices: {
         Row: {
           price_pence: number
@@ -479,9 +628,28 @@ export type Database = {
         }
         Returns: string
       }
+      checkout_pieces: {
+        Args: { p_listing_ids: string[] }
+        Returns: {
+          buyable: boolean
+          delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          id: string
+          price_pence: number
+          seller_id: string
+          title: string
+        }[]
+      }
       claim_ai_drafting: {
         Args: { p_listing_id: string; p_seller_id: string }
         Returns: boolean
+      }
+      complete_order: {
+        Args: {
+          p_amount_pence: number
+          p_order_id: string
+          p_payment_intent_id: string
+        }
+        Returns: Database["public"]["Enums"]["order_status"]
       }
       complete_sign_up: {
         Args: {
@@ -493,7 +661,70 @@ export type Database = {
         Returns: string
       }
       confirm_draft: { Args: { p_listing_id: string }; Returns: undefined }
+      create_order: {
+        Args: {
+          p_arrives_on: string
+          p_buyer_id: string
+          p_delivery_address: string
+          p_delivery_name: string
+          p_delivery_postcode: string
+          p_delivery_speed: Database["public"]["Enums"]["delivery_speed"]
+          p_delivery_town: string
+          p_fee_pence: number
+          p_listing_ids: string[]
+          p_postage_pence: number
+          p_seller_id: string
+        }
+        Returns: {
+          arrives_on: string
+          buyer_id: string
+          created_at: string
+          delivery_address: string
+          delivery_name: string
+          delivery_postcode: string
+          delivery_speed: Database["public"]["Enums"]["delivery_speed"]
+          delivery_town: string
+          fee_pence: number
+          id: string
+          items_pence: number
+          order_number: string
+          placed_at: string | null
+          postage_pence: number
+          seller_id: string
+          status: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          total_pence: number | null
+          unavailable_titles: string[]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       delete_listing: { Args: { p_listing_id: string }; Returns: undefined }
+      expire_order: { Args: { p_order_id: string }; Returns: undefined }
+      get_bag: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          added_at: string
+          available: boolean
+          delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          front_photo_path: string
+          listing_id: string
+          price_pence: number
+          seller_avatar_path: string
+          seller_display_name: string
+          seller_id: string
+          seller_is_brand: boolean
+          seller_username: string
+          size: string
+          title: string
+        }[]
+      }
+      postcode_in_london: { Args: { p_postcode: string }; Returns: boolean }
       save_listing: {
         Args: {
           p_brand_id?: number
@@ -560,11 +791,16 @@ export type Database = {
         Args: { p_available: boolean; p_listing_id: string }
         Returns: undefined
       }
+      set_order_checkout_session: {
+        Args: { p_order_id: string; p_session_id: string }
+        Returns: undefined
+      }
       style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
     }
     Enums: {
       delivery_speed: "same_day" | "next_day" | "standard"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
+      order_status: "awaiting_payment" | "placed" | "payment_failed" | "expired"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -697,6 +933,7 @@ export const Constants = {
     Enums: {
       delivery_speed: ["same_day", "next_day", "standard"],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
+      order_status: ["awaiting_payment", "placed", "payment_failed", "expired"],
     },
   },
 } as const

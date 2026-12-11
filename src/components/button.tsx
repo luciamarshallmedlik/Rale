@@ -5,13 +5,14 @@ import { colors, fonts, radius } from "@/constants/theme";
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "highlight";
   busy?: boolean;
   disabled?: boolean;
 };
 
 export function Button({ label, onPress, variant = "primary", busy = false, disabled = false }: ButtonProps) {
   const isPrimary = variant === "primary";
+  const variantStyle = { primary: styles.primary, secondary: styles.secondary, highlight: styles.highlight }[variant];
   const inactive = busy || disabled;
 
   return (
@@ -20,7 +21,7 @@ export function Button({ label, onPress, variant = "primary", busy = false, disa
       accessibilityState={{ disabled: inactive, busy }}
       disabled={inactive}
       onPress={onPress}
-      style={[styles.button, isPrimary ? styles.primary : styles.secondary, inactive && styles.inactive]}
+      style={[styles.button, variantStyle, inactive && styles.inactive]}
     >
       {busy ? (
         <ActivityIndicator color={isPrimary ? colors.background : colors.ink} />
@@ -45,6 +46,9 @@ const styles = StyleSheet.create({
   secondary: {
     borderWidth: 1,
     borderColor: colors.ink,
+  },
+  highlight: {
+    backgroundColor: colors.highlight,
   },
   inactive: {
     opacity: 0.5,

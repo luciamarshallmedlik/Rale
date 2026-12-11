@@ -3,9 +3,18 @@ import { Pressable, StyleSheet, Text } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
 
+// A page opened straight from a link (or a refresh on web) has nothing to go back to, so go Home.
+function goBack() {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace("/");
+  }
+}
+
 export function BackButton() {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.button}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={styles.button}>
       <Text style={styles.label}>‹ Back</Text>
     </Pressable>
   );
