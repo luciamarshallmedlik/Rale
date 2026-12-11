@@ -4,6 +4,7 @@ import { router } from "expo-router";
 
 import NewPostScreen from "@/app/(app)/new-post";
 import PostScreen from "@/app/(app)/post/[id]";
+import { addComment, deleteComment, getComments, getPostCounts, type PostComment, setLiked } from "@/lib/comments";
 import { getPost, type PostDetail, publishPost, uploadPostPhoto } from "@/lib/posts";
 
 const mockParams = { id: "post-id" };
@@ -20,6 +21,14 @@ jest.mock("@/lib/posts", () => ({
 }));
 jest.mock("@/lib/seller", () => ({ ...jest.requireActual("@/lib/seller"), getMyListings: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
 jest.mock("@/lib/saved", () => ({ getSavedListings: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
+jest.mock("@/lib/comments", () => ({
+  ...jest.requireActual("@/lib/comments"),
+  getPostCounts: jest.fn(),
+  getComments: jest.fn(),
+  setLiked: jest.fn(),
+  addComment: jest.fn(),
+  deleteComment: jest.fn(),
+}));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: mockSession }) }));
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-router", () => ({
@@ -29,6 +38,8 @@ jest.mock("expo-router", () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(getPostCounts).mockResolvedValue({ ok: true, value: new Map([["post-id", { likes: 2, comments: 0, likedByMe: false }]]) });
+  jest.mocked(getComments).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(uploadPostPhoto).mockImplementation(async (_userId, uri) => ({ ok: true, value: `me/${uri}.jpg` }));
 });
 
@@ -121,4 +132,60 @@ test("my own held post says it's being looked at, and I can delete it", async ()
   expect(await screen.findByText(/taking a quick look/)).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Delete post" })).toBeOnTheScreen();
   expect(screen.queryByText("Report this post")).toBeNull();
+});
+
+const comment = (id: string, authorId: string, name: string, body: string, parentId: string | null = null): PostComment => ({
+  id,
+  author_id: authorId,
+  parent_id: parentId,
+  body,
+  created_at: "2026-12-12T11:00:00Z",
+  author: { username: name.toLowerCase(), display_name: name, avatar_path: null },
+});
+
+test("I like a post, and if saving fails the like is taken back", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(setLiked).mockResolvedValueOnce({ ok: true, value: null }).mockResolvedValueOnce({ ok: false, message: "That didn't work. Try again." });
+  await render(<PostScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "I like this" }));
+  expect(setLiked).toHaveBeenCalledWith("me", "post-id", true);
+  expect(screen.getByText("I like this · 3")).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Unlike this post" }));
+  expect(await screen.findByText("That didn't work. Try again.")).toBeOnTheScreen();
+  expect(screen.getByText("I like this · 3")).toBeOnTheScreen();
+});
+
+test("comments show with their replies, and I can reply and delete my own", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getComments).mockResolvedValue({
+    ok: true,
+    value: [comment("c1", "zoe-id", "Zoe", "Where is the beanie from?"), comment("c2", "me", "Me", "Same question", "c1")],
+  });
+  jest.mocked(addComment).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(deleteComment).mockResolvedValue({ ok: true, value: null });
+  await render(<PostScreen />);
+
+  expect(await screen.findByText("2 comments")).toBeOnTheScreen();
+  expect(screen.getByText("Where is the beanie from?")).toBeOnTheScreen();
+  expect(screen.getAllByRole("button", { name: "Delete comment" })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "Report comment" })).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Reply to Me" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Reply to Zoe" }));
+  await fireEvent.changeText(screen.getByLabelText("Your reply"), "Hattie's shop!");
+  await fireEvent.press(screen.getByRole("button", { name: "Reply" }));
+  expect(addComment).toHaveBeenCalledWith("me", "post-id", "Hattie's shop!", "c1");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Delete comment" }));
+  expect(deleteComment).toHaveBeenCalledWith("c2");
+});
+
+test("on my own post I can delete anyone's comment", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...guide, author_id: "me" } });
+  jest.mocked(getComments).mockResolvedValue({ ok: true, value: [comment("c1", "zoe-id", "Zoe", "Spam spam")] });
+  await render(<PostScreen />);
+
+  expect(await screen.findByRole("button", { name: "Delete comment" })).toBeOnTheScreen();
 });

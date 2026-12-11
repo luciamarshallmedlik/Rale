@@ -370,6 +370,59 @@ export type Database = {
           },
         ]
       }
+      comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          parent_id: string | null
+          post_id: string
+          removed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          post_id: string
+          removed_at?: string | null
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          post_id?: string
+          removed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           buyer_id: string
@@ -1323,6 +1376,40 @@ export type Database = {
           },
         ]
       }
+      post_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_listings: {
         Row: {
           listing_id: string
@@ -1508,6 +1595,7 @@ export type Database = {
       }
       reports: {
         Row: {
+          comment_id: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
@@ -1524,6 +1612,7 @@ export type Database = {
         }
         ComputedFields: "report_owner"
         Insert: {
+          comment_id?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -1538,6 +1627,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          comment_id?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -1552,6 +1642,13 @@ export type Database = {
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reports_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reports_decided_by_fkey"
             columns: ["decided_by"]
@@ -2085,6 +2182,10 @@ export type Database = {
         }[]
       }
       can_offer_same_day: { Args: { p_seller_id: string }; Returns: boolean }
+      can_reply_to: {
+        Args: { p_parent_id: string; p_post_id: string }
+        Returns: boolean
+      }
       cancel_order: { Args: { p_order_id: string }; Returns: boolean }
       capture_piece: {
         Args: {
@@ -2466,6 +2567,15 @@ export type Database = {
           payout_id: string
           stripe_account_id: string
           stripe_payment_intent_id: string
+        }[]
+      }
+      post_counts: {
+        Args: { p_post_ids: string[] }
+        Returns: {
+          comments: number
+          liked_by_me: boolean
+          likes: number
+          post_id: string
         }[]
       }
       postcode_in_london: { Args: { p_postcode: string }; Returns: boolean }

@@ -10,10 +10,17 @@ import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
 import { REPORT_REASONS_BY_KIND, reportContent, type ReportKind } from "@/lib/reports";
 
-/** T1: report a listing, post or profile, with a reason and optional detail. Opened as /report?kind=listing&id=… */
+const REPORT_TITLES: Record<ReportKind, string> = {
+  listing: "Report this listing",
+  post: "Report this post",
+  comment: "Report this comment",
+  profile: "Report this account",
+};
+
+/** T1: report a listing, post, comment or profile, with a reason and optional detail. Opened as /report?kind=listing&id=… */
 export default function ReportScreen() {
   const params = useLocalSearchParams<{ kind: string; id: string; name?: string }>();
-  const kind: ReportKind = params.kind === "profile" || params.kind === "post" ? params.kind : "listing";
+  const kind: ReportKind = params.kind === "profile" || params.kind === "post" || params.kind === "comment" ? params.kind : "listing";
   const reasons = REPORT_REASONS_BY_KIND[kind];
   const [reason, setReason] = useState<(typeof reasons)[number]["value"] | null>(null);
   const [detail, setDetail] = useState("");
@@ -41,7 +48,7 @@ export default function ReportScreen() {
       <View style={styles.content}>
         <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
-          {kind === "listing" ? "Report this listing" : kind === "post" ? "Report this post" : "Report this account"}
+          {REPORT_TITLES[kind]}
         </Text>
         {params.name ? <Text style={styles.muted}>{params.name}</Text> : null}
         {sent ? (

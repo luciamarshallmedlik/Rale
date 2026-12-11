@@ -10,7 +10,7 @@ import { TextField } from "@/components/text-field";
 import { colors } from "@/constants/theme";
 import { decideReport, getHeldPostPhotos, getModerationQueue, type QueuedReport, type ReportDecision, reviewHeldPost } from "@/lib/admin";
 
-const KIND_LABELS: Record<string, string> = { listing: "Listing", message: "Message", profile: "Account", post: "Post" };
+const KIND_LABELS: Record<string, string> = { listing: "Listing", message: "Message", profile: "Account", post: "Post", comment: "Comment" };
 
 /** T1 and T2: the moderation queue. Every decision needs a reason, which the owner sees and the audit log keeps. */
 export default function ReportsScreen() {

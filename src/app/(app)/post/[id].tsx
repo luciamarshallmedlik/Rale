@@ -7,26 +7,40 @@ import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { LikeButton } from "@/components/like-button";
 import { PageHeader } from "@/components/page-header";
+import { PostComments } from "@/components/post-comments";
 import { colors, fonts, radius } from "@/constants/theme";
+import { getPostCounts, type PostCounts } from "@/lib/comments";
 import { formatPrice, photoUrl } from "@/lib/listings";
 import { deletePost, getPost, isLinkedListingSold, type LinkedListing, POST_KIND_LABELS, type PostDetail, postPhotoUrl } from "@/lib/posts";
 import { useSession } from "@/lib/session";
 
-type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; post: PostDetail | null };
+type LoadState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "loaded"; post: PostDetail | null; counts: PostCounts };
 
-/** P1 and P2: a post, with its photos, words, guide sections and linked pieces. */
+const NO_COUNTS: PostCounts = { likes: 0, comments: 0, likedByMe: false };
+
+/** P1, P2 and P5: a post, with its photos, words, guide sections and linked pieces. */
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useSession().session?.user.id;
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [likeError, setLikeError] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
-    getPost(id).then((result) => {
-      if (current) {
-        setState(result.ok ? { status: "loaded", post: result.value } : { status: "error", message: result.message });
+    Promise.all([getPost(id), getPostCounts([id])]).then(([post, counts]) => {
+      if (!current) {
+        return;
       }
+      if (!post.ok || !counts.ok) {
+        setState({ status: "error", message: !post.ok ? post.message : !counts.ok ? counts.message : "" });
+        return;
+      }
+      setState({ status: "loaded", post: post.value, counts: counts.value.get(id) ?? NO_COUNTS });
     });
     return () => {
       current = false;
@@ -77,6 +91,12 @@ export default function PostScreen() {
           </Pressable>
         ) : null}
         {published ? <Photos paths={media.map((item) => item.path)} /> : null}
+        {published ? (
+          <>
+            <LikeButton myId={userId} postId={post.id} liked={state.counts.likedByMe} likes={state.counts.likes} onError={setLikeError} />
+            <FormError message={likeError} />
+          </>
+        ) : null}
         {post.caption ? <Text style={styles.text}>{post.caption}</Text> : null}
         {post.kind === "article" && post.body ? <Text style={styles.article}>{post.body}</Text> : null}
         {sections.map((section) => (
@@ -97,6 +117,7 @@ export default function PostScreen() {
             <LinkedPieces listings={looseListings.map((link) => link.listing)} />
           </>
         ) : null}
+        {published ? <PostComments postId={post.id} postAuthorId={post.author_id} myId={userId} /> : null}
         {isOwn ? <DeleteButton postId={post.id} /> : null}
         {!isOwn && published ? (
           <Pressable
