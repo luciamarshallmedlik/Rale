@@ -1,6 +1,6 @@
 // O3, C4 and R3: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and refunds
-// standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, and sends
-// sellers the payouts released 2 days after delivery.
+// standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, refunds
+// buyers whose return has reached the seller, and sends sellers the payouts released 2 days after delivery.
 // Every step is safe to repeat, so a failed run is retried next time.
 // Needs the STRIPE_SECRET_KEY and CRON_SECRET secrets. Deployed with --no-verify-jwt: the cron secret is the check.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -65,9 +65,48 @@ Deno.serve(async (request) => {
     }
   }
 
+  const returned = await refundReturns();
   const sent = await sendPayouts();
-  return Response.json({ lapsed: lapsed ?? 0, cancelled, failed: failed + sent.failed, paid: sent.paid });
+  return Response.json({
+    lapsed: lapsed ?? 0,
+    cancelled,
+    refunded: returned.refunded,
+    failed: failed + returned.failed + sent.failed,
+    paid: sent.paid,
+  });
 });
+
+// Refunds everything the buyer paid once their return is back with the seller. Refund first, then record it;
+// the same Stripe refund comes back if a run is repeated.
+async function refundReturns(): Promise<{ refunded: number; failed: number }> {
+  const { data: due, error } = await admin.rpc("returns_to_refund");
+  if (error) {
+    console.error("Finding returns to refund failed", error);
+    return { refunded: 0, failed: 1 };
+  }
+  let refunded = 0;
+  let failed = 0;
+  for (const item of due ?? []) {
+    try {
+      if (!item.stripe_payment_intent_id) {
+        throw new Error("Order has no payment");
+      }
+      const refund = await stripe.refunds.create(
+        { payment_intent: item.stripe_payment_intent_id, metadata: { order_id: item.order_id, reason: "dispute_return" } },
+        { idempotencyKey: `dispute-return-${item.order_id}` },
+      );
+      const { error: markError } = await admin.rpc("mark_return_refunded", { p_order_id: item.order_id, p_refund_id: refund.id });
+      if (markError) {
+        throw markError;
+      }
+      refunded++;
+    } catch (refundError) {
+      failed++;
+      console.error("Refunding return failed", item.order_id, refundError);
+    }
+  }
+  return { refunded, failed };
+}
 
 async function sendPayouts(): Promise<{ paid: number; failed: number }> {
   const { data: due, error } = await admin.rpc("payouts_to_send");

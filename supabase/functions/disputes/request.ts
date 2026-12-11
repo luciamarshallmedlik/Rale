@@ -7,10 +7,11 @@ export type DisputeRequest =
   | { action: "accept_return"; orderId: string }
   | { action: "partial_refund"; orderId: string; amountPence: number }
   | { action: "reply"; orderId: string; reply: string; photoPaths: string[] }
-  | { action: "accept_partial" | "escalate" | "withdraw"; orderId: string };
+  | { action: "book_return"; orderId: string; startsAt: string }
+  | { action: "accept_partial" | "escalate" | "withdraw" | "return_slots"; orderId: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SIMPLE_ACTIONS = ["accept_return", "accept_partial", "escalate", "withdraw"] as const;
+const SIMPLE_ACTIONS = ["accept_return", "accept_partial", "escalate", "withdraw", "return_slots"] as const;
 
 function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
@@ -61,6 +62,13 @@ export function readDisputeRequest(body: unknown): DisputeRequest | { message: s
     }
     return { action, orderId, reply, photoPaths };
   }
+  if (action === "book_return") {
+    const startsAt = field(body, "starts_at");
+    if (typeof startsAt !== "string" || Number.isNaN(Date.parse(startsAt))) {
+      return { message: "Choose a collection time." };
+    }
+    return { action, orderId, startsAt };
+  }
   const simple = SIMPLE_ACTIONS.find((known) => known === action);
   if (!simple) {
     return { message: "Unknown action." };
@@ -80,4 +88,5 @@ export const OUTCOME_MESSAGES: Record<string, string> = {
   not_open: "This can't be done any more. The dispute may have moved on.",
   bad_amount: "A partial refund needs to be at least £1 and less than the price.",
   bad_reply: "Write your reply in up to 2,000 characters.",
+  already_booked: "The return is already booked.",
 };

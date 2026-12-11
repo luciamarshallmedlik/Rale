@@ -83,7 +83,7 @@ type AddressFormProps = {
   settings: SellerSettings;
   note?: string;
   onSaved: (address: CollectionAddress, inLondon: boolean) => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 };
 
 /** The address couriers collect from. Saving it says whether it's in London. */
@@ -146,9 +146,11 @@ export function AddressForm({ settings, note = LONDON_NOTE, onSaved, onCancel }:
       </View>
       <FormError message={error} />
       <View style={styles.formButtons}>
-        <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
+        {onCancel ? (
+          <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
+            <Text style={styles.cancelText}>Cancel</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: busy, busy }}

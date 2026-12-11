@@ -186,6 +186,10 @@ export function notificationMessage(kind: Exclude<Notification["kind"], OfferKin
       return `The problem with ${pieces(order)} was settled with a partial refund.`;
     case "dispute_escalated":
       return `The problem with ${pieces(order)} was passed to RALE. We'll decide within 3 working days.`;
+    case "return_booked":
+      return `The buyer booked the courier to return ${pieces(order)} to you.`;
+    case "return_refunded":
+      return `${pieces(order)} is back with the seller, and the buyer was refunded in full.`;
     case "dispute_withdrawn":
       return `The buyer closed the problem they reported with ${pieces(order)}. Your payout is no longer held.`;
   }
@@ -194,7 +198,7 @@ export function notificationMessage(kind: Exclude<Notification["kind"], OfferKin
 /** Where tapping a notification goes: a dispute update to the dispute, otherwise the seller to their sale
  * and the buyer to their order. */
 export function notificationLink(orderId: string, isSeller: boolean, kind?: Notification["kind"]): Href {
-  if (kind?.startsWith("dispute_")) {
+  if (kind?.startsWith("dispute_") || kind?.startsWith("return_")) {
     return `/dispute/${orderId}`;
   }
   return isSeller ? `/sale/${orderId}` : `/order/${orderId}`;

@@ -8,6 +8,7 @@ import { Button } from "@/components/button";
 import { DisputePhotoPicker } from "@/components/dispute-photo-picker";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
+import { ReturnBooking } from "@/components/return-booking";
 import { TextField } from "@/components/text-field";
 import { colors, fonts, radius } from "@/constants/theme";
 import { actOnDispute, type Dispute, type DisputeAction, disputePhotoUrls, disputeStage, getDispute, reasonLabel } from "@/lib/disputes";
@@ -131,8 +132,8 @@ function DisputeDetails({ loaded, userId, onChanged }: { loaded: Loaded; userId:
       {!isSeller && open ? (
         <Button label="Close, the problem is sorted" variant="secondary" onPress={() => act({ action: "withdraw" })} busy={busy === "withdraw"} />
       ) : null}
-      {dispute.status === "return_due" ? (
-        <Text style={styles.muted}>Booking the return courier is coming soon. We&apos;ll be in touch to arrange it.</Text>
+      {dispute.status === "return_due" || dispute.status === "refunded" ? (
+        <ReturnBooking dispute={dispute} isSeller={isSeller} userId={userId} onChanged={onChanged} />
       ) : null}
     </>
   );

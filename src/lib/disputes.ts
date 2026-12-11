@@ -6,6 +6,8 @@ import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 type DisputeRow = Database["public"]["Tables"]["disputes"]["Row"];
+type ReturnShipmentRow = Database["public"]["Tables"]["return_shipments"]["Row"];
+type TrackingStage = Database["public"]["Enums"]["tracking_stage"];
 
 export type DisputeReason = Database["public"]["Enums"]["dispute_reason"];
 export type DisputeStatus = Database["public"]["Enums"]["dispute_status"];
@@ -23,7 +25,7 @@ export type Dispute = Pick<
   | "partial_refund_pence"
   | "seller_reply"
   | "seller_photo_paths"
->;
+> & { return_shipment: Pick<ReturnShipmentRow, "collection_starts_at" | "tracking"> | null };
 export type DisputeAction =
   | { action: "accept_return" | "accept_partial" | "escalate" | "withdraw" }
   | { action: "partial_refund"; amount_pence: number }
@@ -73,6 +75,24 @@ export function disputeStage(dispute: Dispute, isSeller: boolean): string {
       return "The buyer closed this dispute.";
     case "escalated":
       return "Our team is looking at this and will decide within 3 working days.";
+    case "refunded":
+      return isSeller ? "The piece is back with you, and the buyer was refunded in full." : "The piece is back with the seller, and you were refunded in full.";
+  }
+}
+
+/** Where a return is, in words for the buyer or the seller. */
+export function returnProgress(tracking: TrackingStage, isSeller: boolean): string {
+  switch (tracking) {
+    case "booked":
+      return "Collection booked.";
+    case "collected":
+      return isSeller ? "Collected from the buyer, on its way back to you." : "Collected, on its way back to the seller.";
+    case "out_for_delivery":
+      return isSeller ? "Out for delivery to you." : "Out for delivery to the seller.";
+    case "delivered":
+      return isSeller ? "Delivered back to you." : "Back with the seller. Your full refund is on its way.";
+    case "failed":
+      return "The return couldn't be delivered. We're looking into it.";
   }
 }
 
@@ -80,7 +100,7 @@ export async function getDispute(orderId: string): Promise<Result<Dispute | null
   const { data, error } = await supabase
     .from("disputes")
     .select(
-      "order_id, buyer_id, seller_id, reason, description, photo_paths, status, respond_by, seller_missed, partial_refund_pence, seller_reply, seller_photo_paths",
+      "order_id, buyer_id, seller_id, reason, description, photo_paths, status, respond_by, seller_missed, partial_refund_pence, seller_reply, seller_photo_paths, return_shipment:return_shipments (collection_starts_at, tracking)",
     )
     .eq("order_id", orderId)
     .maybeSingle();
@@ -135,9 +155,27 @@ export async function openDispute(orderId: string, reason: DisputeReason, descri
 }
 
 export async function actOnDispute(orderId: string, step: DisputeAction): Promise<Result<null>> {
-  const { data, error } = await supabase.functions.invoke("disputes", { body: { ...step, order_id: orderId } });
+  return actOnDisputeBody(orderId, step, "Updating dispute");
+}
+
+async function actOnDisputeBody(orderId: string, body: Record<string, unknown>, what: string): Promise<Result<null>> {
+  const { data, error } = await supabase.functions.invoke("disputes", { body: { ...body, order_id: orderId } });
   if (error) {
-    return functionError(error, data, "Updating dispute", DISPUTE_ERROR);
+    return functionError(error, data, what, DISPUTE_ERROR);
   }
   return { ok: true, value: null };
+}
+
+/** The 2-hour windows the buyer can choose for the courier to collect the return. */
+export async function getReturnSlots(orderId: string): Promise<Result<string[]>> {
+  const { data, error } = await supabase.functions.invoke("disputes", { body: { action: "return_slots", order_id: orderId } });
+  const slots: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "slots") : undefined;
+  if (error || !Array.isArray(slots)) {
+    return functionError(error, data, "Loading return times", DISPUTE_ERROR);
+  }
+  return { ok: true, value: slots.filter((slot) => typeof slot === "string") };
+}
+
+export async function bookReturn(orderId: string, startsAt: string): Promise<Result<null>> {
+  return actOnDisputeBody(orderId, { action: "book_return", starts_at: startsAt }, "Booking return");
 }

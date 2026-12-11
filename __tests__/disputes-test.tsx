@@ -3,7 +3,8 @@ import { router } from "expo-router";
 
 import DisputeScreen from "@/app/(app)/dispute/[orderId]";
 import ReportProblem from "@/app/(app)/report-problem/[orderId]";
-import { actOnDispute, canOpenDispute, type Dispute, getDispute, openDispute } from "@/lib/disputes";
+import { actOnDispute, bookReturn, canOpenDispute, type Dispute, getDispute, getReturnSlots, openDispute } from "@/lib/disputes";
+import { getSellerSettings, NEW_SELLER_SETTINGS } from "@/lib/seller";
 
 import { OUTCOME_MESSAGES, readDisputeRequest } from "../supabase/functions/disputes/request";
 
@@ -13,8 +14,11 @@ jest.mock("@/lib/disputes", () => ({
   getDispute: jest.fn(),
   openDispute: jest.fn(),
   actOnDispute: jest.fn(),
+  getReturnSlots: jest.fn(),
+  bookReturn: jest.fn(),
   disputePhotoUrls: async (paths: string[]) => paths.map((path) => `https://photos.test/${path}`),
 }));
+jest.mock("@/lib/seller", () => ({ ...jest.requireActual("@/lib/seller"), getSellerSettings: jest.fn() }));
 const mockUser = { id: "buyer-id" };
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: mockUser } }) }));
 jest.mock("expo-router", () => ({
@@ -36,6 +40,7 @@ const dispute: Dispute = {
   partial_refund_pence: null,
   seller_reply: null,
   seller_photo_paths: [],
+  return_shipment: null,
 };
 
 beforeEach(() => {
@@ -64,6 +69,12 @@ test("the server only accepts complete dispute requests", () => {
   expect(readDisputeRequest({ action: "partial_refund", order_id: ORDER, amount_pence: 50 })).toHaveProperty("message");
   expect(readDisputeRequest({ action: "escalate", order_id: ORDER })).toEqual({ action: "escalate", orderId: ORDER });
   expect(readDisputeRequest({ action: "escalate", order_id: "nope" })).toEqual({ message: "Choose an order." });
+  expect(readDisputeRequest({ action: "book_return", order_id: ORDER, starts_at: "2026-12-14T10:00:00Z" })).toEqual({
+    action: "book_return",
+    orderId: ORDER,
+    startsAt: "2026-12-14T10:00:00Z",
+  });
+  expect(readDisputeRequest({ action: "book_return", order_id: ORDER })).toEqual({ message: "Choose a collection time." });
   expect(OUTCOME_MESSAGES.too_late).toBe("Problems need reporting within 2 days of delivery.");
 });
 
@@ -130,9 +141,47 @@ test("the buyer can accept a partial refund or ask RALE to decide", async () => 
   expect(actOnDispute).toHaveBeenCalledWith("order-id", { action: "escalate" });
 });
 
-test("a seller who didn't answer in time loses, and the buyer is told", async () => {
+test("a seller who didn't answer in time loses, and the buyer books the return courier", async () => {
   jest.mocked(getDispute).mockResolvedValue({ ok: true, value: { ...dispute, status: "return_due", seller_missed: true } });
+  jest.mocked(getReturnSlots).mockResolvedValue({ ok: true, value: ["2026-12-14T10:00:00Z", "2026-12-14T12:00:00Z"] });
+  jest.mocked(bookReturn).mockResolvedValue({ ok: true, value: null });
   await render(<DisputeScreen />);
 
   expect(await screen.findByText("The seller didn't answer within 2 days. You can return the piece for a full refund.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Book the return courier" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "12pm to 2pm" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Book collection" }));
+
+  expect(bookReturn).toHaveBeenCalledWith("order-id", "2026-12-14T12:00:00Z");
+});
+
+test("both sides see where a booked return is", async () => {
+  jest.mocked(getDispute).mockResolvedValue({
+    ok: true,
+    value: { ...dispute, status: "return_due", return_shipment: { collection_starts_at: "2026-12-14T10:00:00Z", tracking: "collected" } },
+  });
+  await render(<DisputeScreen />);
+
+  expect(await screen.findByText("Collected, on its way back to the seller.")).toBeOnTheScreen();
+  expect(screen.getByText(/Monday 14 December, 10am to 12pm/)).toBeOnTheScreen();
+});
+
+test("a seller without an address is asked for one so the return can come back", async () => {
+  mockUser.id = "seller-id";
+  jest.mocked(getDispute).mockResolvedValue({ ok: true, value: { ...dispute, status: "return_due" } });
+  jest.mocked(getSellerSettings).mockResolvedValue({ ok: true, value: NEW_SELLER_SETTINGS });
+  await render(<DisputeScreen />);
+
+  expect(await screen.findByText("Add the address the return comes back to, so the buyer can book the courier.")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+});
+
+test("after the return, both see the full refund", async () => {
+  jest.mocked(getDispute).mockResolvedValue({
+    ok: true,
+    value: { ...dispute, status: "refunded", return_shipment: { collection_starts_at: "2026-12-14T10:00:00Z", tracking: "delivered" } },
+  });
+  await render(<DisputeScreen />);
+
+  expect(await screen.findByText("The piece is back with the seller, and you were refunded in full.")).toBeOnTheScreen();
 });

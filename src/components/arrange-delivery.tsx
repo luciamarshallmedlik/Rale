@@ -107,7 +107,8 @@ export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Pro
   );
 }
 
-function groupByDay(slots: string[]): { day: string; slots: string[] }[] {
+/** Collection windows grouped under the day they fall on. */
+export function groupByDay(slots: string[]): { day: string; slots: string[] }[] {
   const days: { day: string; slots: string[] }[] = [];
   for (const start of slots) {
     const day = formatDay(start);

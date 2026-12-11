@@ -1070,6 +1070,45 @@ export type Database = {
           },
         ]
       }
+      return_shipments: {
+        Row: {
+          collection_starts_at: string
+          courier_reference: string
+          created_at: string
+          delivered_at: string | null
+          order_id: string
+          tracking: Database["public"]["Enums"]["tracking_stage"]
+          tracking_updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          collection_starts_at: string
+          courier_reference: string
+          created_at?: string
+          delivered_at?: string | null
+          order_id: string
+          tracking?: Database["public"]["Enums"]["tracking_stage"]
+          tracking_updated_at?: string | null
+        }
+        Update: {
+          collection_starts_at?: string
+          courier_reference?: string
+          created_at?: string
+          delivered_at?: string | null
+          order_id?: string
+          tracking?: Database["public"]["Enums"]["tracking_stage"]
+          tracking_updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "return_shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "disputes"
+            referencedColumns: ["order_id"]
+          },
+        ]
+      }
       saved_listings: {
         Row: {
           created_at: string
@@ -1426,6 +1465,10 @@ export type Database = {
         Args: { p_payout_id: string; p_transfer_id: string }
         Returns: boolean
       }
+      mark_return_refunded: {
+        Args: { p_order_id: string; p_refund_id: string }
+        Returns: boolean
+      }
       offer_price: {
         Args: { p_at: string; p_buyer_id: string; p_listing_id: string }
         Returns: number
@@ -1519,6 +1562,22 @@ export type Database = {
         }
         Returns: string
       }
+      return_to_book: {
+        Args: { p_buyer_id: string; p_order_id: string }
+        Returns: {
+          booked: boolean
+          buyer_postcode: string
+          order_number: string
+          seller_postcode: string
+        }[]
+      }
+      returns_to_refund: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          order_id: string
+          stripe_payment_intent_id: string
+        }[]
+      }
       save_listing: {
         Args: {
           p_brand_id?: number
@@ -1537,6 +1596,15 @@ export type Database = {
       }
       save_payout_account: {
         Args: { p_seller_id: string; p_stripe_account_id: string }
+        Returns: string
+      }
+      save_return_shipment: {
+        Args: {
+          p_buyer_id: string
+          p_courier_reference: string
+          p_order_id: string
+          p_starts_at: string
+        }
         Returns: string
       }
       save_shipment: {
@@ -1649,6 +1717,7 @@ export type Database = {
         | "partially_refunded"
         | "withdrawn"
         | "escalated"
+        | "refunded"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
       notification_kind:
         | "sale"
@@ -1672,6 +1741,8 @@ export type Database = {
         | "dispute_refunded"
         | "dispute_escalated"
         | "dispute_withdrawn"
+        | "return_booked"
+        | "return_refunded"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -1844,6 +1915,7 @@ export const Constants = {
         "partially_refunded",
         "withdrawn",
         "escalated",
+        "refunded",
       ],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
       notification_kind: [
@@ -1868,6 +1940,8 @@ export const Constants = {
         "dispute_refunded",
         "dispute_escalated",
         "dispute_withdrawn",
+        "return_booked",
+        "return_refunded",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

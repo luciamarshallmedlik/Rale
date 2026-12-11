@@ -1,9 +1,12 @@
-// R2 and R3: buyers open disputes, sellers respond, buyers accept a partial refund, either side escalates.
-// The rules (2 day windows, photos, amounts) are checked in the database; refunds go through Stripe here.
+// R2 and R3: buyers open disputes, sellers respond, buyers accept a partial refund, either side escalates,
+// and buyers book the courier for a return. The rules (2 day windows, photos, amounts) are checked in the
+// database; refunds go through Stripe here, and the refund after a return in the process-deadlines function.
 // Needs the STRIPE_SECRET_KEY secret.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import Stripe from "npm:stripe@23.3.0";
 
+import { bookCollection } from "../arrange-delivery/courier.ts";
+import { collectionSlots } from "../arrange-delivery/delivery.ts";
 import { OUTCOME_MESSAGES, readDisputeRequest } from "./request.ts";
 
 // Web pages that may call this function. The phone app isn't a web page, so it needs no entry. Add the real site in M4.
@@ -85,6 +88,10 @@ Deno.serve(async (request) => {
     return acceptPartialRefund(dispute.orderId, userId, json);
   }
 
+  if (dispute.action === "return_slots" || dispute.action === "book_return") {
+    return bookReturn(dispute.orderId, userId, dispute.action === "book_return" ? dispute.startsAt : null, json);
+  }
+
   const { data, error } = await admin.rpc("answer_dispute", { p_order_id: dispute.orderId, p_user_id: userId, p_action: dispute.action });
   if (error) {
     console.error("Answering dispute failed", error);
@@ -122,4 +129,54 @@ async function acceptPartialRefund(
     return json({ error: TRY_AGAIN }, 500);
   }
   return json({ outcome: "refunded" });
+}
+
+// Lists collection times for the return (with no `startsAt`), or books one. Returns travel at standard speed.
+async function bookReturn(
+  orderId: string,
+  buyerId: string,
+  startsAt: string | null,
+  json: (body: Record<string, unknown>, status?: number) => Response,
+): Promise<Response> {
+  const { data, error } = await admin.rpc("return_to_book", { p_order_id: orderId, p_buyer_id: buyerId });
+  const toBook = data?.[0];
+  if (error) {
+    console.error("Loading return to book failed", error);
+    return json({ error: TRY_AGAIN }, 500);
+  }
+  if (!toBook) {
+    return json({ error: OUTCOME_MESSAGES.not_open }, 409);
+  }
+  if (toBook.booked) {
+    return json({ error: OUTCOME_MESSAGES.already_booked }, 409);
+  }
+  if (!toBook.seller_postcode) {
+    return json({ error: "The seller hasn't added the address returns go back to yet. We've asked them to." }, 409);
+  }
+  const slots = collectionSlots("standard", new Date());
+  if (!startsAt) {
+    return json({ slots });
+  }
+  if (!slots.includes(startsAt)) {
+    return json({ error: "That collection time isn't available any more. Choose another." }, 409);
+  }
+  try {
+    const booking = await bookCollection({ orderNumber: toBook.order_number, startsAt, postcode: toBook.buyer_postcode });
+    const { data: outcome, error: saveError } = await admin.rpc("save_return_shipment", {
+      p_order_id: orderId,
+      p_buyer_id: buyerId,
+      p_starts_at: startsAt,
+      p_courier_reference: booking.reference,
+    });
+    if (saveError) {
+      throw saveError;
+    }
+    if (outcome !== "booked") {
+      return json({ error: OUTCOME_MESSAGES[String(outcome)] ?? TRY_AGAIN }, 409);
+    }
+  } catch (bookError) {
+    console.error("Booking return failed", orderId, bookError);
+    return json({ error: TRY_AGAIN }, 502);
+  }
+  return json({ outcome: "booked" });
 }
