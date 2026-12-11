@@ -15,6 +15,7 @@ type Props = {
 };
 
 const NOT_VERIFIED = "Same day is only for verified sellers. You can offer next day and standard.";
+const LONDON_NOTE = "Same day is for pieces collected in London. Add the address couriers collect from.";
 const NOT_LONDON = "That address isn't in London, so same day isn't available. You can still offer next day and standard.";
 
 /** S5: next day and standard for everyone; same day for verified sellers whose collection address is in London. */
@@ -80,11 +81,13 @@ export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSetti
 
 type AddressFormProps = {
   settings: SellerSettings;
+  note?: string;
   onSaved: (address: CollectionAddress, inLondon: boolean) => void;
   onCancel: () => void;
 };
 
-function AddressForm({ settings, onSaved, onCancel }: AddressFormProps) {
+/** The address couriers collect from. Saving it says whether it's in London. */
+export function AddressForm({ settings, note = LONDON_NOTE, onSaved, onCancel }: AddressFormProps) {
   const [address, setAddress] = useState<CollectionAddress>({
     address: settings.collection_address ?? "",
     town: settings.collection_town ?? "",
@@ -108,7 +111,7 @@ function AddressForm({ settings, onSaved, onCancel }: AddressFormProps) {
   return (
     <View style={styles.form}>
       <Text style={styles.formLabel}>Collection address</Text>
-      <Text style={styles.note}>Same day is for pieces collected in London. Add the address couriers collect from.</Text>
+      <Text style={styles.note}>{note}</Text>
       <TextInput
         accessibilityLabel="Address"
         placeholder="Address"

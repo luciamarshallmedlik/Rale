@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BackButton } from "@/components/back-button";
+import { ArrangeDelivery, ShipmentCard } from "@/components/arrange-delivery";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -17,6 +18,9 @@ export default function SaleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [loaded, setLoaded] = useState<{ id: string; state: LoadState } | null>(null);
 
+  const [reloads, setReloads] = useState(0);
+  const reload = useCallback(() => setReloads((count) => count + 1), []);
+
   useEffect(() => {
     let current = true;
     getSale(id).then((result) => {
@@ -27,7 +31,7 @@ export default function SaleScreen() {
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, reloads]);
 
   const state: LoadState = loaded?.id === id ? loaded.state : { status: "loading" };
   return (
@@ -38,20 +42,25 @@ export default function SaleScreen() {
         {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && !state.sale ? <Text style={styles.text}>We couldn&apos;t find that sale.</Text> : null}
-        {state.status === "loaded" && state.sale ? <SaleDetails sale={state.sale} /> : null}
+        {state.status === "loaded" && state.sale ? <SaleDetails sale={state.sale} onArranged={reload} /> : null}
       </View>
     </ScrollView>
   );
 }
 
-function SaleDetails({ sale }: { sale: Sale }) {
+function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void }) {
+  const open = !sale.shipment && sale.status === "placed" && sale.confirm_by !== null && new Date(sale.confirm_by) > new Date();
   return (
     <>
       <Text accessibilityRole="header" style={styles.title}>
         Sold
       </Text>
       <Text style={styles.muted}>Order {sale.order_number}</Text>
-      {sale.confirm_by ? (
+      {sale.shipment ? <ShipmentCard shipment={sale.shipment} /> : null}
+      {!sale.shipment && sale.status === "placed" && !open ? (
+        <Text style={styles.text}>The deadline to confirm this sale has passed.</Text>
+      ) : null}
+      {open && sale.confirm_by ? (
         <View style={[styles.card, styles.cardHighlight]}>
           <Text style={styles.cardTitle}>Confirm by {formatDeadline(sale.confirm_by)}</Text>
           <Text style={styles.text}>
@@ -59,6 +68,7 @@ function SaleDetails({ sale }: { sale: Sale }) {
               ? "Book a collection or choose to drop it off in time to keep it same day. Otherwise it switches to next day."
               : "Book a collection or choose to drop it off by then. Otherwise the order is cancelled and the buyer refunded."}
           </Text>
+          <ArrangeDelivery orderId={sale.id} onArranged={onArranged} />
         </View>
       ) : null}
       <View style={styles.card}>

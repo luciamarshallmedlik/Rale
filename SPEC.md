@@ -83,6 +83,9 @@ These values are stored as server-side settings so they can change without an ap
 | Same-day confirm deadline | 2 hours after the order (in confirm hours), and no later than 2pm |
 | Next-day confirm deadline | 5 hours after the order (in confirm hours). Only for pieces the seller has switched next day on for. |
 | Standard confirm deadline | 48 hours after the order |
+| Collection windows | 2 hours, starting between 8am and 6pm, at least an hour ahead. Same day: today, starting by 4pm. Next day: today or tomorrow. Standard: the next 3 days. (*placeholder* until CitySprint confirms) |
+| Drop off | At a CitySprint service centre, by the end of today for same day, or tomorrow otherwise (*placeholder* until CitySprint confirms) |
+| Arrival date | Counted from the day the parcel is collected or due to be dropped off, and updated when the seller confirms |
 | Missed same-day deadline | Order switches to next day, and the buyer is refunded the postage difference |
 | No seller response | Order cancelled 48 hours after it was placed, and the buyer gets a full refund |
 | Offer expiry | 48 hours |

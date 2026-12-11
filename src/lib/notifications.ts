@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 type OrderItemRow = Database["public"]["Tables"]["order_items"]["Row"];
 type NotificationRow = Database["public"]["Tables"]["notifications"]["Row"];
+type ShipmentRow = Database["public"]["Tables"]["shipments"]["Row"];
 
 type SoldPiece = Pick<OrderItemRow, "title" | "price_pence"> & { listing: { front_photo_path: string | null } | null };
 
@@ -18,7 +19,10 @@ export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | 
 export type Sale = Pick<
   OrderRow,
   "id" | "order_number" | "status" | "items_pence" | "delivery_speed" | "delivery_town" | "delivery_postcode" | "arrives_on" | "confirm_by"
-> & { order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[] };
+> & {
+  order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
+  shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference"> | null;
+};
 
 const LOAD_ERROR = "We couldn't load your inbox. Check your connection and try again.";
 
@@ -83,7 +87,7 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, order_items (listing_id, title, price_pence)",
+      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference)",
     )
     .eq("id", orderId)
     .maybeSingle();

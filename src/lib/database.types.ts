@@ -734,6 +734,42 @@ export type Database = {
           },
         ]
       }
+      shipments: {
+        Row: {
+          collection_starts_at: string | null
+          courier_reference: string
+          created_at: string
+          drop_off_by: string | null
+          method: Database["public"]["Enums"]["shipment_method"]
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection_starts_at?: string | null
+          courier_reference: string
+          created_at?: string
+          drop_off_by?: string | null
+          method: Database["public"]["Enums"]["shipment_method"]
+          order_id: string
+        }
+        Update: {
+          collection_starts_at?: string | null
+          courier_reference?: string
+          created_at?: string
+          drop_off_by?: string | null
+          method?: Database["public"]["Enums"]["shipment_method"]
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -852,6 +888,16 @@ export type Database = {
         }
       }
       delete_listing: { Args: { p_listing_id: string }; Returns: undefined }
+      delivery_to_arrange: {
+        Args: { p_order_id: string; p_seller_id: string }
+        Returns: {
+          arranged: boolean
+          collection_postcode: string
+          confirm_by: string
+          delivery_speed: Database["public"]["Enums"]["delivery_speed"]
+          order_number: string
+        }[]
+      }
       expire_order: { Args: { p_order_id: string }; Returns: undefined }
       get_bag: {
         Args: Record<PropertyKey, never>
@@ -891,6 +937,18 @@ export type Database = {
       save_payout_account: {
         Args: { p_seller_id: string; p_stripe_account_id: string }
         Returns: string
+      }
+      save_shipment: {
+        Args: {
+          p_arrives_on: string
+          p_collection_starts_at: string
+          p_courier_reference: string
+          p_drop_off_by: string
+          p_method: Database["public"]["Enums"]["shipment_method"]
+          p_order_id: string
+          p_seller_id: string
+        }
+        Returns: undefined
       }
       search_shop: {
         Args: {
@@ -962,6 +1020,7 @@ export type Database = {
       notification_kind: "sale"
       order_status: "awaiting_payment" | "placed" | "payment_failed" | "expired"
       payout_status: "pending" | "sent"
+      shipment_method: "collection" | "drop_off"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1097,6 +1156,7 @@ export const Constants = {
       notification_kind: ["sale"],
       order_status: ["awaiting_payment", "placed", "payment_failed", "expired"],
       payout_status: ["pending", "sent"],
+      shipment_method: ["collection", "drop_off"],
     },
   },
 } as const
