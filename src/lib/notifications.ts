@@ -3,6 +3,8 @@ import { useCallback, useState } from "react";
 
 import type { Database } from "@/lib/database.types";
 import { deliveryLabel, formatPrice, type Result } from "@/lib/listings";
+import { getUnreadMessageCount } from "@/lib/messages";
+import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
@@ -65,22 +67,26 @@ async function getUnreadCount(): Promise<number | null> {
   return count;
 }
 
-/** How many notifications I haven't seen, refreshed whenever the screen comes into view. */
+/** How many notifications and messages I haven't seen, refreshed whenever the screen comes into view. */
 export function useUnreadCount(): number | null {
+  const userId = useSession().session?.user.id;
   const [count, setCount] = useState<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
+      if (!userId) {
+        return;
+      }
       let current = true;
-      getUnreadCount().then((value) => {
+      Promise.all([getUnreadCount(), getUnreadMessageCount(userId)]).then(([notifications, messages]) => {
         if (current) {
-          setCount(value);
+          setCount(notifications === null && messages === null ? null : (notifications ?? 0) + (messages ?? 0));
         }
       });
       return () => {
         current = false;
       };
-    }, []),
+    }, [userId]),
   );
 
   return count;

@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { BackButton } from "@/components/back-button";
 import { ArrangeDelivery, ShipmentCard } from "@/components/arrange-delivery";
 import { FormError } from "@/components/form-error";
+import { MessageButton } from "@/components/message-button";
 import { TrackingSteps } from "@/components/tracking-steps";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -93,6 +94,9 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
           </Text>
           <ArrangeDelivery orderId={sale.id} onArranged={onArranged} canDecline={sale.status === "requested"} />
         </View>
+      ) : null}
+      {sale.status === "placed" || sale.status === "requested" || sale.status === "accepted" ? (
+        <MessageButton about={{ orderId: sale.id }} label="Message the buyer" />
       ) : null}
       <View style={styles.card}>
         {sale.order_items.map((item) => (

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import ListingScreen from "@/app/(app)/listing/[id]";
 import { addToBag, isInBag } from "@/lib/bag";
 import { getListing, getMoreLikeThis, getPostagePrices, type ListingDetail } from "@/lib/listings";
+import { startConversation } from "@/lib/messages";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -45,6 +46,7 @@ jest.mock("@/lib/saved", () => ({
 }));
 jest.mock("@/lib/bag", () => ({ addToBag: jest.fn(), isInBag: jest.fn() }));
 let mockUserId = "buyer-id";
+jest.mock("@/lib/messages", () => ({ startConversation: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: mockUserId } } }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn() },
@@ -169,4 +171,14 @@ test("a buyer can make an offer from the listing page", async () => {
   await fireEvent.press(await screen.findByRole("link", { name: "Make an offer" }));
 
   expect(router.push).toHaveBeenCalledWith("/make-offer/blouse-id");
+});
+
+test("a buyer can message the seller about the piece", async () => {
+  jest.mocked(startConversation).mockResolvedValue({ ok: true, value: "conversation-id" });
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("link", { name: "Message" }));
+
+  expect(startConversation).toHaveBeenCalledWith({ listingId: "blouse-id" });
+  expect(router.push).toHaveBeenCalledWith("/conversation/conversation-id");
 });

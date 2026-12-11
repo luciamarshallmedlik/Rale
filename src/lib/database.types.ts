@@ -133,6 +133,40 @@ export type Database = {
           },
         ]
       }
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           id: number
@@ -167,6 +201,66 @@ export type Database = {
           value?: number
         }
         Relationships: []
+      }
+      conversations: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          id: string
+          last_message_at: string | null
+          listing_id: string | null
+          order_id: string | null
+          seller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          id?: string
+          last_message_at?: string | null
+          listing_id?: string | null
+          order_id?: string | null
+          seller_id: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          last_message_at?: string | null
+          listing_id?: string | null
+          order_id?: string | null
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       courier_events: {
         Row: {
@@ -357,6 +451,49 @@ export type Database = {
           code?: string
         }
         Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -794,6 +931,49 @@ export type Database = {
         }
         Relationships: []
       }
+      reports: {
+        Row: {
+          created_at: string
+          detail: string | null
+          id: string
+          message_id: string
+          reason: Database["public"]["Enums"]["report_reason"]
+          reporter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          message_id: string
+          reason: Database["public"]["Enums"]["report_reason"]
+          reporter_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          message_id?: string
+          reason?: Database["public"]["Enums"]["report_reason"]
+          reporter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saved_listings: {
         Row: {
           created_at: string
@@ -982,6 +1162,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      block_user: { Args: { p_user_id: string }; Returns: undefined }
+      blocked_between: { Args: { p_a: string; p_b: string }; Returns: boolean }
       can_offer_same_day: { Args: { p_seller_id: string }; Returns: boolean }
       cancel_order: { Args: { p_order_id: string }; Returns: boolean }
       capture_piece: {
@@ -1128,6 +1310,10 @@ export type Database = {
           outcome: string
         }[]
       }
+      mark_conversation_read: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
       mark_payout_sent: {
         Args: { p_payout_id: string; p_transfer_id: string }
         Returns: boolean
@@ -1171,6 +1357,14 @@ export type Database = {
           p_stage: Database["public"]["Enums"]["tracking_stage"]
         }
         Returns: string
+      }
+      report_message: {
+        Args: {
+          p_detail: string
+          p_message_id: string
+          p_reason: Database["public"]["Enums"]["report_reason"]
+        }
+        Returns: undefined
       }
       request_to_pay: {
         Args: { p_buyer_id: string; p_order_id: string }
@@ -1259,6 +1453,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      send_message: {
+        Args: { p_body: string; p_conversation_id: string }
+        Returns: string
+      }
       send_request: {
         Args: { p_buyer_id: string; p_order_id: string }
         Returns: undefined
@@ -1287,7 +1485,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      start_conversation: {
+        Args: { p_listing_id?: string; p_order_id?: string }
+        Returns: string
+      }
       style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
+      unblock_user: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
       delivery_speed: "same_day" | "next_day" | "standard"
@@ -1320,6 +1523,11 @@ export type Database = {
         | "lapsed"
         | "cancelled"
       payout_status: "pending" | "sent" | "cancelled"
+      report_reason:
+        | "spam_or_scam"
+        | "abusive"
+        | "paying_outside_rale"
+        | "something_else"
       seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
       tracking_stage:
@@ -1490,6 +1698,12 @@ export const Constants = {
         "cancelled",
       ],
       payout_status: ["pending", "sent", "cancelled"],
+      report_reason: [
+        "spam_or_scam",
+        "abusive",
+        "paying_outside_rale",
+        "something_else",
+      ],
       seller_miss_kind: ["unanswered_request", "missed_confirm"],
       shipment_method: ["collection", "drop_off"],
       tracking_stage: [

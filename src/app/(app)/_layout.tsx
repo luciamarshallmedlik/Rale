@@ -57,6 +57,7 @@ export default function AppLayout() {
       <Tabs.Screen name="purchases" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="make-offer/[listingId]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="offer/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="conversation/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
     </Tabs>
   );
 }

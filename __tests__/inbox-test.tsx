@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Inbox from "@/app/(app)/inbox";
+import { type Conversation, getConversations } from "@/lib/messages";
 import { getNotifications, markNotificationsRead, type Notification } from "@/lib/notifications";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -11,6 +12,7 @@ jest.mock("@/lib/notifications", () => ({
   getNotifications: jest.fn(),
   markNotificationsRead: jest.fn(),
 }));
+jest.mock("@/lib/messages", () => ({ ...jest.requireActual("@/lib/messages"), getConversations: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "seller-id" } } }) }));
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
@@ -39,11 +41,13 @@ const sale: Notification = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(getConversations).mockResolvedValue({ ok: true, value: [] });
 });
 
 test("a sale shows in my inbox with its deadline, opens the sale, and marks my inbox read", async () => {
   jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [sale] });
   await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
   const row = await screen.findByText("You sold Pink taffeta shorts for £7. Confirm by 3:45pm on Sunday 13 December.");
   expect(screen.getByText("10m")).toBeOnTheScreen();
@@ -56,6 +60,7 @@ test("a sale shows in my inbox with its deadline, opens the sale, and marks my i
 test("an empty inbox says what will appear there", async () => {
   jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
   await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
   expect(await screen.findByText("Nothing yet. Sales, requests and order updates show up here.")).toBeOnTheScreen();
 });
@@ -63,6 +68,7 @@ test("an empty inbox says what will appear there", async () => {
 test("an inbox that won't load says so", async () => {
   jest.mocked(getNotifications).mockResolvedValue({ ok: false, message: "We couldn't load your inbox." });
   await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
   expect(await screen.findByText("We couldn't load your inbox.")).toBeOnTheScreen();
   expect(markNotificationsRead).not.toHaveBeenCalled();
@@ -74,6 +80,7 @@ test("a buyer's accepted request opens their order", async () => {
     value: [{ ...sale, kind: "request_accepted", order: sale.order && { ...sale.order, seller_id: "someone-else", delivery_speed: "next_day", pay_by: "2026-12-13T11:00:00Z" } }],
   });
   await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
   await fireEvent.press(await screen.findByText("Your next day request for Pink taffeta shorts was accepted. Pay by 11am on Sunday 13 December."));
 
@@ -93,8 +100,33 @@ test("an offer shows in the seller's inbox and opens the offer", async () => {
     ],
   });
   await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
   await fireEvent.press(await screen.findByText("A buyer offered £30 for Silk scarf. Accept, counter or decline within 48 hours."));
 
   expect(router.push).toHaveBeenCalledWith("/offer/offer-id");
+});
+
+test("the inbox opens on my messages, with unread conversations marked", async () => {
+  const conversation: Conversation = {
+    id: "conversation-id",
+    listing_id: "scarf-id",
+    order_id: null,
+    buyer_id: "buyer-id",
+    seller_id: "seller-id",
+    last_message_at: new Date().toISOString(),
+    buyer: { display_name: "Maya Okafor", avatar_path: null },
+    seller: { display_name: "Rosa Bennett", avatar_path: null },
+    listing: { title: "Silk scarf", price_pence: 4000, front_photo_path: null },
+    order: null,
+    messages: [{ body: "Is it still available?", sender_id: "buyer-id", read_at: null, created_at: new Date().toISOString() }],
+  };
+  jest.mocked(getConversations).mockResolvedValue({ ok: true, value: [conversation] });
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
+  await render(<Inbox />);
+
+  expect(await screen.findByText("Is it still available?")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Maya Okafor, Silk scarf, unread" }));
+
+  expect(router.push).toHaveBeenCalledWith("/conversation/conversation-id");
 });

@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { MessageButton } from "@/components/message-button";
 import { TrackingSteps } from "@/components/tracking-steps";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
@@ -210,6 +211,7 @@ function Placed({ order }: { order: Order }) {
         <View style={styles.divider} />
         <Row label="Total paid" pence={order.total_pence ?? order.items_pence + order.postage_pence + order.fee_pence} large />
       </View>
+      <MessageButton about={{ orderId: order.id }} label="Message the seller" />
       <Button label="Keep shopping" onPress={() => router.replace("/shop")} />
       <Button label="Back to bag" variant="secondary" onPress={() => router.replace("/bag")} />
     </>

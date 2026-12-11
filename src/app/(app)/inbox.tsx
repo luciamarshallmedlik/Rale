@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BackButton } from "@/components/back-button";
+import { ConversationList } from "@/components/conversation-list";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts } from "@/constants/theme";
@@ -22,10 +23,17 @@ import { useSession } from "@/lib/session";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; notifications: Notification[] };
 
+type Tab = "messages" | "notifications";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "messages", label: "Messages" },
+  { key: "notifications", label: "Notifications" },
+];
+
 export default function Inbox() {
   const { session } = useSession();
   const userId = session?.user.id;
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [tab, setTab] = useState<Tab>("messages");
 
   useFocusEffect(
     useCallback(() => {
@@ -59,15 +67,29 @@ export default function Inbox() {
         <Text accessibilityRole="header" style={styles.title}>
           Inbox
         </Text>
-        {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
-        {state.status === "error" ? <FormError message={state.message} /> : null}
-        {state.status === "loaded" && state.notifications.length === 0 ? (
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {TABS.map(({ key, label }) => (
+            <Pressable
+              key={key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === key }}
+              onPress={() => setTab(key)}
+              style={[styles.tab, tab === key && styles.tabChosen]}
+            >
+              <Text style={styles.tabLabel}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {tab === "messages" ? <ConversationList myId={userId} /> : null}
+        {tab === "notifications" && state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
+        {tab === "notifications" && state.status === "error" ? <FormError message={state.message} /> : null}
+        {tab === "notifications" && state.status === "loaded" && state.notifications.length === 0 ? (
           <Text style={styles.muted}>Nothing yet. Sales, requests and order updates show up here.</Text>
         ) : null}
-        {state.status === "loaded"
-          ? state.notifications.map((notification) =>
-              <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />,
-            )
+        {tab === "notifications" && state.status === "loaded"
+          ? state.notifications.map((notification) => (
+              <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />
+            ))
           : null}
       </View>
     </ScrollView>
@@ -100,6 +122,28 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
 }
 
 const styles = StyleSheet.create({
+  tabs: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    gap: 2,
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: colors.selected,
+  },
+  tab: {
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    borderRadius: 999,
+  },
+  tabChosen: {
+    backgroundColor: colors.surface,
+  },
+  tabLabel: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

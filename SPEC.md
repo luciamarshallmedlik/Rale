@@ -340,6 +340,7 @@ As a buyer or seller, I want to ask and answer questions.
 - When a message seems to include a phone number, email or payment link, the sender sees a warning that paying outside RALE isn't protected.
 - I can report a message or block the sender.
 - Admins can read a conversation when it's linked to a report or dispute.
+- Blocking someone from a conversation stops messages both ways and stops their offers on my pieces. The rest of blocking comes with A7.
 
 ### 4.7 Returns and disputes
 

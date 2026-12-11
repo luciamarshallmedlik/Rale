@@ -10,6 +10,7 @@ import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { ListingGrid } from "@/components/listing-grid";
+import { MessageButton } from "@/components/message-button";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   deliveryLabel,
@@ -101,9 +102,12 @@ export default function ListingScreen() {
           {listing.status === "live" && listing.seller_id !== userId ? (
             <>
               <AddToBag listingId={listing.id} />
-              <Pressable accessibilityRole="link" onPress={() => router.push(`/make-offer/${listing.id}`)} style={styles.offerLink}>
-                <Text style={styles.offerLinkText}>Make an offer</Text>
-              </Pressable>
+              <View style={styles.links}>
+                <Pressable accessibilityRole="link" onPress={() => router.push(`/make-offer/${listing.id}`)} style={styles.offerLink}>
+                  <Text style={styles.offerLinkText}>Make an offer</Text>
+                </Pressable>
+                <MessageButton about={{ listingId: listing.id }} label="Message" asLink />
+              </View>
             </>
           ) : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
@@ -178,8 +182,12 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 const styles = StyleSheet.create({
+  links: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 18,
+  },
   offerLink: {
-    alignSelf: "center",
     minHeight: 32,
     justifyContent: "center",
   },

@@ -45,6 +45,7 @@ export function readOfferRequest(body: unknown): OfferRequest | { message: strin
 export const OUTCOME_MESSAGES: Record<string, string> = {
   unavailable: "This piece isn't available for offers right now.",
   own_listing: "You can't make an offer on your own piece.",
+  blocked: "You can't make an offer on this piece.",
   not_below_price: "Offers need to be below the price. You can buy it at the full price instead.",
   too_low: "That's below the lowest offer the seller will accept. Try a higher offer.",
   already_open: "You already have an offer on this piece.",
