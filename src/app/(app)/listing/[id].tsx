@@ -25,6 +25,7 @@ import {
   type PostagePrices,
 } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
+import { recordListingView } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 
 type LoadState =
@@ -50,6 +51,7 @@ export default function ListingScreen() {
         setLoaded({ id, state });
       }
     });
+    recordListingView(id);
     return () => {
       current = false;
     };

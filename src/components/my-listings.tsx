@@ -11,8 +11,8 @@ const STATUS_LABELS: Record<string, string> = {
   sold: "Sold",
 };
 
-/** S6: the prototype's "Listed for sale" row. Tapping a piece edits it; a sold piece opens its listing page. */
-export function MyListings({ listings, isWide }: { listings: ListingSummary[]; isWide: boolean }) {
+/** S6 and S8: the prototype's "Listed for sale" row, with view counts. Tapping a piece edits it; a sold piece opens its listing page. */
+export function MyListings({ listings, views, isWide }: { listings: ListingSummary[]; views: Map<string, number>; isWide: boolean }) {
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.heading}>
@@ -20,13 +20,15 @@ export function MyListings({ listings, isWide }: { listings: ListingSummary[]; i
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {listings.map((listing) => {
+          const viewCount = views.get(listing.id) ?? 0;
+          const viewText = `${viewCount} ${viewCount === 1 ? "view" : "views"}`;
           const status = STATUS_LABELS[listing.status] ?? "";
           const price = listing.price_pence === null ? "" : formatPrice(listing.price_pence);
           return (
             <Pressable
               key={listing.id}
               accessibilityRole="link"
-              accessibilityLabel={`${listing.title}, ${price}, ${status}`}
+              accessibilityLabel={`${listing.title}, ${price}, ${status}${listing.status === "live" ? `, ${viewText}` : ""}`}
               onPress={() => router.push(listing.status === "sold" ? `/listing/${listing.id}` : `/edit-listing/${listing.id}`)}
               style={[styles.card, isWide && styles.cardWide]}
             >
@@ -44,7 +46,7 @@ export function MyListings({ listings, isWide }: { listings: ListingSummary[]; i
               </Text>
               <View style={styles.details}>
                 <Text style={styles.price}>{price}</Text>
-                <Text style={styles.status}>{status}</Text>
+                <Text style={styles.status}>{listing.status === "live" ? viewText : status}</Text>
               </View>
             </Pressable>
           );

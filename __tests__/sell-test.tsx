@@ -5,7 +5,8 @@ import { Linking, Platform } from "react-native";
 import Sell from "@/app/(app)/sell";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import type { ListingSummary } from "@/lib/listings";
-import { getMyListings } from "@/lib/seller";
+import { getPayouts } from "@/lib/payouts";
+import { getMyListings, getMyListingViews, getMySales } from "@/lib/seller";
 
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
 jest.mock("@/lib/use-capture-uploads", () => ({ useCaptureUploads: () => ({ waiting: 0, error: null }) }));
@@ -19,7 +20,13 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/components/payouts-card", () => ({ PayoutsCard: () => null }));
 jest.mock("@/components/tax-card", () => ({ TaxCard: () => null }));
 jest.mock("@/lib/drafts", () => ({ getDrafts: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
-jest.mock("@/lib/seller", () => ({ getMyListings: jest.fn() }));
+jest.mock("@/lib/seller", () => ({
+  ...jest.requireActual("@/lib/seller"),
+  getMyListings: jest.fn(),
+  getMyListingViews: jest.fn(),
+  getMySales: jest.fn(),
+}));
+jest.mock("@/lib/payouts", () => ({ ...jest.requireActual("@/lib/payouts"), getPayouts: jest.fn() }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   photoUrl: (path: string) => `https://photos.test/${path}`,
@@ -34,6 +41,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockProfile.seller_kind = "individual";
   jest.mocked(getMyListings).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getMyListingViews).mockResolvedValue({ ok: true, value: new Map() });
+  jest.mocked(getMySales).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getPayouts).mockResolvedValue({ ok: true, value: [] });
 });
 afterEach(() => {
   Platform.OS = originalOS;
@@ -92,7 +102,7 @@ test("my listings show whether each piece is for sale, unavailable or sold", asy
   });
   await render(<Sell />);
 
-  expect(await screen.findByRole("link", { name: "Bow front top, £40, For sale" })).toBeOnTheScreen();
+  expect(await screen.findByRole("link", { name: "Bow front top, £40, For sale, 0 views" })).toBeOnTheScreen();
   expect(screen.getByRole("link", { name: "Velvet blazer, £40, Unavailable" })).toBeOnTheScreen();
   expect(screen.getByRole("link", { name: "Satin mini, £40, Sold" })).toBeOnTheScreen();
 });
@@ -119,4 +129,45 @@ test("before selling for the first time, I'm asked whether I'm an individual or 
 
   expect(router.push).toHaveBeenCalledWith("/seller-kind");
   expect(requestCapturePermissions).not.toHaveBeenCalled();
+});
+
+test("the Sell tab shows what I've made, views on my listings and my sales", async () => {
+  jest.mocked(getPayouts).mockResolvedValue({
+    ok: true,
+    value: [
+      { id: "p1", amount_pence: 3800, status: "sent", sent_at: "2026-11-14T10:00:00Z", created_at: "2026-11-12T10:00:00Z", order: null },
+      { id: "p2", amount_pence: 6000, status: "pending", sent_at: null, created_at: "2026-11-21T10:00:00Z", order: null },
+      { id: "p3", amount_pence: 9000, status: "cancelled", sent_at: null, created_at: "2026-11-03T10:00:00Z", order: null },
+    ],
+  });
+  jest.mocked(getMyListings).mockResolvedValue({
+    ok: true,
+    value: [
+      { id: "l1", title: "Bow front top", price_pence: 4000, size: "10", delivery_speeds: ["standard"], front_photo_path: null, status: "live" },
+      { id: "l2", title: "Satin mini", price_pence: 4500, size: "8", delivery_speeds: ["standard"], front_photo_path: null, status: "sold" },
+    ],
+  });
+  jest.mocked(getMyListingViews).mockResolvedValue({ ok: true, value: new Map([["l1", 31]]) });
+  jest.mocked(getMySales).mockResolvedValue({
+    ok: true,
+    value: [
+      { id: "s1", placed_at: "2026-11-21T10:00:00Z", items_pence: 6000, order_items: [{ title: "Feather trim trousers", listing: null }], shipment: null },
+      {
+        id: "s2",
+        placed_at: "2026-11-12T10:00:00Z",
+        items_pence: 3800,
+        order_items: [{ title: "Red puff sleeve top", listing: null }],
+        shipment: { tracking: "delivered" },
+      },
+    ],
+  });
+  await render(<Sell />);
+
+  expect(await screen.findByText("£98")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Bow front top, £40, For sale, 31 views")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Satin mini, £45, Sold")).toBeOnTheScreen();
+  expect(screen.getByText("21 Nov")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Feather trim trousers, To post, £60" }));
+  expect(router.push).toHaveBeenCalledWith("/sale/s1");
+  expect(screen.getByRole("link", { name: "Red puff sleeve top, Delivered, £38" })).toBeOnTheScreen();
 });

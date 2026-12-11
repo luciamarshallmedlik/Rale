@@ -4,24 +4,19 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
-import { getPayouts, getSavedPayoutSetup, totalPence } from "@/lib/payouts";
+import { getSavedPayoutSetup, type Payout, totalPence } from "@/lib/payouts";
 
-type Summary = { pendingPence: number; paidPence: number; ready: boolean };
 
 /** The Sell tab's payouts card: what's pending and paid, and a nudge to set up payouts. Hidden if it can't load. */
-export function PayoutsCard({ sellerId, style }: { sellerId: string; style?: object }) {
-  const [summary, setSummary] = useState<Summary | null>(null);
+export function PayoutsCard({ sellerId, payouts, style }: { sellerId: string; payouts: Payout[]; style?: object }) {
+  const [ready, setReady] = useState<boolean | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let current = true;
-      Promise.all([getPayouts(sellerId), getSavedPayoutSetup(sellerId)]).then(([payouts, setup]) => {
-        if (current && payouts.ok && setup.ok) {
-          setSummary({
-            pendingPence: totalPence(payouts.value, "pending"),
-            paidPence: totalPence(payouts.value, "sent"),
-            ready: setup.value === "ready",
-          });
+      getSavedPayoutSetup(sellerId).then((setup) => {
+        if (current && setup.ok) {
+          setReady(setup.value === "ready");
         }
       });
       return () => {
@@ -30,22 +25,23 @@ export function PayoutsCard({ sellerId, style }: { sellerId: string; style?: obj
     }, [sellerId]),
   );
 
-  if (!summary) {
+  if (ready === null) {
     return null;
   }
+  const pendingPence = totalPence(payouts, "pending");
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Payouts, ${formatPrice(summary.pendingPence)} pending`}
+      accessibilityLabel={`Payouts, ${formatPrice(pendingPence)} pending`}
       onPress={() => router.push("/payouts")}
       style={[styles.card, style]}
     >
       <View>
         <Text style={styles.label}>Payouts pending</Text>
-        <Text style={styles.amount}>{formatPrice(summary.pendingPence)}</Text>
-        <Text style={styles.label}>{formatPrice(summary.paidPence)} paid so far</Text>
+        <Text style={styles.amount}>{formatPrice(pendingPence)}</Text>
+        <Text style={styles.label}>{formatPrice(totalPence(payouts, "sent"))} paid so far</Text>
       </View>
-      <Text style={styles.link}>{summary.ready ? "See payouts" : "Set up payouts to get paid"}</Text>
+      <Text style={styles.link}>{ready ? "See payouts" : "Set up payouts to get paid"}</Text>
     </Pressable>
   );
 }

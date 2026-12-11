@@ -3,10 +3,12 @@ import { router } from "expo-router";
 
 import ListingScreen from "@/app/(app)/listing/[id]";
 import { addToBag, isInBag } from "@/lib/bag";
+import { recordListingView } from "@/lib/seller";
 import { getListing, getMoreLikeThis, getPostagePrices, type ListingDetail } from "@/lib/listings";
 import { startConversation } from "@/lib/messages";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/seller", () => ({ ...jest.requireActual("@/lib/seller"), recordListingView: jest.fn() }));
 
 const mockToggleSave = jest.fn();
 let mockSavedIds = new Set<string>();
@@ -216,4 +218,12 @@ test("an individual seller's piece has no change of mind returns", async () => {
   expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
   expect(screen.queryByText("Returns")).toBeNull();
   expect(screen.queryByText("Business")).toBeNull();
+});
+
+test("opening a listing counts a view for its seller", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
+  expect(recordListingView).toHaveBeenCalledWith(blouse.id);
 });

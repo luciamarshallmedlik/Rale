@@ -82,3 +82,58 @@ export async function setChangeOfMindExempt(listingId: string, exempt: boolean):
   const { error } = await supabase.rpc("set_change_of_mind_exempt", { p_listing_id: listingId, p_exempt: exempt });
   return error ? failure("Saving the returns setting", error) : { ok: true, value: null };
 }
+
+/** S8: how many times each of my listings was viewed, by listing id. Listings nobody has viewed are left out. */
+export async function getMyListingViews(): Promise<Result<Map<string, number>>> {
+  const { data, error } = await supabase.rpc("my_listing_views");
+  if (error) {
+    console.error("Loading listing views failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: new Map(data.map((row) => [row.listing_id, row.views])) };
+}
+
+/** Counts a view of someone else's listing for its seller's dashboard. A failure only loses one view. */
+export async function recordListingView(listingId: string): Promise<void> {
+  const { error } = await supabase.rpc("record_listing_view", { p_listing_id: listingId });
+  if (error) {
+    console.error("Recording a listing view failed", error);
+  }
+}
+
+type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
+export type MySale = Pick<OrderRow, "id" | "placed_at" | "items_pence"> & {
+  order_items: { title: string; listing: { front_photo_path: string | null } | null }[];
+  shipment: Pick<Database["public"]["Tables"]["shipments"]["Row"], "tracking"> | null;
+};
+
+/** S8: my latest sales for the Sell tab, newest first. */
+export async function getMySales(sellerId: string): Promise<Result<MySale[]>> {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, placed_at, items_pence, order_items (title, listing:listings (front_photo_path)), shipment:shipments (tracking)")
+    .eq("seller_id", sellerId)
+    .eq("status", "placed")
+    .order("placed_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    console.error("Loading my sales failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+/** Where a sale has got to, in the prototype's words. */
+export function saleStage(sale: MySale): string {
+  switch (sale.shipment?.tracking) {
+    case "collected":
+    case "out_for_delivery":
+      return "Shipped";
+    case "delivered":
+      return "Delivered";
+    case "failed":
+      return "Delivery problem";
+    default:
+      return "To post";
+  }
+}

@@ -7,14 +7,16 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { MyListings } from "@/components/my-listings";
+import { MySales } from "@/components/my-sales";
 import { PageHeader } from "@/components/page-header";
 import { PayoutsCard } from "@/components/payouts-card";
 import { TaxCard } from "@/components/tax-card";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
-import type { ListingSummary } from "@/lib/listings";
-import { getMyListings } from "@/lib/seller";
+import { formatPrice, type ListingSummary } from "@/lib/listings";
+import { getPayouts, type Payout, totalPence } from "@/lib/payouts";
+import { getMyListings, getMyListingViews, getMySales, type MySale } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 import { useCaptureUploads } from "@/lib/use-capture-uploads";
 
@@ -37,6 +39,9 @@ export default function Sell() {
   const [draftCount, setDraftCount] = useState(0);
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [listingsError, setListingsError] = useState<string | null>(null);
+  const [views, setViews] = useState<Map<string, number>>(new Map());
+  const [sales, setSales] = useState<MySale[]>([]);
+  const [payouts, setPayouts] = useState<Payout[] | null>(null);
   const userId = session?.user.id;
 
   useFocusEffect(
@@ -48,6 +53,22 @@ export default function Sell() {
       getDrafts(userId).then((result) => {
         if (current && result.ok) {
           setDraftCount(result.value.length);
+        }
+      });
+      // The counts, sales and payouts are extras: if one fails to load, the rest of the tab still works.
+      getMyListingViews().then((result) => {
+        if (current && result.ok) {
+          setViews(result.value);
+        }
+      });
+      getMySales(userId).then((result) => {
+        if (current && result.ok) {
+          setSales(result.value);
+        }
+      });
+      getPayouts(userId).then((result) => {
+        if (current && result.ok) {
+          setPayouts(result.value);
         }
       });
       getMyListings(userId).then((result) => {
@@ -96,6 +117,11 @@ export default function Sell() {
         <Text accessibilityRole="header" style={[styles.title, isWide && styles.titleWide]}>
           Sell
         </Text>
+        {payouts && payouts.length > 0 ? (
+          <Text style={styles.earnings}>
+            You&apos;ve made <Text style={styles.earningsAmount}>{formatPrice(totalPence(payouts, "sent") + totalPence(payouts, "pending"))}</Text>
+          </Text>
+        ) : null}
         <View style={[styles.cards, isWide && styles.cardsWide]}>
           {draftCount > 0 ? (
             <Pressable
@@ -112,7 +138,7 @@ export default function Sell() {
             </Pressable>
           ) : null}
           {session ? <TaxCard style={isWide ? styles.cardWide : undefined} /> : null}
-          {session ? <PayoutsCard sellerId={session.user.id} style={isWide ? styles.cardWide : undefined} /> : null}
+          {session && payouts ? <PayoutsCard sellerId={session.user.id} payouts={payouts} style={isWide ? styles.cardWide : undefined} /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Sell in one upload"
@@ -147,7 +173,8 @@ export default function Sell() {
         ) : null}
 
         <FormError message={listingsError} />
-        {listings.length > 0 ? <MyListings listings={listings} isWide={isWide} /> : null}
+        {listings.length > 0 ? <MyListings listings={listings} views={views} isWide={isWide} /> : null}
+        {sales.length > 0 ? <MySales sales={sales} /> : null}
       </View>
     </ScrollView>
   );
@@ -200,6 +227,16 @@ function OpenOnPhone({ isWide, onClose }: { isWide: boolean; onClose: () => void
 }
 
 const styles = StyleSheet.create({
+  earnings: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    color: colors.muted,
+  },
+  earningsAmount: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 40,
+    color: colors.ink,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

@@ -524,6 +524,40 @@ export type Database = {
           },
         ]
       }
+      listing_views: {
+        Row: {
+          listing_id: string
+          viewed_on: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          viewed_on?: string
+          viewer_id: string
+        }
+        Update: {
+          listing_id?: string
+          viewed_on?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_views_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_views_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           ai_started_at: string | null
@@ -1683,6 +1717,13 @@ export type Database = {
         Args: { p_order_id: string; p_refund_id: string }
         Returns: boolean
       }
+      my_listing_views: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          listing_id: string
+          views: number
+        }[]
+      }
       my_tax_status: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1753,6 +1794,10 @@ export type Database = {
           p_stage: Database["public"]["Enums"]["tracking_stage"]
         }
         Returns: string
+      }
+      record_listing_view: {
+        Args: { p_listing_id: string }
+        Returns: undefined
       }
       report_message: {
         Args: {
