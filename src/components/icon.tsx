@@ -4,6 +4,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 // Line icons copied from the prototype (24 x 24 grid, 1.7 stroke).
 const ICONS = {
   home: <Path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />,
+  inbox: <Path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
   inspiration: <Path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
   shop: (
     <>

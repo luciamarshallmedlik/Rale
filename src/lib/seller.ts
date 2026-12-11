@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 export type SellerSettings = Pick<
   Database["public"]["Tables"]["seller_settings"]["Row"],
   "default_delivery_speeds" | "collection_address" | "collection_town" | "collection_postcode" | "collection_in_london"
->;
+> & { can_offer_same_day: boolean };
 
 export type CollectionAddress = { address: string; town: string; postcode: string };
 
@@ -17,6 +17,7 @@ export const NEW_SELLER_SETTINGS: SellerSettings = {
   collection_town: null,
   collection_postcode: null,
   collection_in_london: false,
+  can_offer_same_day: false,
 };
 
 const SETTINGS_COLUMNS = "default_delivery_speeds, collection_address, collection_town, collection_postcode, collection_in_london";
@@ -30,12 +31,17 @@ export function formatPostcode(postcode: string): string {
 }
 
 export async function getSellerSettings(userId: string): Promise<Result<SellerSettings>> {
-  const { data, error } = await supabase.from("seller_settings").select(SETTINGS_COLUMNS).eq("seller_id", userId).maybeSingle();
-  if (error) {
-    console.error("Loading seller settings failed", error);
+  const [settings, profile] = await Promise.all([
+    supabase.from("seller_settings").select(SETTINGS_COLUMNS).eq("seller_id", userId).maybeSingle(),
+    supabase.from("profiles").select("is_verified_seller, is_verified_brand").eq("id", userId).single(),
+  ]);
+  if (settings.error || profile.error) {
+    console.error("Loading seller settings failed", settings.error ?? profile.error);
     return { ok: false, message: LOAD_ERROR };
   }
-  return { ok: true, value: data ?? NEW_SELLER_SETTINGS };
+  // Same day is only for verified sellers and brands. The server enforces this; the app just explains it.
+  const canOfferSameDay = profile.data.is_verified_seller || profile.data.is_verified_brand;
+  return { ok: true, value: { ...(settings.data ?? NEW_SELLER_SETTINGS), can_offer_same_day: canOfferSameDay } };
 }
 
 /** Saves the address couriers collect from. The result says whether it's in London, which same day needs. */

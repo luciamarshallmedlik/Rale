@@ -7,6 +7,7 @@ import {
   type Piece,
   priceCheckout,
   readRequest,
+  sameDayOpen,
 } from "../supabase/functions/create-checkout/pricing";
 
 const BLOUSE = "11111111-1111-4111-8111-111111111111";
@@ -31,11 +32,14 @@ const request: CheckoutRequest = {
   returnUrl: "http://localhost:8081/",
 };
 
+// 10am in London.
+const MORNING = new Date("2026-12-10T10:00:00Z");
+
 const blouse = piece({});
 const skirt = piece({ id: SKIRT, title: "Cocoon midi skirt", price_pence: 2400 });
 
 function price(overrides: Partial<Parameters<typeof priceCheckout>[0]>) {
-  return priceCheckout({ buyerId: "buyer", request, pieces: [blouse, skirt], postagePence: 499, addressInLondon: true, ...overrides });
+  return priceCheckout({ buyerId: "buyer", request, pieces: [blouse, skirt], postagePence: 499, addressInLondon: true, now: MORNING, ...overrides });
 }
 
 test.each([
@@ -121,4 +125,20 @@ test("arrival dates count from today in London", () => {
 
   // In summer London is an hour ahead, so 23:30 GMT is already the next day there.
   expect(arrivalDate("same_day", new Date("2026-06-30T23:30:00Z"))).toBe("2026-07-01");
+});
+
+test("same day can be ordered until 2pm London time", () => {
+  expect(sameDayOpen(new Date("2026-12-10T13:59:00Z"))).toBe(true);
+  expect(sameDayOpen(new Date("2026-12-10T14:00:00Z"))).toBe(false);
+  // In summer London is an hour ahead, so 13:30 GMT is already 2:30pm there.
+  expect(sameDayOpen(new Date("2026-07-10T13:30:00Z"))).toBe(false);
+});
+
+test("same day orders after 2pm are refused", () => {
+  const sameDay = { ...request, deliverySpeed: "same_day" as const };
+  const pieces = [blouse, skirt].map((each) => ({ ...each, delivery_speeds: ["same_day" as const] }));
+
+  expect(price({ request: sameDay, pieces, now: new Date("2026-12-10T15:00:00Z") })).toEqual({
+    message: "Same day delivery can be ordered until 2pm. Choose another delivery speed.",
+  });
 });

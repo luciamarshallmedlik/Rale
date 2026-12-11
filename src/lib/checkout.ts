@@ -131,3 +131,9 @@ export function formatArrival(date: string): string {
     timeZone: "UTC",
   });
 }
+
+/** Same day can be ordered until 2pm London time. The server checks this too; this just hides the option. */
+export function sameDayOpen(now: Date): boolean {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", hourCycle: "h23" }).format(now));
+  return hour < 14;
+}

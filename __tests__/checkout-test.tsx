@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import Checkout from "@/app/(app)/checkout/[sellerId]";
 import { type BagItem, getBag } from "@/lib/bag";
-import { getLastAddress, startCheckout } from "@/lib/checkout";
+import { getLastAddress, sameDayOpen, startCheckout } from "@/lib/checkout";
 import { getPostagePrices } from "@/lib/listings";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -107,4 +107,9 @@ test("if a piece sold since I opened checkout, I'm told which one", async () => 
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Some pieces are no longer available. Silk scarf.");
   expect(screen.queryByRole("button", { name: /^Pay/ })).toBeNull();
+});
+
+test("the app stops offering same day at 2pm London time", () => {
+  expect(sameDayOpen(new Date("2026-12-10T13:59:00Z"))).toBe(true);
+  expect(sameDayOpen(new Date("2026-12-10T14:00:00Z"))).toBe(false);
 });

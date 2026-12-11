@@ -62,6 +62,7 @@ Deno.serve(async (request) => {
     pieces: pieces.data,
     postagePence: postage.data.price_pence,
     addressInLondon: london.data === true,
+    now: new Date(),
   });
   if (isProblem(priced)) {
     return json({ error: priced.message, unavailable: priced.unavailable ?? [] }, 409);

@@ -306,6 +306,49 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          order_id: string | null
+          read_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          order_id?: string | null
+          read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["notification_kind"]
+          order_id?: string | null
+          read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       occasions: {
         Row: {
           brand_ids: number[]
@@ -396,6 +439,7 @@ export type Database = {
         Row: {
           arrives_on: string
           buyer_id: string
+          confirm_by: string | null
           created_at: string
           delivery_address: string
           delivery_name: string
@@ -419,6 +463,7 @@ export type Database = {
         Insert: {
           arrives_on: string
           buyer_id: string
+          confirm_by?: string | null
           created_at?: string
           delivery_address: string
           delivery_name: string
@@ -441,6 +486,7 @@ export type Database = {
         Update: {
           arrives_on?: string
           buyer_id?: string
+          confirm_by?: string | null
           created_at?: string
           delivery_address?: string
           delivery_name?: string
@@ -587,6 +633,7 @@ export type Database = {
           id: string
           is_suspended: boolean
           is_verified_brand: boolean
+          is_verified_seller: boolean
           style_tags: string[]
           username: string
         }
@@ -599,6 +646,7 @@ export type Database = {
           id: string
           is_suspended?: boolean
           is_verified_brand?: boolean
+          is_verified_seller?: boolean
           style_tags?: string[]
           username: string
         }
@@ -610,6 +658,7 @@ export type Database = {
           id?: string
           is_suspended?: boolean
           is_verified_brand?: boolean
+          is_verified_seller?: boolean
           style_tags?: string[]
           username?: string
         }
@@ -690,6 +739,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_daytime_minutes: {
+        Args: { p_from: string; p_minutes: number }
+        Returns: string
+      }
       apply_ai_draft: {
         Args: {
           p_brand_id: number
@@ -705,6 +758,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      can_offer_same_day: { Args: { p_seller_id: string }; Returns: boolean }
       capture_piece: {
         Args: {
           p_back_photo_path: string
@@ -745,6 +799,13 @@ export type Database = {
         }
         Returns: string
       }
+      confirm_deadline: {
+        Args: {
+          p_placed_at: string
+          p_speed: Database["public"]["Enums"]["delivery_speed"]
+        }
+        Returns: string
+      }
       confirm_draft: { Args: { p_listing_id: string }; Returns: undefined }
       create_order: {
         Args: {
@@ -763,6 +824,7 @@ export type Database = {
         Returns: {
           arrives_on: string
           buyer_id: string
+          confirm_by: string | null
           created_at: string
           delivery_address: string
           delivery_name: string
@@ -897,6 +959,7 @@ export type Database = {
     Enums: {
       delivery_speed: "same_day" | "next_day" | "standard"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
+      notification_kind: "sale"
       order_status: "awaiting_payment" | "placed" | "payment_failed" | "expired"
       payout_status: "pending" | "sent"
     }
@@ -1031,6 +1094,7 @@ export const Constants = {
     Enums: {
       delivery_speed: ["same_day", "next_day", "standard"],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
+      notification_kind: ["sale"],
       order_status: ["awaiting_payment", "placed", "payment_failed", "expired"],
       payout_status: ["pending", "sent"],
     },

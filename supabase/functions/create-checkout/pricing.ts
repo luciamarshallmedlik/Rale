@@ -57,6 +57,12 @@ export function normalisePostcode(raw: string): string | null {
   return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
 }
 
+/** Same day can be ordered until 2pm London time, the latest a seller can be asked to confirm it. */
+export function sameDayOpen(now: Date): boolean {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", hourCycle: "h23" }).format(now));
+  return hour < 14;
+}
+
 /** The arrival date, as YYYY-MM-DD, counting from today in London. */
 export function arrivalDate(speed: DeliverySpeed, now: Date): string {
   const london = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(now);
@@ -135,10 +141,11 @@ type PriceInput = {
   pieces: Piece[];
   postagePence: number;
   addressInLondon: boolean;
+  now: Date;
 };
 
 /** Every rule a checkout must pass, then its totals. */
-export function priceCheckout({ buyerId, request, pieces, postagePence, addressInLondon }: PriceInput): Priced | Problem {
+export function priceCheckout({ buyerId, request, pieces, postagePence, addressInLondon, now }: PriceInput): Priced | Problem {
   const found = new Map(pieces.map((piece) => [piece.id, piece]));
   const unavailable = request.listingIds
     .map((id) => found.get(id))
@@ -159,6 +166,9 @@ export function priceCheckout({ buyerId, request, pieces, postagePence, addressI
   const speed = request.deliverySpeed;
   if (chosen.some((piece) => !piece.delivery_speeds.includes(speed))) {
     return { message: `Not every piece can go ${SPEEDS[speed].label}. Choose another delivery speed.` };
+  }
+  if (speed === "same_day" && !sameDayOpen(now)) {
+    return { message: "Same day delivery can be ordered until 2pm. Choose another delivery speed." };
   }
   if (speed === "same_day" && !addressInLondon) {
     return { message: "Same day delivery is only for London addresses. Choose another delivery speed." };

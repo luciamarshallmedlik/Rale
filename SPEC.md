@@ -55,6 +55,7 @@ Everyone signs up with **one type of profile**. Any user can browse, buy, sell, 
 |---|---|---|
 | **Individual seller** | Declared when you first set up selling | Change-of-mind returns don't apply to your sales. |
 | **Business seller** | Declared when you first set up selling | Buyers get the legal 14-day right to cancel. You're labelled "Business" on listings. |
+| **Verified seller** | Requested by any seller, approved by an Admin | Can offer same day delivery. |
 | **Verified brand** | Requested by the user, approved by an Admin | "Brand" badge, appears under the Brands filter, can use the Archive, Sample and Unworn return tags. Always a business seller. |
 | **Moderator** | Given by an Admin | Uses the admin app to review reports and verification requests. |
 | **Admin** | Given by an Admin | Everything a Moderator can do, plus disputes, refunds, bans, the banned-brands list, campaigns, feed weights and team management. |
@@ -77,8 +78,11 @@ These values are stored as server-side settings so they can change without an ap
 | Delivery provider | CitySprint only |
 | Delivery speeds | Same day (London only), next day and standard (all UK) |
 | UK postage | Same day £7.99, next day £4.99, standard £3.50 (*placeholder* until CitySprint confirms rates) |
-| Same-day confirm deadline | 2 hours after the order, and before 2pm (*placeholder*) |
-| Next-day and standard confirm deadline | 48 hours after the order |
+| Confirm hours | Same-day and next-day deadlines count only the hours between 8am and 8pm, London time |
+| Same-day ordering | Until 2pm, London time. Only verified sellers and verified brands can offer same day. |
+| Same-day confirm deadline | 2 hours after the order (in confirm hours), and no later than 2pm |
+| Next-day confirm deadline | 5 hours after the order (in confirm hours). Only for pieces the seller has switched next day on for. |
+| Standard confirm deadline | 48 hours after the order |
 | Missed same-day deadline | Order switches to next day, and the buyer is refunded the postage difference |
 | No seller response | Order cancelled 48 hours after it was placed, and the buyer gets a full refund |
 | Offer expiry | 48 hours |

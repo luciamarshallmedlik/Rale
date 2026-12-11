@@ -4,10 +4,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BagButton } from "@/components/bag-button";
 import { Icon } from "@/components/icon";
+import { InboxButton } from "@/components/inbox-button";
 import { Logo } from "@/components/logo";
 import { colors, WIDE_SCREEN } from "@/constants/theme";
 
-/** The logo bar at the top of each main screen, with the bag. On phones it also holds Settings, which wide screens keep in the sidebar. */
+/** The logo bar at the top of each main screen, with the inbox and bag. On phones it also holds Settings, which wide screens keep in the sidebar. */
 export function PageHeader() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -16,6 +17,7 @@ export function PageHeader() {
     <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
       <Logo size={18} />
       <View style={styles.actions}>
+        <InboxButton />
         <BagButton />
         {width < WIDE_SCREEN ? (
           <Pressable

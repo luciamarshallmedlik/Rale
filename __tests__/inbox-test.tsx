@@ -1,0 +1,65 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
+
+import Inbox from "@/app/(app)/inbox";
+import { getNotifications, markNotificationsRead, type Notification } from "@/lib/notifications";
+
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}` }));
+jest.mock("@/lib/notifications", () => ({
+  ...jest.requireActual("@/lib/notifications"),
+  getNotifications: jest.fn(),
+  markNotificationsRead: jest.fn(),
+}));
+jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "seller-id" } } }) }));
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    router: { back: jest.fn(), canGoBack: jest.fn(), push: jest.fn(), replace: jest.fn() },
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+const sale: Notification = {
+  id: "n1",
+  kind: "sale",
+  created_at: new Date(Date.now() - 10 * 60000).toISOString(),
+  read_at: null,
+  order: {
+    id: "order-id",
+    items_pence: 700,
+    confirm_by: "2026-12-13T15:45:00Z",
+    order_items: [{ title: "Pink taffeta shorts", price_pence: 700, listing: { front_photo_path: "seller/shorts.jpg" } }],
+  },
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+test("a sale shows in my inbox with its deadline, opens the sale, and marks my inbox read", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [sale] });
+  await render(<Inbox />);
+
+  const row = await screen.findByText("You sold Pink taffeta shorts for £7. Confirm by 3:45pm on Sunday 13 December.");
+  expect(screen.getByText("10m")).toBeOnTheScreen();
+  expect(markNotificationsRead).toHaveBeenCalledWith("seller-id");
+
+  await fireEvent.press(row);
+  expect(router.push).toHaveBeenCalledWith("/sale/order-id");
+});
+
+test("an empty inbox says what will appear there", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
+  await render(<Inbox />);
+
+  expect(await screen.findByText("Nothing yet. When you sell something, you'll hear about it here.")).toBeOnTheScreen();
+});
+
+test("an inbox that won't load says so", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({ ok: false, message: "We couldn't load your inbox." });
+  await render(<Inbox />);
+
+  expect(await screen.findByText("We couldn't load your inbox.")).toBeOnTheScreen();
+  expect(markNotificationsRead).not.toHaveBeenCalled();
+});

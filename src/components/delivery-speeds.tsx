@@ -14,9 +14,10 @@ type Props = {
   onChangeSettings: (settings: SellerSettings) => void;
 };
 
+const NOT_VERIFIED = "Same day is only for verified sellers. You can offer next day and standard.";
 const NOT_LONDON = "That address isn't in London, so same day isn't available. You can still offer next day and standard.";
 
-/** S5: next day and standard for everyone; same day once the seller's collection address is in London. */
+/** S5: next day and standard for everyone; same day for verified sellers whose collection address is in London. */
 export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSettings }: Props) {
   const [editingAddress, setEditingAddress] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -24,6 +25,8 @@ export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSetti
   function toggle(speed: DeliverySpeed) {
     if (speeds.includes(speed)) {
       onChangeSpeeds(speeds.filter((value) => value !== speed));
+    } else if (speed === "same_day" && !settings.can_offer_same_day) {
+      setNotice(NOT_VERIFIED);
     } else if (speed === "same_day" && !settings.collection_in_london) {
       setNotice(null);
       setEditingAddress(true);
@@ -40,7 +43,7 @@ export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSetti
       collection_postcode: formatPostcode(address.postcode),
       collection_in_london: inLondon,
     });
-    if (inLondon && !speeds.includes("same_day")) {
+    if (inLondon && settings.can_offer_same_day && !speeds.includes("same_day")) {
       onChangeSpeeds([...speeds, "same_day"]);
     } else if (!inLondon) {
       onChangeSpeeds(speeds.filter((value) => value !== "same_day"));

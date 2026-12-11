@@ -108,7 +108,20 @@ test("a price that isn't pounds and pence from £1 to £10,000 is explained", as
   expect(screen.getByText("Enter a price in pounds and pence, from £1 to £10,000.")).toBeOnTheScreen();
 });
 
-test("same day first asks for my collection address, and a London address turns it on", async () => {
+const VERIFIED_SELLER = { ...NEW_SELLER_SETTINGS, can_offer_same_day: true };
+
+test("a seller who isn't verified is told same day is only for verified sellers", async () => {
+  await render(<EditListing />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Same day" }));
+
+  expect(screen.getByRole("button", { name: "Same day" })).not.toBeSelected();
+  expect(screen.getByText("Same day is only for verified sellers. You can offer next day and standard.")).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Address")).toBeNull();
+});
+
+test("for a verified seller, same day first asks for my collection address, and a London address turns it on", async () => {
+  jest.mocked(getSellerSettings).mockResolvedValue({ ok: true, value: VERIFIED_SELLER });
   jest.mocked(setCollectionAddress).mockResolvedValue({ ok: true, value: true });
   await render(<EditListing />);
 
@@ -124,7 +137,8 @@ test("same day first asks for my collection address, and a London address turns 
   expect(screen.getByText("Couriers collect from E8 3PN.")).toBeOnTheScreen();
 });
 
-test("an address outside London doesn't turn on same day, and I see why", async () => {
+test("for a verified seller, an address outside London doesn't turn on same day, and I see why", async () => {
+  jest.mocked(getSellerSettings).mockResolvedValue({ ok: true, value: VERIFIED_SELLER });
   jest.mocked(setCollectionAddress).mockResolvedValue({ ok: true, value: false });
   await render(<EditListing />);
 
@@ -138,10 +152,10 @@ test("an address outside London doesn't turn on same day, and I see why", async 
   expect(screen.getByText(/That address isn't in London, so same day isn't available/)).toBeOnTheScreen();
 });
 
-test("with a London address already saved, same day can be chosen straight away", async () => {
+test("for a verified seller with a London address already saved, same day can be chosen straight away", async () => {
   jest.mocked(getSellerSettings).mockResolvedValue({
     ok: true,
-    value: { ...NEW_SELLER_SETTINGS, collection_address: "12 Mare Street", collection_town: "London", collection_postcode: "E8 3PN", collection_in_london: true },
+    value: { ...VERIFIED_SELLER, collection_address: "12 Mare Street", collection_town: "London", collection_postcode: "E8 3PN", collection_in_london: true },
   });
   await render(<EditListing />);
 
