@@ -1,11 +1,12 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
+import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, radius } from "@/constants/theme";
 import type { ListingSummary } from "@/lib/listings";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
@@ -40,9 +41,15 @@ export default function Wardrobe() {
     <ScrollView style={styles.screen}>
       <PageHeader />
       <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Wardrobe
-        </Text>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Wardrobe
+          </Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/purchases")} style={styles.purchases}>
+            <Icon name="shop" size={16} color={colors.background} />
+            <Text style={styles.purchasesLabel}>Purchases</Text>
+          </Pressable>
+        </View>
         <Text style={styles.section}>Saved</Text>
         <FormError message={saveError} />
         {saved.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
@@ -59,6 +66,26 @@ export default function Wardrobe() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  purchases: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 38,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
+  purchasesLabel: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.background,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

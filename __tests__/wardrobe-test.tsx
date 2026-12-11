@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import Wardrobe from "@/app/(app)/wardrobe";
 import { getSavedListings } from "@/lib/saved";
@@ -46,4 +47,13 @@ test("Wardrobe → Saved says when nothing is saved", async () => {
   await render(<Wardrobe />);
 
   expect(await screen.findByText("Nothing saved here yet")).toBeOnTheScreen();
+});
+
+test("Wardrobe has a Purchases button that opens my purchases", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  await render(<Wardrobe />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Purchases" }));
+
+  expect(router.push).toHaveBeenCalledWith("/purchases");
 });

@@ -54,6 +54,7 @@ export default function AppLayout() {
       <Tabs.Screen name="payouts" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="inbox" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="sale/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="purchases" options={{ tabBarItemStyle: NO_BUTTON }} />
     </Tabs>
   );
 }
