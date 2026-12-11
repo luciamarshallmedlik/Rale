@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { type Href, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -9,6 +9,26 @@ import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+
+// A4, in the prototype's groups. Rows for wardrobe privacy, notifications, Your Fitting, the connected inbox and
+// help are added with their stories.
+const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
+  {
+    title: "Account",
+    rows: [
+      { label: "Name, email and password", href: "/account" },
+      { label: "Addresses", href: "/addresses" },
+    ],
+  },
+  {
+    title: "Money",
+    rows: [
+      { label: "Payouts", href: "/payouts" },
+      { label: "Payment methods", href: "/payment-methods" },
+    ],
+  },
+  { title: "Privacy", rows: [{ label: "Blocked accounts", href: "/blocked-accounts" }] },
+];
 
 export default function Settings() {
   const { profile } = useSession();
@@ -55,21 +75,19 @@ export default function Settings() {
             <Text style={styles.editLabel}>Edit</Text>
           </Pressable>
         </View>
-        <View style={styles.list}>
-          <Pressable accessibilityRole="link" accessibilityLabel="Payouts" onPress={() => router.push("/payouts")} style={styles.listRow}>
-            <Text style={styles.listLabel}>Payouts</Text>
-            <Text style={styles.listLabel}>›</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Blocked accounts"
-            onPress={() => router.push("/blocked-accounts")}
-            style={styles.listRow}
-          >
-            <Text style={styles.listLabel}>Blocked accounts</Text>
-            <Text style={styles.listLabel}>›</Text>
-          </Pressable>
-        </View>
+        {SECTIONS.map((section) => (
+          <View key={section.title} style={styles.section}>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <View style={styles.list}>
+              {section.rows.map((row) => (
+                <Pressable key={row.label} accessibilityRole="link" accessibilityLabel={row.label} onPress={() => router.push(row.href)} style={styles.listRow}>
+                  <Text style={styles.listLabel}>{row.label}</Text>
+                  <Text style={styles.listLabel}>›</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
         <FormError message={error} />
         <Button label="Log out" variant="secondary" onPress={logOut} />
       </View>
@@ -78,6 +96,14 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.muted,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
