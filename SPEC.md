@@ -78,16 +78,17 @@ These values are stored as server-side settings so they can change without an ap
 | Delivery provider | CitySprint only |
 | Delivery speeds | Same day (London only), next day and standard (all UK) |
 | UK postage | Same day £7.99, next day £4.99, standard £3.50 (*placeholder* until CitySprint confirms rates) |
-| Confirm hours | Same-day and next-day deadlines count only the hours between 8am and 8pm, London time |
+| Confirm hours | Same-day and next-day response times count only the hours between 8am and 8pm, London time |
 | Same-day ordering | Until 2pm, London time. Only verified sellers and verified brands can offer same day. |
-| Same-day confirm deadline | 2 hours after the order (in confirm hours), and no later than 2pm |
-| Next-day confirm deadline | 5 hours after the order (in confirm hours). Only for pieces the seller has switched next day on for. |
-| Standard confirm deadline | 48 hours after the order |
+| Same-day request | The seller has 2 hours (in confirm hours), and no later than 2pm, to accept or decline |
+| Next-day request | The seller has 5 hours (in confirm hours) to accept or decline. Only for pieces the seller has switched next day on for. |
+| Paying for an accepted request | 1 hour after the seller accepts (same day: and before 2pm) |
+| Standard confirm deadline | 72 hours after the order |
 | Collection windows | 2 hours, starting between 8am and 6pm, at least an hour ahead. Same day: today, starting by 4pm. Next day: today or tomorrow. Standard: the next 3 days. (*placeholder* until CitySprint confirms) |
 | Drop off | At a CitySprint service centre, by the end of today for same day, or tomorrow otherwise (*placeholder* until CitySprint confirms) |
 | Arrival date | Counted from the day the parcel is collected or due to be dropped off, and updated when the seller confirms |
-| Missed same-day deadline | Order switches to next day, and the buyer is refunded the postage difference |
-| No seller response | Order cancelled 48 hours after it was placed, and the buyer gets a full refund |
+| Unanswered request | The request lapses, the buyer is notified and can check out with standard instead, and it's recorded on the seller's account |
+| No seller response (standard) | Order cancelled 72 hours after it was placed, the buyer gets a full refund and is notified, and it's recorded on the seller's account |
 | Offer expiry | 48 hours |
 | Accepted offer hold | 24 hours |
 | Dispute window | 2 days after delivery |
@@ -257,6 +258,8 @@ As a buyer, I want to collect pieces before paying.
 **C2 [M1] Checkout**
 As a buyer, I want to pay quickly and safely.
 - I choose a delivery address and a delivery speed that the seller offers for every piece in this checkout.
+- Standard: I pay straight away.
+- Same day and next day: I send the seller a request instead of paying. The pieces are held for me while they decide. When the seller accepts (and books the collection or drop off at the same time), I'm notified and pay within 1 hour. If they decline or don't answer in time, I'm notified and can check out with standard instead.
 - I see the items total, postage, buyer protection fee and order total before paying.
 - I can pay with Apple Pay, Google Pay or card, through Stripe.
 - The server calculates every price, fee and total. The app never sends the price to charge.
@@ -287,8 +290,9 @@ As RALE, we want payment events handled safely.
 ### 4.5 Delivery and order tracking
 
 **O1 [M1] Seller is told about a sale**
-As a seller, I want to know straight away when something sells.
-- I get a push notification, an in-app notification and an email with the order details and my confirm deadline.
+As a seller, I want to know straight away when something sells, or when a buyer asks for same day or next day.
+- I get a push notification, an in-app notification and an email with the order details and my deadline.
+- For a same-day or next-day request, I accept by booking the collection or choosing drop off (O2), or I decline.
 
 **O2 [M1] Seller arranges collection or drop-off**
 As a seller, I want to choose how my parcel goes.
@@ -299,9 +303,10 @@ As a seller, I want to choose how my parcel goes.
 
 **O3 [M1] Missed deadlines**
 As a buyer, I want RALE to step in if a seller is slow.
-- If a same-day order isn't confirmed by the same-day deadline, it switches to next day. I'm refunded the postage difference and told the new arrival date.
-- If the seller hasn't confirmed 48 hours after the order, it's cancelled automatically. I'm refunded in full (items, postage and fee) and notified.
-- Each missed deadline is recorded on the seller's account and is visible to Admins.
+- If a same-day or next-day request isn't answered in time, it lapses, the pieces go back on sale, and I'm notified so I can check out with standard instead.
+- If an accepted request isn't paid for in time, it lapses and the pieces go back on sale.
+- If a standard order isn't confirmed 72 hours after it was placed, it's cancelled automatically. I'm refunded in full (items, postage and fee) and notified.
+- Each unanswered request and missed deadline is recorded on the seller's account and is visible to Admins. Declined requests aren't.
 
 **O4 [M1] Tracking**
 As a buyer and seller, I want to see where the order is.

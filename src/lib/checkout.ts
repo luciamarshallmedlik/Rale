@@ -1,4 +1,8 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
+import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { Platform } from "react-native";
 
 import type { Database } from "@/lib/database.types";
 import type { DeliverySpeed, Result } from "@/lib/listings";
@@ -9,7 +13,9 @@ export type DeliveryAddress = { name: string; address: string; town: string; pos
 /** What the server worked out for this checkout, shown on the Review step before paying. */
 export type CheckoutStarted = {
   orderId: string;
-  checkoutUrl: string;
+  /** Stripe's payment page. Null for same day and next day, which are requests the seller accepts first. */
+  checkoutUrl: string | null;
+  isRequest: boolean;
   itemsPence: number;
   postagePence: number;
   feePence: number;
@@ -24,11 +30,22 @@ type OrderItemRow = Database["public"]["Tables"]["order_items"]["Row"];
 
 export type Order = Pick<
   OrderRow,
-  "id" | "order_number" | "status" | "items_pence" | "postage_pence" | "fee_pence" | "total_pence" | "arrives_on" | "unavailable_titles"
+  | "id"
+  | "order_number"
+  | "status"
+  | "delivery_speed"
+  | "items_pence"
+  | "postage_pence"
+  | "fee_pence"
+  | "total_pence"
+  | "arrives_on"
+  | "unavailable_titles"
+  | "confirm_by"
+  | "pay_by"
 > & { order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[] };
 
 const ORDER_COLUMNS =
-  "id, order_number, status, items_pence, postage_pence, fee_pence, total_pence, arrives_on, unavailable_titles, order_items (listing_id, title, price_pence)";
+  "id, order_number, status, delivery_speed, items_pence, postage_pence, fee_pence, total_pence, arrives_on, unavailable_titles, confirm_by, pay_by, order_items (listing_id, title, price_pence)";
 const START_ERROR = "Checkout isn't working right now. Check your connection and try again.";
 
 function field(value: unknown, key: string): unknown {
@@ -38,9 +55,15 @@ function field(value: unknown, key: string): unknown {
 function readStarted(data: unknown): CheckoutStarted | null {
   const orderId = field(data, "order_id");
   const checkoutUrl = field(data, "checkout_url");
+  const isRequest = field(data, "is_request");
   const arrivesOn = field(data, "arrives_on");
   const amounts = ["items_pence", "postage_pence", "fee_pence", "total_pence"].map((key) => field(data, key));
-  if (typeof orderId !== "string" || typeof checkoutUrl !== "string" || typeof arrivesOn !== "string") {
+  if (
+    typeof orderId !== "string" ||
+    typeof isRequest !== "boolean" ||
+    (isRequest ? checkoutUrl !== null : typeof checkoutUrl !== "string") ||
+    typeof arrivesOn !== "string"
+  ) {
     return null;
   }
   const [itemsPence, postagePence, feePence, totalPence] = amounts;
@@ -52,7 +75,7 @@ function readStarted(data: unknown): CheckoutStarted | null {
   ) {
     return null;
   }
-  return { orderId, checkoutUrl, itemsPence, postagePence, feePence, totalPence, arrivesOn };
+  return { orderId, checkoutUrl: typeof checkoutUrl === "string" ? checkoutUrl : null, isRequest, itemsPence, postagePence, feePence, totalPence, arrivesOn };
 }
 
 async function readProblem(error: unknown): Promise<CheckoutProblem> {
@@ -136,4 +159,43 @@ export function formatArrival(date: string): string {
 export function sameDayOpen(now: Date): boolean {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", hourCycle: "h23" }).format(now));
   return hour < 14;
+}
+
+async function requestProblem(error: unknown, what: string): Promise<{ ok: false; message: string }> {
+  console.error(`${what} failed`, error);
+  return { ok: false, message: (await readProblem(error)).message };
+}
+
+/** Sends the seller a same day or next day request for an order the buyer has just reviewed. */
+export async function sendRequest(orderId: string): Promise<Result<null>> {
+  const { data, error } = await supabase.functions.invoke("delivery-request", { body: { action: "send", order_id: orderId } });
+  if (error || field(data, "sent") !== true) {
+    return requestProblem(error ?? data, "Sending request");
+  }
+  return { ok: true, value: null };
+}
+
+/** Stripe's payment page for a request the seller has accepted. */
+export async function payForRequest(orderId: string): Promise<Result<string>> {
+  const returnUrl = Linking.createURL("/");
+  const { data, error } = await supabase.functions.invoke("delivery-request", {
+    body: { action: "pay", order_id: orderId, return_url: returnUrl.endsWith("/") ? returnUrl : `${returnUrl}/` },
+  });
+  const url = field(data, "checkout_url");
+  if (error || typeof url !== "string") {
+    return requestProblem(error ?? data, "Opening payment for a request");
+  }
+  return { ok: true, value: url };
+}
+
+/** Opens Stripe's payment page. On web the page takes over; on phones it opens in a browser sheet. */
+export async function openPaymentPage(url: string, orderId: string): Promise<void> {
+  if (Platform.OS === "web") {
+    window.location.assign(url);
+    return;
+  }
+  const result = await WebBrowser.openAuthSessionAsync(url, Linking.createURL("/"));
+  if (result.type === "success") {
+    router.replace(`/order/${orderId}?paying=1`);
+  }
 }

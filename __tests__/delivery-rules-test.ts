@@ -56,5 +56,6 @@ test("requests must name an order and a way to send it", () => {
   });
   expect(readRequest({ order_id: "nope", action: "drop_off" })).toEqual({ message: "Choose an order." });
   expect(readRequest({ order_id: ORDER, action: "collection" })).toEqual({ message: "Choose a collection time." });
-  expect(readRequest({ order_id: ORDER, action: "post" })).toEqual({ message: "action must be slots, collection or drop_off." });
+  expect(readRequest({ order_id: ORDER, action: "decline" })).toEqual({ orderId: ORDER, action: "decline" });
+  expect(readRequest({ order_id: ORDER, action: "post" })).toEqual({ message: "action must be slots, collection, drop_off or decline." });
 });

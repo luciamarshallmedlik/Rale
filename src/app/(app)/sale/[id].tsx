@@ -49,26 +49,40 @@ export default function SaleScreen() {
 }
 
 function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void }) {
-  const open = !sale.shipment && sale.status === "placed" && sale.confirm_by !== null && new Date(sale.confirm_by) > new Date();
+  const now = new Date();
+  const answerOpen = !sale.shipment && sale.confirm_by !== null && new Date(sale.confirm_by) > now;
+  const awaitingPayment = sale.status === "accepted" && sale.pay_by !== null && new Date(sale.pay_by) > now;
+  const isRequest = sale.status === "requested" || sale.status === "accepted" || sale.status === "declined";
+  const speed = sale.delivery_speed === "same_day" ? "Same day" : "Next day";
   return (
     <>
       <Text accessibilityRole="header" style={styles.title}>
-        Sold
+        {isRequest ? "Request" : "Sold"}
       </Text>
       <Text style={styles.muted}>Order {sale.order_number}</Text>
-      {sale.shipment ? <ShipmentCard shipment={sale.shipment} /> : null}
-      {!sale.shipment && sale.status === "placed" && !open ? (
+      {sale.shipment && (sale.status === "placed" || awaitingPayment) ? <ShipmentCard shipment={sale.shipment} /> : null}
+      {awaitingPayment && sale.pay_by ? (
+        <Text style={styles.text}>You accepted. The buyer has until {formatDeadline(sale.pay_by)} to pay, and we&apos;ll tell you when they do.</Text>
+      ) : null}
+      {sale.status === "accepted" && !awaitingPayment ? (
+        <Text style={styles.text}>The buyer didn&apos;t pay in time, so this sale isn&apos;t going ahead.</Text>
+      ) : null}
+      {sale.status === "declined" ? <Text style={styles.text}>You declined this request.</Text> : null}
+      {sale.status === "requested" && !answerOpen ? <Text style={styles.text}>This request wasn&apos;t answered in time.</Text> : null}
+      {sale.status === "placed" && !sale.shipment && !answerOpen ? (
         <Text style={styles.text}>The deadline to confirm this sale has passed.</Text>
       ) : null}
-      {open && sale.confirm_by ? (
+      {(sale.status === "requested" || sale.status === "placed") && answerOpen && sale.confirm_by ? (
         <View style={[styles.card, styles.cardHighlight]}>
-          <Text style={styles.cardTitle}>Confirm by {formatDeadline(sale.confirm_by)}</Text>
+          <Text style={styles.cardTitle}>
+            {sale.status === "requested" ? "Answer" : "Confirm"} by {formatDeadline(sale.confirm_by)}
+          </Text>
           <Text style={styles.text}>
-            {sale.delivery_speed === "same_day"
-              ? "Book a collection or choose to drop it off in time to keep it same day. Otherwise it switches to next day."
+            {sale.status === "requested"
+              ? `The buyer asked for ${speed.toLowerCase()} delivery. Accept by booking a collection or choosing to drop it off, and they'll then pay. If you decline, they can choose standard instead.`
               : "Book a collection or choose to drop it off by then. Otherwise the order is cancelled and the buyer refunded."}
           </Text>
-          <ArrangeDelivery orderId={sale.id} onArranged={onArranged} />
+          <ArrangeDelivery orderId={sale.id} onArranged={onArranged} canDecline={sale.status === "requested"} />
         </View>
       ) : null}
       <View style={styles.card}>

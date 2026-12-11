@@ -7,17 +7,17 @@ import { Chip } from "@/components/chip";
 import { AddressForm } from "@/components/delivery-speeds";
 import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
-import { arrangeDelivery, type CollectionChoices, formatDay, formatWindow, getCollectionChoices } from "@/lib/delivery";
+import { arrangeDelivery, type CollectionChoices, declineRequest, formatDay, formatWindow, getCollectionChoices } from "@/lib/delivery";
 import type { Sale } from "@/lib/notifications";
 import { NEW_SELLER_SETTINGS } from "@/lib/seller";
 
-type Props = { orderId: string; onArranged: () => void };
+type Props = { orderId: string; onArranged: () => void; canDecline?: boolean };
 
-/** O2: the seller books a 2-hour collection window, or chooses to drop the parcel off. */
-export function ArrangeDelivery({ orderId, onArranged }: Props) {
+/** O2: the seller books a 2-hour collection window, or chooses to drop the parcel off. A request can also be declined. */
+export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Props) {
   const [choices, setChoices] = useState<CollectionChoices | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"collection" | "drop_off" | "slots" | null>(null);
+  const [busy, setBusy] = useState<"collection" | "drop_off" | "slots" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function loadChoices() {
@@ -44,12 +44,25 @@ export function ArrangeDelivery({ orderId, onArranged }: Props) {
     onArranged();
   }
 
+  async function decline() {
+    setBusy("decline");
+    setError(null);
+    const result = await declineRequest(orderId);
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    onArranged();
+  }
+
   if (!choices) {
     return (
       <View style={styles.container}>
         <FormError message={error} />
         <Button label="Book a collection" onPress={loadChoices} busy={busy === "slots"} disabled={busy !== null} />
         <Button label="I'll drop it off" variant="secondary" onPress={() => arrange(null)} busy={busy === "drop_off"} disabled={busy !== null} />
+        {canDecline ? <Button label="Decline request" variant="secondary" onPress={decline} busy={busy === "decline"} disabled={busy !== null} /> : null}
       </View>
     );
   }

@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import Checkout from "@/app/(app)/checkout/[sellerId]";
 import { type BagItem, getBag } from "@/lib/bag";
-import { getLastAddress, sameDayOpen, startCheckout } from "@/lib/checkout";
+import { getLastAddress, sameDayOpen, sendRequest, startCheckout } from "@/lib/checkout";
 import { getPostagePrices } from "@/lib/listings";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -11,6 +12,7 @@ jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), ge
 jest.mock("@/lib/checkout", () => ({
   ...jest.requireActual("@/lib/checkout"),
   getLastAddress: jest.fn(),
+  sendRequest: jest.fn(),
   startCheckout: jest.fn(),
 }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "buyer-id" } } }) }));
@@ -69,6 +71,7 @@ test("I see the server's items, postage, fee and total before paying, and the ap
     value: {
       orderId: "order-id",
       checkoutUrl: "https://checkout.stripe.test/pay",
+      isRequest: false,
       itemsPence: 4000,
       postagePence: 350,
       feePence: 270,
@@ -112,4 +115,31 @@ test("if a piece sold since I opened checkout, I'm told which one", async () => 
 test("the app stops offering same day at 2pm London time", () => {
   expect(sameDayOpen(new Date("2026-12-10T13:59:00Z"))).toBe(true);
   expect(sameDayOpen(new Date("2026-12-10T14:00:00Z"))).toBe(false);
+});
+
+test("next day sends the seller a request instead of paying, then shows my order", async () => {
+  jest.mocked(startCheckout).mockResolvedValue({
+    ok: true,
+    value: {
+      orderId: "order-id",
+      checkoutUrl: null,
+      isRequest: true,
+      itemsPence: 4000,
+      postagePence: 499,
+      feePence: 270,
+      totalPence: 4769,
+      arrivesOn: "2026-12-12",
+    },
+  });
+  jest.mocked(sendRequest).mockResolvedValue({ ok: true, value: null });
+  await render(<Checkout />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Review order" }));
+
+  expect(await screen.findByText(/needs to accept next day delivery first/)).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Send request" }));
+
+  expect(sendRequest).toHaveBeenCalledWith("order-id");
+  expect(router.replace).toHaveBeenCalledWith("/order/order-id");
 });

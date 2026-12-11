@@ -29,6 +29,8 @@ const sale: Notification = {
     id: "order-id",
     items_pence: 700,
     confirm_by: "2026-12-13T15:45:00Z",
+    pay_by: null,
+    delivery_speed: "standard",
     order_items: [{ title: "Pink taffeta shorts", price_pence: 700, listing: { front_photo_path: "seller/shorts.jpg" } }],
   },
 };
@@ -53,7 +55,7 @@ test("an empty inbox says what will appear there", async () => {
   jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
   await render(<Inbox />);
 
-  expect(await screen.findByText("Nothing yet. When you sell something, you'll hear about it here.")).toBeOnTheScreen();
+  expect(await screen.findByText("Nothing yet. Sales, requests and order updates show up here.")).toBeOnTheScreen();
 });
 
 test("an inbox that won't load says so", async () => {
@@ -62,4 +64,16 @@ test("an inbox that won't load says so", async () => {
 
   expect(await screen.findByText("We couldn't load your inbox.")).toBeOnTheScreen();
   expect(markNotificationsRead).not.toHaveBeenCalled();
+});
+
+test("a buyer's accepted request opens their order", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({
+    ok: true,
+    value: [{ ...sale, kind: "request_accepted", order: sale.order && { ...sale.order, delivery_speed: "next_day", pay_by: "2026-12-13T11:00:00Z" } }],
+  });
+  await render(<Inbox />);
+
+  await fireEvent.press(await screen.findByText("Your next day request for Pink taffeta shorts was accepted. Pay by 11am on Sunday 13 December."));
+
+  expect(router.push).toHaveBeenCalledWith("/order/order-id");
 });

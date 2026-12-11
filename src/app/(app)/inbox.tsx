@@ -8,7 +8,14 @@ import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
-import { getNotifications, markNotificationsRead, type Notification, saleMessage, timeAgo } from "@/lib/notifications";
+import {
+  getNotifications,
+  markNotificationsRead,
+  type Notification,
+  notificationLink,
+  notificationMessage,
+  timeAgo,
+} from "@/lib/notifications";
 import { useSession } from "@/lib/session";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; notifications: Notification[] };
@@ -53,11 +60,11 @@ export default function Inbox() {
         {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && state.notifications.length === 0 ? (
-          <Text style={styles.muted}>Nothing yet. When you sell something, you&apos;ll hear about it here.</Text>
+          <Text style={styles.muted}>Nothing yet. Sales, requests and order updates show up here.</Text>
         ) : null}
         {state.status === "loaded"
           ? state.notifications.map((notification) =>
-              notification.order ? <SaleRow key={notification.id} notification={notification} now={now} /> : null,
+              notification.order ? <NotificationRow key={notification.id} notification={notification} now={now} /> : null,
             )
           : null}
       </View>
@@ -65,16 +72,16 @@ export default function Inbox() {
   );
 }
 
-function SaleRow({ notification, now }: { notification: Notification; now: Date }) {
+function NotificationRow({ notification, now }: { notification: Notification; now: Date }) {
   const order = notification.order;
   if (!order) {
     return null;
   }
   const photo = order.order_items[0]?.listing?.front_photo_path;
   return (
-    <Pressable accessibilityRole="link" onPress={() => router.push(`/sale/${order.id}`)} style={styles.row}>
+    <Pressable accessibilityRole="link" onPress={() => router.push(notificationLink(notification.kind, order.id))} style={styles.row}>
       <View style={styles.thumb}>{photo ? <Image source={photoUrl(photo)} style={styles.photo} contentFit="cover" /> : null}</View>
-      <Text style={styles.message}>{saleMessage(order)}</Text>
+      <Text style={styles.message}>{notificationMessage(notification.kind, order)}</Text>
       <Text style={styles.time}>{timeAgo(notification.created_at, now)}</Text>
     </Pressable>
   );

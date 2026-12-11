@@ -1,4 +1,4 @@
-import { formatDeadline, saleMessage, timeAgo } from "@/lib/notifications";
+import { formatDeadline, notificationLink, notificationMessage, saleMessage, timeAgo } from "@/lib/notifications";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -10,7 +10,7 @@ test("deadlines are shown in London time", () => {
 
 test("a sale of several pieces names the first and counts the rest", () => {
   const piece = { title: "Pink taffeta shorts", price_pence: 700, listing: null };
-  const order = { id: "o", items_pence: 3100, confirm_by: null, order_items: [piece, piece, piece] };
+  const order = { id: "o", items_pence: 3100, confirm_by: null, pay_by: null, delivery_speed: "standard" as const, order_items: [piece, piece, piece] };
 
   expect(saleMessage(order)).toBe("You sold Pink taffeta shorts and 2 more pieces for £31.");
 });
@@ -21,4 +21,25 @@ test("times are short, like the prototype's inbox", () => {
   expect(timeAgo("2026-12-11T11:50:00Z", now)).toBe("10m");
   expect(timeAgo("2026-12-11T09:00:00Z", now)).toBe("3h");
   expect(timeAgo("2026-12-09T12:00:00Z", now)).toBe("2d");
+});
+
+test("requests tell the seller when to answer, and the buyer what happened", () => {
+  const piece = { title: "Pink taffeta shorts", price_pence: 700, listing: null };
+  const order = {
+    id: "o",
+    items_pence: 700,
+    confirm_by: "2026-12-11T13:00:00Z",
+    pay_by: null,
+    delivery_speed: "same_day" as const,
+    order_items: [piece],
+  };
+
+  expect(notificationMessage("request", order)).toBe(
+    "A buyer asked for same day delivery of Pink taffeta shorts for £7. Answer by 1pm on Friday 11 December.",
+  );
+  expect(notificationMessage("request_declined", order)).toBe(
+    "Your same day request for Pink taffeta shorts was declined. You can check out with standard delivery instead.",
+  );
+  expect(notificationLink("request", "o")).toBe("/sale/o");
+  expect(notificationLink("request_declined", "o")).toBe("/order/o");
 });

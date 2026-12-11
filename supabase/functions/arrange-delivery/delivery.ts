@@ -5,7 +5,7 @@
 export type DeliverySpeed = "same_day" | "next_day" | "standard";
 
 export type ArrangeRequest =
-  | { orderId: string; action: "slots" | "drop_off" }
+  | { orderId: string; action: "slots" | "drop_off" | "decline" }
   | { orderId: string; action: "collection"; startsAt: string };
 
 const FIRST_START_HOUR = 8;
@@ -75,7 +75,7 @@ export function readRequest(body: unknown): ArrangeRequest | { message: string }
     return { message: "Choose an order." };
   }
   const action = field(body, "action");
-  if (action === "slots" || action === "drop_off") {
+  if (action === "slots" || action === "drop_off" || action === "decline") {
     return { orderId, action };
   }
   if (action === "collection") {
@@ -85,5 +85,5 @@ export function readRequest(body: unknown): ArrangeRequest | { message: string }
     }
     return { orderId, action, startsAt: new Date(startsAt).toISOString() };
   }
-  return { message: "action must be slots, collection or drop_off." };
+  return { message: "action must be slots, collection, drop_off or decline." };
 }

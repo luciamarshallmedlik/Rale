@@ -1,10 +1,15 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import OrderScreen from "@/app/(app)/order/[id]";
-import { getOrder, type Order } from "@/lib/checkout";
+import { getOrder, openPaymentPage, type Order, payForRequest } from "@/lib/checkout";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
-jest.mock("@/lib/checkout", () => ({ ...jest.requireActual("@/lib/checkout"), getOrder: jest.fn() }));
+jest.mock("@/lib/checkout", () => ({
+  ...jest.requireActual("@/lib/checkout"),
+  getOrder: jest.fn(),
+  openPaymentPage: jest.fn(),
+  payForRequest: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   router: { replace: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => ({ id: "order-id" }),
@@ -14,20 +19,29 @@ const order: Order = {
   id: "order-id",
   order_number: "RALE20481",
   status: "placed",
+  delivery_speed: "standard",
   items_pence: 4000,
   postage_pence: 499,
   fee_pence: 270,
   total_pence: 4769,
   arrives_on: "2026-12-10",
   unavailable_titles: [],
+  confirm_by: null,
+  pay_by: null,
   order_items: [
     { listing_id: "beanie", title: "Mohair beanie", price_pence: 2400 },
     { listing_id: "scarf", title: "Silk scarf", price_pence: 1600 },
   ],
 };
 
+// Only the clock is fixed, so deadlines in these orders are still ahead.
+const TIMERS = ["nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "queueMicrotask"] as const;
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.useFakeTimers({ now: new Date("2026-12-12T09:00:00Z"), doNotFake: [...TIMERS] });
+});
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 test("after paying I see Order placed, the order number, the arrival date and a receipt", async () => {
@@ -57,4 +71,40 @@ test("if a piece sold before my payment went through, I'm told which and that I 
 
   expect(await screen.findByRole("header", { name: "Payment didn't go through" })).toBeOnTheScreen();
   expect(screen.getByText("Silk scarf sold before your payment went through. You haven't been charged.")).toBeOnTheScreen();
+});
+
+test("after sending a request I'm told when the seller has to answer by", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, status: "requested", delivery_speed: "next_day", confirm_by: "2026-12-12T13:00:00Z" } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText("Request sent")).toBeOnTheScreen();
+  expect(screen.getByText(/The seller has until 1pm on Saturday 12 December to accept next day delivery/)).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
+});
+
+test("once the seller accepts, I can pay before the time runs out", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, status: "accepted", delivery_speed: "next_day", pay_by: "2026-12-12T10:00:00Z" } });
+  jest.mocked(payForRequest).mockResolvedValue({ ok: true, value: "https://checkout.stripe.test/pay" });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText(/Pay by 10am on Saturday 12 December to place your order/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Pay £47.69" }));
+
+  expect(payForRequest).toHaveBeenCalledWith("order-id");
+  expect(openPaymentPage).toHaveBeenCalledWith("https://checkout.stripe.test/pay", "order-id");
+});
+
+test("a declined request tells me I wasn't charged and can choose standard", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, status: "declined", delivery_speed: "same_day" } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText("The seller can't send it same day. You haven't been charged, and you can check out with standard delivery instead.")).toBeOnTheScreen();
+});
+
+test("an accepted request not paid in time isn't going ahead", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, status: "accepted", delivery_speed: "next_day", pay_by: "2026-12-12T08:00:00Z" } });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText("Not going ahead")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
 });

@@ -7,8 +7,9 @@ import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
-import { formatArrival, getOrder, type Order } from "@/lib/checkout";
+import { formatArrival, getOrder, openPaymentPage, type Order, payForRequest } from "@/lib/checkout";
 import { formatPrice } from "@/lib/listings";
+import { formatDeadline } from "@/lib/notifications";
 
 // Stripe tells the server about the payment a moment after the buyer comes back, so keep asking for a while.
 const CHECK_EVERY_MS = 2000;
@@ -20,7 +21,8 @@ type LoadState =
   | { status: "loaded"; order: Order | null; gaveUp: boolean };
 
 export default function OrderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // "paying" means the buyer is back from Stripe, so an accepted request is about to be paid for.
+  const { id, paying } = useLocalSearchParams<{ id: string; paying?: string }>();
   const [loaded, setLoaded] = useState<{ id: string; state: LoadState } | null>(null);
 
   useEffect(() => {
@@ -36,7 +38,8 @@ export default function OrderScreen() {
         setLoaded({ id, state: { status: "error", message: result.message } });
         return;
       }
-      const waiting = result.value?.status === "awaiting_payment";
+      const status = result.value?.status;
+      const waiting = status === "awaiting_payment" || (status === "accepted" && paying === "1");
       setLoaded({ id, state: { status: "loaded", order: result.value, gaveUp: waiting && attempt >= CHECKS } });
       if (waiting && attempt < CHECKS) {
         timer = setTimeout(() => check(attempt + 1), CHECK_EVERY_MS);
@@ -48,7 +51,7 @@ export default function OrderScreen() {
       current = false;
       clearTimeout(timer);
     };
-  }, [id]);
+  }, [id, paying]);
 
   const state: LoadState = loaded?.id === id ? loaded.state : { status: "loading" };
   return (
@@ -57,15 +60,99 @@ export default function OrderScreen() {
       <View style={styles.content}>
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && !state.order ? <Text style={styles.text}>We couldn&apos;t find that order.</Text> : null}
-        {state.status === "loading" || (state.status === "loaded" && state.order?.status === "awaiting_payment") ? (
+        {state.status === "loading" || (state.status === "loaded" && waitingForPayment(state.order, paying)) ? (
           <Waiting gaveUp={state.status === "loaded" && state.gaveUp} />
         ) : null}
         {state.status === "loaded" && state.order?.status === "placed" ? <Placed order={state.order} /> : null}
+        {state.status === "loaded" && state.order && isRequest(state.order) && !waitingForPayment(state.order, paying) ? (
+          <Request order={state.order} />
+        ) : null}
         {state.status === "loaded" && state.order && (state.order.status === "payment_failed" || state.order.status === "expired") ? (
           <NotPlaced order={state.order} />
         ) : null}
       </View>
     </ScrollView>
+  );
+}
+
+function waitingForPayment(order: Order | null, paying: string | undefined): boolean {
+  return order?.status === "awaiting_payment" || (order?.status === "accepted" && paying === "1");
+}
+
+function isRequest(order: Order): boolean {
+  return order.status === "requested" || order.status === "accepted" || order.status === "declined";
+}
+
+/** A same day or next day request: waiting for the seller, accepted and ready to pay, or not going ahead. */
+function Request({ order }: { order: Order }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
+  const now = new Date();
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    const result = await payForRequest(order.id);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    await openPaymentPage(result.value, order.id);
+  }
+
+  if (order.status === "accepted" && order.pay_by && new Date(order.pay_by) > now) {
+    return (
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.notPlaced}>
+          Request accepted
+        </Text>
+        <Text style={styles.text}>
+          The seller accepted {speed} delivery. Pay by {formatDeadline(order.pay_by)} to place your order. Arrives{" "}
+          {formatArrival(order.arrives_on)}.
+        </Text>
+        {order.order_items.map((item) => (
+          <Row key={item.listing_id} label={item.title} pence={item.price_pence} />
+        ))}
+        <Row label="Postage" pence={order.postage_pence} />
+        <Row label="Buyer protection fee" pence={order.fee_pence} />
+        <View style={styles.divider} />
+        <Row label="Total" pence={order.total_pence ?? order.items_pence + order.postage_pence + order.fee_pence} large />
+        <FormError message={error} />
+        <Button label={`Pay ${formatPrice(order.total_pence ?? order.items_pence + order.postage_pence + order.fee_pence)}`} onPress={pay} busy={busy} />
+      </View>
+    );
+  }
+  if (order.status === "requested" && order.confirm_by && new Date(order.confirm_by) > now) {
+    return (
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.notPlaced}>
+          Request sent
+        </Text>
+        <Text style={styles.text}>
+          The seller has until {formatDeadline(order.confirm_by)} to accept {speed} delivery. Your pieces are held for you, and
+          you&apos;ll pay once they accept. We&apos;ll tell you in your inbox.
+        </Text>
+      </View>
+    );
+  }
+  const reason =
+    order.status === "declined"
+      ? `The seller can't send it ${speed}.`
+      : order.status === "requested"
+        ? "The seller didn't answer in time."
+        : "The time to pay has passed.";
+  return (
+    <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.notPlaced}>
+        Not going ahead
+      </Text>
+      <Text style={styles.text}>
+        {reason} You haven&apos;t been charged, and you can check out with standard delivery instead.
+      </Text>
+      <Button label="Back to bag" onPress={() => router.replace("/bag")} />
+    </View>
   );
 }
 

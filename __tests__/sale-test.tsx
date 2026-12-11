@@ -1,12 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import SaleScreen from "@/app/(app)/sale/[id]";
-import { arrangeDelivery, getCollectionChoices } from "@/lib/delivery";
+import { arrangeDelivery, declineRequest, getCollectionChoices } from "@/lib/delivery";
 import { getSale, type Sale } from "@/lib/notifications";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/notifications", () => ({ ...jest.requireActual("@/lib/notifications"), getSale: jest.fn() }));
-jest.mock("@/lib/delivery", () => ({ ...jest.requireActual("@/lib/delivery"), arrangeDelivery: jest.fn(), getCollectionChoices: jest.fn() }));
+jest.mock("@/lib/delivery", () => ({
+  ...jest.requireActual("@/lib/delivery"),
+  arrangeDelivery: jest.fn(),
+  declineRequest: jest.fn(),
+  getCollectionChoices: jest.fn(),
+}));
 jest.mock("react-native-qrcode-svg", () => {
   const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
   return ({ value }: { value: string }) => <Text>QR code for {value}</Text>;
@@ -36,6 +41,7 @@ const sale: Sale = {
   delivery_postcode: "E8 3PN",
   arrives_on: "2026-12-12",
   confirm_by: "2026-12-13T10:00:00Z",
+  pay_by: null,
   order_items: [
     { listing_id: "a", title: "Pink taffeta shorts", price_pence: 700 },
     { listing_id: "b", title: "Cocoon midi skirt", price_pence: 2400 },
@@ -55,13 +61,35 @@ test("a seller sees what sold, their payout, where it's going and when to confir
   expect(screen.getByText("Next day to London, E8 3PN")).toBeOnTheScreen();
 });
 
-test("a same day sale says it switches to next day if not confirmed in time", async () => {
-  jest.mocked(getSale).mockResolvedValue({ ok: true, value: { ...sale, delivery_speed: "same_day" } });
+test("a same day or next day request asks the seller to accept by booking, or to decline", async () => {
+  jest.mocked(getSale)
+    .mockResolvedValueOnce({ ok: true, value: { ...sale, status: "requested" } })
+    .mockResolvedValueOnce({ ok: true, value: { ...sale, status: "declined" } });
+  jest.mocked(declineRequest).mockResolvedValue({ ok: true, value: null });
   await render(<SaleScreen />);
 
-  expect(
-    await screen.findByText("Book a collection or choose to drop it off in time to keep it same day. Otherwise it switches to next day."),
-  ).toBeOnTheScreen();
+  expect(await screen.findByText("Answer by 10am on Sunday 13 December")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Book a collection" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Decline request" }));
+
+  expect(declineRequest).toHaveBeenCalledWith("order-id");
+  expect(await screen.findByText("You declined this request.")).toBeOnTheScreen();
+});
+
+test("once a request is accepted, the seller waits for the buyer to pay", async () => {
+  jest.mocked(getSale).mockResolvedValue({
+    ok: true,
+    value: {
+      ...sale,
+      status: "accepted",
+      pay_by: "2026-12-12T10:00:00Z",
+      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890" },
+    },
+  });
+  await render(<SaleScreen />);
+
+  expect(await screen.findByText("You accepted. The buyer has until 10am on Saturday 12 December to pay, and we'll tell you when they do.")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Decline request" })).toBeNull();
 });
 
 test("the seller books a 2-hour collection window, and then sees the courier's code", async () => {

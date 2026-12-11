@@ -91,6 +91,19 @@ Deno.serve(async (request) => {
     return json({ error: "A price just changed. Go back to your bag and try again." }, 409);
   }
 
+  const summary = {
+    order_id: order.id,
+    items_pence: order.items_pence,
+    postage_pence: order.postage_pence,
+    fee_pence: order.fee_pence,
+    total_pence: order.total_pence,
+    arrives_on: order.arrives_on,
+  };
+  // Same day and next day are requests: the buyer pays only after the seller accepts (delivery-request).
+  if (checkout.deliverySpeed !== "standard") {
+    return json({ ...summary, checkout_url: null, is_request: true });
+  }
+
   const items = priced.pieces.filter((piece) => checkout.listingIds.includes(piece.id));
   const line = (name: string, pence: number) => ({
     quantity: 1,
@@ -121,15 +134,7 @@ Deno.serve(async (request) => {
     if (sessionError) {
       throw sessionError;
     }
-    return json({
-      order_id: order.id,
-      checkout_url: session.url,
-      items_pence: order.items_pence,
-      postage_pence: order.postage_pence,
-      fee_pence: order.fee_pence,
-      total_pence: order.total_pence,
-      arrives_on: order.arrives_on,
-    });
+    return json({ ...summary, checkout_url: session.url, is_request: false });
   } catch (error) {
     console.error("Opening Stripe checkout failed", order.id, error);
     // The buyer can't pay for this order, so close it rather than leave it waiting forever.

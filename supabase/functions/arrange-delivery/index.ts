@@ -1,5 +1,6 @@
-// O2: the seller confirms a sale by booking a collection or choosing to drop the parcel off.
-// "slots" lists the collection windows; "collection" books one; "drop_off" gets a drop off code.
+// O2: the seller confirms a sale (or accepts a same day or next day request) by booking a collection or
+// choosing to drop the parcel off. "slots" lists the collection windows; "collection" books one;
+// "drop_off" gets a drop off code; "decline" turns a request down.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 import { bookCollection, registerDropOff } from "./courier.ts";
@@ -60,8 +61,21 @@ Deno.serve(async (request) => {
     return json({ error: "Delivery for this sale is already arranged." }, 409);
   }
   const now = new Date();
+  const tooLate = order.status === "requested" ? "The time to answer this request has passed." : "The deadline to confirm this sale has passed.";
   if (!order.confirm_by || now > new Date(order.confirm_by)) {
-    return json({ error: "The deadline to confirm this sale has passed." }, 409);
+    return json({ error: tooLate }, 409);
+  }
+
+  if (arrange.action === "decline") {
+    if (order.status !== "requested") {
+      return json({ error: "Only a request can be declined." }, 409);
+    }
+    const { error } = await admin.rpc("decline_request", { p_order_id: arrange.orderId, p_seller_id: sellerId });
+    if (error) {
+      console.error("Declining request failed", error);
+      return json({ error: error.code === "22023" ? tooLate : TRY_AGAIN }, error.code === "22023" ? 409 : 500);
+    }
+    return json({ declined: true });
   }
 
   const slots = collectionSlots(order.delivery_speed, now);
@@ -98,7 +112,7 @@ Deno.serve(async (request) => {
     });
     if (error) {
       console.error("Saving shipment failed", error);
-      return json({ error: error.code === "22023" ? "The deadline to confirm this sale has passed." : TRY_AGAIN }, error.code === "22023" ? 409 : 500);
+      return json({ error: error.code === "22023" ? tooLate : TRY_AGAIN }, error.code === "22023" ? 409 : 500);
     }
   } catch (error) {
     console.error("Booking with the courier failed", error);

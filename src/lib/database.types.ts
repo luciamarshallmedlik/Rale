@@ -450,6 +450,7 @@ export type Database = {
           id: string
           items_pence: number
           order_number: string
+          pay_by: string | null
           placed_at: string | null
           postage_pence: number
           seller_id: string
@@ -474,6 +475,7 @@ export type Database = {
           id?: string
           items_pence: number
           order_number?: string
+          pay_by?: string | null
           placed_at?: string | null
           postage_pence: number
           seller_id: string
@@ -497,6 +499,7 @@ export type Database = {
           id?: string
           items_pence?: number
           order_number?: string
+          pay_by?: string | null
           placed_at?: string | null
           postage_pence?: number
           seller_id?: string
@@ -871,6 +874,7 @@ export type Database = {
           id: string
           items_pence: number
           order_number: string
+          pay_by: string | null
           placed_at: string | null
           postage_pence: number
           seller_id: string
@@ -887,6 +891,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      decline_request: {
+        Args: { p_order_id: string; p_seller_id: string }
+        Returns: undefined
+      }
       delete_listing: { Args: { p_listing_id: string }; Returns: undefined }
       delivery_to_arrange: {
         Args: { p_order_id: string; p_seller_id: string }
@@ -896,6 +904,7 @@ export type Database = {
           confirm_by: string
           delivery_speed: Database["public"]["Enums"]["delivery_speed"]
           order_number: string
+          status: Database["public"]["Enums"]["order_status"]
         }[]
       }
       expire_order: { Args: { p_order_id: string }; Returns: undefined }
@@ -917,7 +926,24 @@ export type Database = {
           title: string
         }[]
       }
+      listing_held: {
+        Args: { p_except: string; p_listing_id: string }
+        Returns: boolean
+      }
       postcode_in_london: { Args: { p_postcode: string }; Returns: boolean }
+      request_to_pay: {
+        Args: { p_buyer_id: string; p_order_id: string }
+        Returns: {
+          fee_pence: number
+          items_pence: number
+          order_id: string
+          pay_by: string
+          postage_pence: number
+          prices: number[]
+          stripe_checkout_session_id: string
+          titles: string[]
+        }[]
+      }
       save_listing: {
         Args: {
           p_brand_id?: number
@@ -992,6 +1018,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      send_request: {
+        Args: { p_buyer_id: string; p_order_id: string }
+        Returns: undefined
+      }
       set_collection_address: {
         Args: { p_address: string; p_postcode: string; p_town: string }
         Returns: boolean
@@ -1017,8 +1047,19 @@ export type Database = {
     Enums: {
       delivery_speed: "same_day" | "next_day" | "standard"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
-      notification_kind: "sale"
-      order_status: "awaiting_payment" | "placed" | "payment_failed" | "expired"
+      notification_kind:
+        | "sale"
+        | "request"
+        | "request_accepted"
+        | "request_declined"
+      order_status:
+        | "awaiting_payment"
+        | "placed"
+        | "payment_failed"
+        | "expired"
+        | "requested"
+        | "accepted"
+        | "declined"
       payout_status: "pending" | "sent"
       shipment_method: "collection" | "drop_off"
     }
@@ -1153,8 +1194,21 @@ export const Constants = {
     Enums: {
       delivery_speed: ["same_day", "next_day", "standard"],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
-      notification_kind: ["sale"],
-      order_status: ["awaiting_payment", "placed", "payment_failed", "expired"],
+      notification_kind: [
+        "sale",
+        "request",
+        "request_accepted",
+        "request_declined",
+      ],
+      order_status: [
+        "awaiting_payment",
+        "placed",
+        "payment_failed",
+        "expired",
+        "requested",
+        "accepted",
+        "declined",
+      ],
       payout_status: ["pending", "sent"],
       shipment_method: ["collection", "drop_off"],
     },

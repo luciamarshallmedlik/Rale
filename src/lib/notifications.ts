@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { type Href, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
 import type { Database } from "@/lib/database.types";
@@ -13,12 +13,12 @@ type ShipmentRow = Database["public"]["Tables"]["shipments"]["Row"];
 type SoldPiece = Pick<OrderItemRow, "title" | "price_pence"> & { listing: { front_photo_path: string | null } | null };
 
 export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at"> & {
-  order: (Pick<OrderRow, "id" | "items_pence" | "confirm_by"> & { order_items: SoldPiece[] }) | null;
+  order: (Pick<OrderRow, "id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
 };
 
 export type Sale = Pick<
   OrderRow,
-  "id" | "order_number" | "status" | "items_pence" | "delivery_speed" | "delivery_town" | "delivery_postcode" | "arrives_on" | "confirm_by"
+  "id" | "order_number" | "status" | "items_pence" | "delivery_speed" | "delivery_town" | "delivery_postcode" | "arrives_on" | "confirm_by" | "pay_by"
 > & {
   order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
   shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference"> | null;
@@ -30,7 +30,7 @@ export async function getNotifications(): Promise<Result<Notification[]>> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, kind, created_at, read_at, order:orders (id, items_pence, confirm_by, order_items (title, price_pence, listing:listings (front_photo_path)))",
+      "id, kind, created_at, read_at, order:orders (id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path)))",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -87,7 +87,7 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference)",
+      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference)",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -98,12 +98,40 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   return { ok: true, value: data };
 }
 
-/** "You sold Pink taffeta shorts and 1 more piece for £30. Confirm by 3:45pm on Friday 11 December." */
-export function saleMessage(order: NonNullable<Notification["order"]>): string {
+type NotifiedOrder = NonNullable<Notification["order"]>;
+
+function pieces(order: NotifiedOrder): string {
   const [first, ...rest] = order.order_items;
   const more = rest.length === 0 ? "" : ` and ${rest.length} more ${rest.length === 1 ? "piece" : "pieces"}`;
+  return `${first?.title ?? "a piece"}${more}`;
+}
+
+/** "You sold Pink taffeta shorts and 1 more piece for £30. Confirm by 3:45pm on Friday 11 December." */
+export function saleMessage(order: NotifiedOrder): string {
   const deadline = order.confirm_by ? ` Confirm by ${formatDeadline(order.confirm_by)}.` : "";
-  return `You sold ${first?.title ?? "a piece"}${more} for ${formatPrice(order.items_pence)}.${deadline}`;
+  return `You sold ${pieces(order)} for ${formatPrice(order.items_pence)}.${deadline}`;
+}
+
+/** What a notification says in the inbox. */
+export function notificationMessage(kind: Notification["kind"], order: NotifiedOrder): string {
+  const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
+  switch (kind) {
+    case "sale":
+      return saleMessage(order);
+    case "request":
+      return `A buyer asked for ${speed} delivery of ${pieces(order)} for ${formatPrice(order.items_pence)}.${
+        order.confirm_by ? ` Answer by ${formatDeadline(order.confirm_by)}.` : ""
+      }`;
+    case "request_accepted":
+      return `Your ${speed} request for ${pieces(order)} was accepted.${order.pay_by ? ` Pay by ${formatDeadline(order.pay_by)}.` : ""}`;
+    case "request_declined":
+      return `Your ${speed} request for ${pieces(order)} was declined. You can check out with standard delivery instead.`;
+  }
+}
+
+/** Where tapping a notification goes: sellers to the sale, buyers to their order. */
+export function notificationLink(kind: Notification["kind"], orderId: string): Href {
+  return kind === "sale" || kind === "request" ? `/sale/${orderId}` : `/order/${orderId}`;
 }
 
 /** "3:45pm on Friday 11 December", in London time. */

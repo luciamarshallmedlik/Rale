@@ -1,8 +1,7 @@
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
@@ -18,7 +17,9 @@ import {
   type DeliveryAddress,
   formatArrival,
   getLastAddress,
+  openPaymentPage,
   sameDayOpen,
+  sendRequest,
   startCheckout,
 } from "@/lib/checkout";
 import { DELIVERY_SPEEDS, type DeliverySpeed, formatPrice, getPostagePrices, type PostagePrices } from "@/lib/listings";
@@ -128,14 +129,21 @@ function CheckoutSteps({ group, postage, lastAddress }: StepsProps) {
   }
 
   async function pay(checkout: CheckoutStarted) {
-    if (Platform.OS === "web") {
-      window.location.assign(checkout.checkoutUrl);
+    if (checkout.checkoutUrl) {
+      await openPaymentPage(checkout.checkoutUrl, checkout.orderId);
+    }
+  }
+
+  async function request(checkout: CheckoutStarted) {
+    setBusy(true);
+    setProblem(null);
+    const result = await sendRequest(checkout.orderId);
+    setBusy(false);
+    if (!result.ok) {
+      setProblem({ message: result.message, unavailable: [] });
       return;
     }
-    const result = await WebBrowser.openAuthSessionAsync(checkout.checkoutUrl, Linking.createURL("/"));
-    if (result.type === "success") {
-      router.replace(`/order/${checkout.orderId}`);
-    }
+    router.replace(`/order/${checkout.orderId}`);
   }
 
   const firstName = group.sellerName.split(" ")[0];
@@ -167,11 +175,23 @@ function CheckoutSteps({ group, postage, lastAddress }: StepsProps) {
           <Row label="Buyer protection fee" pence={started.feePence} />
           <View style={styles.divider} />
           <Row label="Total" pence={started.totalPence} large />
-          <Text style={styles.small}>
-            You&apos;ll pay on Stripe&apos;s secure page, with Apple Pay, Google Pay or card. {firstName} gets the full price of
-            every piece.
-          </Text>
-          <Button label={`Pay ${formatPrice(started.totalPence)}`} onPress={() => pay(started)} />
+          {started.isRequest ? (
+            <>
+              <Text style={styles.small}>
+                {firstName} needs to accept {speed === "same_day" ? "same day" : "next day"} delivery first. Once they do, you&apos;ll
+                have an hour to pay on Stripe&apos;s secure page. Your pieces are held for you until then.
+              </Text>
+              <Button label="Send request" onPress={() => request(started)} busy={busy} />
+            </>
+          ) : (
+            <>
+              <Text style={styles.small}>
+                You&apos;ll pay on Stripe&apos;s secure page, with Apple Pay, Google Pay or card. {firstName} gets the full price of
+                every piece.
+              </Text>
+              <Button label={`Pay ${formatPrice(started.totalPence)}`} onPress={() => pay(started)} />
+            </>
+          )}
           <Button label="Change delivery" variant="secondary" onPress={() => setStarted(null)} />
         </>
       ) : (

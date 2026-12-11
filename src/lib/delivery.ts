@@ -42,6 +42,15 @@ export async function arrangeDelivery(orderId: string, startsAt: string | null):
   return { ok: true, value: null };
 }
 
+/** Turns down a same day or next day request. The buyer can check out with standard instead. */
+export async function declineRequest(orderId: string): Promise<Result<null>> {
+  const { data, error } = await supabase.functions.invoke("arrange-delivery", { body: { order_id: orderId, action: "decline" } });
+  if (error || field(data, "declined") !== true) {
+    return problem(error, data, "Declining request");
+  }
+  return { ok: true, value: null };
+}
+
 /** "Friday 11 December", in London time. */
 export function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" });
