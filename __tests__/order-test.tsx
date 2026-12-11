@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
+import { router } from "expo-router";
+
 import OrderScreen from "@/app/(app)/order/[id]";
 import { getOrder, openPaymentPage, type Order, payForRequest } from "@/lib/checkout";
 
@@ -29,6 +31,7 @@ const order: Order = {
   confirm_by: null,
   pay_by: null,
   shipment: null,
+  dispute: null,
   order_items: [
     { listing_id: "beanie", title: "Mohair beanie", price_pence: 2400 },
     { listing_id: "scarf", title: "Silk scarf", price_pence: 1600 },
@@ -126,7 +129,7 @@ test("an order the seller didn't confirm in time says it was cancelled and refun
 });
 
 test("a placed order shows where the parcel is", async () => {
-  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, shipment: { method: "collection", tracking: "collected" } } });
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, shipment: { method: "collection", tracking: "collected", delivered_at: null } } });
   await render(<OrderScreen />);
 
   expect(await screen.findByLabelText("Tracking: Collected")).toBeOnTheScreen();
@@ -134,9 +137,39 @@ test("a placed order shows where the parcel is", async () => {
 });
 
 test("a failed delivery shows on the tracking", async () => {
-  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, shipment: { method: "drop_off", tracking: "failed" } } });
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, shipment: { method: "drop_off", tracking: "failed", delivered_at: null } } });
   await render(<OrderScreen />);
 
   expect(await screen.findByText("Delivery failed")).toBeOnTheScreen();
   expect(screen.getByText("Awaiting drop off")).toBeOnTheScreen();
+});
+
+test("a delivered order can have a problem reported within 2 days", async () => {
+  jest.mocked(getOrder).mockResolvedValue({
+    ok: true,
+    value: { ...order, shipment: { method: "collection", tracking: "delivered", delivered_at: "2026-12-11T15:00:00Z" } },
+  });
+  await render(<OrderScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Report a problem" }));
+  expect(router.push).toHaveBeenCalledWith("/report-problem/order-id");
+});
+
+test("after 2 days a problem can't be reported", async () => {
+  jest.mocked(getOrder).mockResolvedValue({
+    ok: true,
+    value: { ...order, shipment: { method: "collection", tracking: "delivered", delivered_at: "2026-12-10T08:00:00Z" } },
+  });
+  await render(<OrderScreen />);
+
+  expect(await screen.findByText("Delivered")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
+});
+
+test("an order with a reported problem links to it", async () => {
+  jest.mocked(getOrder).mockResolvedValue({ ok: true, value: { ...order, dispute: { status: "awaiting_seller" } } });
+  await render(<OrderScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "View the problem you reported" }));
+  expect(router.push).toHaveBeenCalledWith("/dispute/order-id");
 });

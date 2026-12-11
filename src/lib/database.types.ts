@@ -290,6 +290,102 @@ export type Database = {
         }
         Relationships: []
       }
+      disputes: {
+        Row: {
+          buyer_id: string
+          closed_at: string | null
+          created_at: string
+          description: string
+          escalated_at: string | null
+          escalated_by: string | null
+          id: string
+          order_id: string
+          partial_refund_pence: number | null
+          photo_paths: string[]
+          reason: Database["public"]["Enums"]["dispute_reason"]
+          respond_by: string
+          responded_at: string | null
+          seller_id: string
+          seller_missed: boolean
+          seller_photo_paths: string[]
+          seller_reply: string | null
+          status: Database["public"]["Enums"]["dispute_status"]
+          stripe_refund_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          closed_at?: string | null
+          created_at?: string
+          description: string
+          escalated_at?: string | null
+          escalated_by?: string | null
+          id?: string
+          order_id: string
+          partial_refund_pence?: number | null
+          photo_paths?: string[]
+          reason: Database["public"]["Enums"]["dispute_reason"]
+          respond_by: string
+          responded_at?: string | null
+          seller_id: string
+          seller_missed?: boolean
+          seller_photo_paths?: string[]
+          seller_reply?: string | null
+          status?: Database["public"]["Enums"]["dispute_status"]
+          stripe_refund_id?: string | null
+        }
+        Update: {
+          buyer_id?: string
+          closed_at?: string | null
+          created_at?: string
+          description?: string
+          escalated_at?: string | null
+          escalated_by?: string | null
+          id?: string
+          order_id?: string
+          partial_refund_pence?: number | null
+          photo_paths?: string[]
+          reason?: Database["public"]["Enums"]["dispute_reason"]
+          respond_by?: string
+          responded_at?: string | null
+          seller_id?: string
+          seller_missed?: boolean
+          seller_photo_paths?: string[]
+          seller_reply?: string | null
+          status?: Database["public"]["Enums"]["dispute_status"]
+          stripe_refund_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disputes_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disputes_escalated_by_fkey"
+            columns: ["escalated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disputes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disputes_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_offer_floors: {
         Row: {
           listing_id: string
@@ -1138,6 +1234,10 @@ export type Database = {
         Args: { p_from: string; p_minutes: number }
         Returns: string
       }
+      answer_dispute: {
+        Args: { p_action: string; p_order_id: string; p_user_id: string }
+        Returns: string
+      }
       answer_offer: {
         Args: {
           p_action: string
@@ -1294,6 +1394,10 @@ export type Database = {
           title: string
         }[]
       }
+      lapse_dispute_responses: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       lapse_requests: { Args: Record<PropertyKey, never>; Returns: number }
       listing_held: {
         Args: { p_buyer_id: string; p_except: string; p_listing_id: string }
@@ -1314,6 +1418,10 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
+      mark_partial_refunded: {
+        Args: { p_order_id: string; p_refund_id: string }
+        Returns: boolean
+      }
       mark_payout_sent: {
         Args: { p_payout_id: string; p_transfer_id: string }
         Returns: boolean
@@ -1322,10 +1430,31 @@ export type Database = {
         Args: { p_at: string; p_buyer_id: string; p_listing_id: string }
         Returns: number
       }
+      open_dispute: {
+        Args: {
+          p_buyer_id: string
+          p_description: string
+          p_order_id: string
+          p_photo_paths: string[]
+          p_reason: Database["public"]["Enums"]["dispute_reason"]
+        }
+        Returns: string
+      }
       orders_to_cancel: {
         Args: Record<PropertyKey, never>
         Returns: {
           order_id: string
+          stripe_payment_intent_id: string
+        }[]
+      }
+      own_dispute_photos: {
+        Args: { p_order_id: string; p_paths: string[]; p_user_id: string }
+        Returns: boolean
+      }
+      partial_refund_to_send: {
+        Args: { p_buyer_id: string; p_order_id: string }
+        Returns: {
+          amount_pence: number
           stripe_payment_intent_id: string
         }[]
       }
@@ -1378,6 +1507,17 @@ export type Database = {
           stripe_checkout_session_id: string
           titles: string[]
         }[]
+      }
+      respond_to_dispute: {
+        Args: {
+          p_action: string
+          p_amount_pence: number
+          p_order_id: string
+          p_photo_paths: string[]
+          p_reply: string
+          p_seller_id: string
+        }
+        Returns: string
       }
       save_listing: {
         Args: {
@@ -1494,6 +1634,21 @@ export type Database = {
     }
     Enums: {
       delivery_speed: "same_day" | "next_day" | "standard"
+      dispute_reason:
+        | "wrong_item"
+        | "wrong_size"
+        | "undisclosed_damage"
+        | "not_authentic"
+        | "didnt_arrive"
+        | "other"
+      dispute_status:
+        | "awaiting_seller"
+        | "partial_offered"
+        | "seller_replied"
+        | "return_due"
+        | "partially_refunded"
+        | "withdrawn"
+        | "escalated"
       listing_status: "draft" | "live" | "unavailable" | "sold" | "deleted"
       notification_kind:
         | "sale"
@@ -1511,6 +1666,12 @@ export type Database = {
         | "offer_countered"
         | "offer_accepted"
         | "offer_declined"
+        | "dispute_opened"
+        | "dispute_answered"
+        | "dispute_return_due"
+        | "dispute_refunded"
+        | "dispute_escalated"
+        | "dispute_withdrawn"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -1667,6 +1828,23 @@ export const Constants = {
   public: {
     Enums: {
       delivery_speed: ["same_day", "next_day", "standard"],
+      dispute_reason: [
+        "wrong_item",
+        "wrong_size",
+        "undisclosed_damage",
+        "not_authentic",
+        "didnt_arrive",
+        "other",
+      ],
+      dispute_status: [
+        "awaiting_seller",
+        "partial_offered",
+        "seller_replied",
+        "return_due",
+        "partially_refunded",
+        "withdrawn",
+        "escalated",
+      ],
       listing_status: ["draft", "live", "unavailable", "sold", "deleted"],
       notification_kind: [
         "sale",
@@ -1684,6 +1862,12 @@ export const Constants = {
         "offer_countered",
         "offer_accepted",
         "offer_declined",
+        "dispute_opened",
+        "dispute_answered",
+        "dispute_return_due",
+        "dispute_refunded",
+        "dispute_escalated",
+        "dispute_withdrawn",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

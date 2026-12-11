@@ -47,6 +47,7 @@ const sale: Sale = {
     { listing_id: "b", title: "Cocoon midi skirt", price_pence: 2400 },
   ],
   shipment: null,
+  dispute: null,
 };
 
 test("a seller sees what sold, their payout, where it's going and when to confirm by", async () => {

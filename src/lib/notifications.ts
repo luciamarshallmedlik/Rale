@@ -27,6 +27,7 @@ export type Sale = Pick<
 > & {
   order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
   shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference" | "tracking"> | null;
+  dispute: Pick<Database["public"]["Tables"]["disputes"]["Row"], "status"> | null;
 };
 
 const LOAD_ERROR = "We couldn't load your inbox. Check your connection and try again.";
@@ -96,7 +97,7 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking)",
+      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking), dispute:disputes (status)",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -175,11 +176,27 @@ export function notificationMessage(kind: Exclude<Notification["kind"], OfferKin
       return `Your payout of ${formatPrice(order.items_pence)} for ${pieces(order)} is on its way to your bank.`;
     case "order_cancelled":
       return `Your order of ${pieces(order)} was cancelled because the seller didn't confirm it in time. You've been refunded in full.`;
+    case "dispute_opened":
+      return `The buyer reported a problem with ${pieces(order)}. Answer within 2 days. Your payout is held until it's sorted.`;
+    case "dispute_answered":
+      return `The seller answered the problem you reported with ${pieces(order)}.`;
+    case "dispute_return_due":
+      return `${pieces(order)} is going back to the seller for a full refund.`;
+    case "dispute_refunded":
+      return `The problem with ${pieces(order)} was settled with a partial refund.`;
+    case "dispute_escalated":
+      return `The problem with ${pieces(order)} was passed to RALE. We'll decide within 3 working days.`;
+    case "dispute_withdrawn":
+      return `The buyer closed the problem they reported with ${pieces(order)}. Your payout is no longer held.`;
   }
 }
 
-/** Where tapping a notification goes: the seller to their sale, the buyer to their order. */
-export function notificationLink(orderId: string, isSeller: boolean): Href {
+/** Where tapping a notification goes: a dispute update to the dispute, otherwise the seller to their sale
+ * and the buyer to their order. */
+export function notificationLink(orderId: string, isSeller: boolean, kind?: Notification["kind"]): Href {
+  if (kind?.startsWith("dispute_")) {
+    return `/dispute/${orderId}`;
+  }
   return isSeller ? `/sale/${orderId}` : `/order/${orderId}`;
 }
 

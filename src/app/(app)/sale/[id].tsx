@@ -1,8 +1,9 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BackButton } from "@/components/back-button";
+import { Button } from "@/components/button";
 import { ArrangeDelivery, ShipmentCard } from "@/components/arrange-delivery";
 import { FormError } from "@/components/form-error";
 import { MessageButton } from "@/components/message-button";
@@ -97,6 +98,9 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
       ) : null}
       {sale.status === "placed" || sale.status === "requested" || sale.status === "accepted" ? (
         <MessageButton about={{ orderId: sale.id }} label="Message the buyer" />
+      ) : null}
+      {sale.dispute ? (
+        <Button label="See the buyer's problem and answer" onPress={() => router.push(`/dispute/${sale.id}`)} />
       ) : null}
       <View style={styles.card}>
         {sale.order_items.map((item) => (

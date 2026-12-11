@@ -1,5 +1,6 @@
-// O3 and C4: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and refunds
-// standard orders the seller didn't confirm, and sends sellers the payouts released 2 days after delivery.
+// O3, C4 and R3: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and refunds
+// standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, and sends
+// sellers the payouts released 2 days after delivery.
 // Every step is safe to repeat, so a failed run is retried next time.
 // Needs the STRIPE_SECRET_KEY and CRON_SECRET secrets. Deployed with --no-verify-jwt: the cron secret is the check.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -26,6 +27,11 @@ Deno.serve(async (request) => {
   const { data: lapsed, error: lapseError } = await admin.rpc("lapse_requests");
   if (lapseError) {
     console.error("Lapsing requests failed", lapseError);
+  }
+
+  const { error: disputeError } = await admin.rpc("lapse_dispute_responses");
+  if (disputeError) {
+    console.error("Settling unanswered disputes failed", disputeError);
   }
 
   const { data: due, error: dueError } = await admin.rpc("orders_to_cancel");

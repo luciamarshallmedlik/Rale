@@ -9,6 +9,7 @@ import { TrackingSteps } from "@/components/tracking-steps";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
+import { canOpenDispute } from "@/lib/disputes";
 import { formatArrival, getOrder, openPaymentPage, type Order, payForRequest } from "@/lib/checkout";
 import { formatPrice } from "@/lib/listings";
 import { formatDeadline } from "@/lib/notifications";
@@ -212,6 +213,12 @@ function Placed({ order }: { order: Order }) {
         <Row label="Total paid" pence={order.total_pence ?? order.items_pence + order.postage_pence + order.fee_pence} large />
       </View>
       <MessageButton about={{ orderId: order.id }} label="Message the seller" />
+      {order.dispute ? (
+        <Button label="View the problem you reported" variant="secondary" onPress={() => router.push(`/dispute/${order.id}`)} />
+      ) : null}
+      {!order.dispute && canOpenDispute(order.shipment?.delivered_at ?? null, new Date()) ? (
+        <Button label="Report a problem" variant="secondary" onPress={() => router.push(`/report-problem/${order.id}`)} />
+      ) : null}
       <Button label="Keep shopping" onPress={() => router.replace("/shop")} />
       <Button label="Back to bag" variant="secondary" onPress={() => router.replace("/bag")} />
     </>

@@ -104,7 +104,7 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
   } else if (order && !isOfferKind(kind)) {
     content = {
       message: notificationMessage(kind, order),
-      link: notificationLink(order.id, order.seller_id === userId),
+      link: notificationLink(order.id, order.seller_id === userId, kind),
       photo: order.order_items[0]?.listing?.front_photo_path,
     };
   }
