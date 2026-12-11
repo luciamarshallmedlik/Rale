@@ -1119,6 +1119,7 @@ export type Database = {
           avatar_path: string | null
           bio: string
           created_at: string
+          deleted_at: string | null
           display_name: string
           id: string
           is_suspended: boolean
@@ -1133,6 +1134,7 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           created_at?: string
+          deleted_at?: string | null
           display_name: string
           id: string
           is_suspended?: boolean
@@ -1146,6 +1148,7 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           created_at?: string
+          deleted_at?: string | null
           display_name?: string
           id?: string
           is_suspended?: boolean
@@ -1520,6 +1523,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_deletion_blockers: {
+        Args: { p_user_id: string }
+        Returns: string[]
+      }
       add_daytime_minutes: {
         Args: { p_from: string; p_minutes: number }
         Returns: string
@@ -1658,6 +1665,7 @@ export type Database = {
         Args: { p_order_id: string; p_seller_id: string }
         Returns: undefined
       }
+      delete_account_data: { Args: { p_user_id: string }; Returns: boolean }
       delete_listing: { Args: { p_listing_id: string }; Returns: undefined }
       delivery_to_arrange: {
         Args: { p_order_id: string; p_seller_id: string }
@@ -1730,6 +1738,10 @@ export type Database = {
       mark_return_refunded: {
         Args: { p_order_id: string; p_refund_id: string }
         Returns: boolean
+      }
+      my_account_deletion_blockers: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       my_listing_views: {
         Args: Record<PropertyKey, never>

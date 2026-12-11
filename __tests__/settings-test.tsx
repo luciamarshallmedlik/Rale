@@ -52,6 +52,7 @@ test("settings is grouped as in the prototype and opens each page", async () => 
     ["Addresses", "/addresses"],
     ["Payment methods", "/payment-methods"],
     ["Blocked accounts", "/blocked-accounts"],
+    ["Delete account", "/delete-account"],
   ];
   for (const [label, href] of pages) {
     fireEvent.press(screen.getByRole("link", { name: label }));
