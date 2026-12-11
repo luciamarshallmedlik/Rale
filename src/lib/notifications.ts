@@ -16,7 +16,8 @@ type SoldPiece = Pick<OrderItemRow, "title" | "price_pence"> & { listing: { fron
 
 type OfferRow = Database["public"]["Tables"]["offers"]["Row"];
 
-export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at"> & {
+export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at" | "price_pence"> & {
+  listing: { id: string; title: string; front_photo_path: string | null } | null;
   offer: (Pick<OfferRow, "id" | "seller_id" | "amount_pence" | "counter_pence"> & { listing: { title: string; front_photo_path: string | null } | null }) | null;
   order: (Pick<OrderRow, "id" | "seller_id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
 };
@@ -37,7 +38,7 @@ export async function getNotifications(): Promise<Result<Notification[]>> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, kind, created_at, read_at, order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
+      "id, kind, created_at, read_at, price_pence, listing:listings (id, title, front_photo_path), order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -134,6 +135,11 @@ export function isTaxKind(kind: Notification["kind"]): kind is TaxKind {
   return (TAX_KINDS as readonly string[]).includes(kind);
 }
 
+/** D6: a piece I saved got cheaper. */
+export function priceDropMessage(title: string, pricePence: number | null): string {
+  return pricePence === null ? `${title}, which you saved, is cheaper now.` : `${title}, which you saved, is now ${formatPrice(pricePence)}.`;
+}
+
 /** What a tax notification (T6) says in the inbox. */
 export function taxMessage(kind: TaxKind): string {
   return kind === "tax_payouts_held"
@@ -164,7 +170,7 @@ export function offerMessage(kind: OfferKind, offer: NotifiedOffer, isSeller: bo
 }
 
 /** What an order notification says in the inbox. */
-export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind>, order: NotifiedOrder): string {
+export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind | "price_drop">, order: NotifiedOrder): string {
   const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
   switch (kind) {
     case "sale":

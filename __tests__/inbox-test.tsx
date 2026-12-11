@@ -26,6 +26,8 @@ const sale: Notification = {
   id: "n1",
   kind: "sale",
   offer: null,
+  listing: null,
+  price_pence: null,
   created_at: new Date(Date.now() - 10 * 60000).toISOString(),
   read_at: null,
   order: {
@@ -141,4 +143,17 @@ test("a request for tax details opens the tax details screen", async () => {
   );
 
   expect(router.push).toHaveBeenCalledWith("/tax-details");
+});
+
+test("a saved piece that got cheaper shows its new price and opens the listing", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({
+    ok: true,
+    value: [{ ...sale, kind: "price_drop", order: null, price_pence: 3500, listing: { id: "listing-id", title: "Velvet blazer", front_photo_path: null } }],
+  });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  await fireEvent.press(await screen.findByText("Velvet blazer, which you saved, is now £35."));
+
+  expect(router.push).toHaveBeenCalledWith("/listing/listing-id");
 });

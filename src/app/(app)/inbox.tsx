@@ -18,6 +18,7 @@ import {
   notificationLink,
   notificationMessage,
   offerMessage,
+  priceDropMessage,
   taxMessage,
   timeAgo,
 } from "@/lib/notifications";
@@ -99,9 +100,13 @@ export default function Inbox() {
 }
 
 function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
-  const { order, offer, kind } = notification;
+  const { order, offer, listing, kind } = notification;
   let content: { message: string; link: Href; photo: string | null | undefined } | null = null;
-  if (isTaxKind(kind)) {
+  if (kind === "price_drop") {
+    content = listing
+      ? { message: priceDropMessage(listing.title, notification.price_pence), link: `/listing/${listing.id}`, photo: listing.front_photo_path }
+      : null;
+  } else if (isTaxKind(kind)) {
     content = { message: taxMessage(kind), link: "/tax-details", photo: null };
   } else if (offer && isOfferKind(kind)) {
     content = { message: offerMessage(kind, offer, offer.seller_id === userId), link: `/offer/${offer.id}`, photo: offer.listing?.front_photo_path };

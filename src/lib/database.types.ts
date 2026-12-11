@@ -704,8 +704,10 @@ export type Database = {
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
+          listing_id: string | null
           offer_id: string | null
           order_id: string | null
+          price_pence: number | null
           read_at: string | null
           user_id: string
         }
@@ -714,8 +716,10 @@ export type Database = {
           created_at?: string
           id?: string
           kind: Database["public"]["Enums"]["notification_kind"]
+          listing_id?: string | null
           offer_id?: string | null
           order_id?: string | null
+          price_pence?: number | null
           read_at?: string | null
           user_id: string
         }
@@ -723,12 +727,21 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["notification_kind"]
+          listing_id?: string | null
           offer_id?: string | null
           order_id?: string | null
+          price_pence?: number | null
           read_at?: string | null
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_offer_id_fkey"
             columns: ["offer_id"]
@@ -2059,6 +2072,7 @@ export type Database = {
         | "return_not_booked"
         | "tax_details_needed"
         | "tax_payouts_held"
+        | "price_drop"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2266,6 +2280,7 @@ export const Constants = {
         "return_not_booked",
         "tax_details_needed",
         "tax_payouts_held",
+        "price_drop",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [
