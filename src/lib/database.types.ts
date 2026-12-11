@@ -1348,6 +1348,81 @@ export type Database = {
           },
         ]
       }
+      seller_tax_details: {
+        Row: {
+          address: string
+          postcode: string
+          seller_id: string
+          submitted_at: string
+          tax_id: string
+          tax_id_kind: string
+          town: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          postcode: string
+          seller_id: string
+          submitted_at?: string
+          tax_id: string
+          tax_id_kind: string
+          town: string
+        }
+        Update: {
+          address?: string
+          postcode?: string
+          seller_id?: string
+          submitted_at?: string
+          tax_id?: string
+          tax_id_kind?: string
+          town?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_tax_details_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_tax_prompts: {
+        Row: {
+          asked_at: string
+          last_told_at: string
+          payouts_held: boolean
+          reminders: number
+          seller_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          asked_at?: string
+          last_told_at?: string
+          payouts_held?: boolean
+          reminders?: number
+          seller_id: string
+          year: number
+        }
+        Update: {
+          asked_at?: string
+          last_told_at?: string
+          payouts_held?: boolean
+          reminders?: number
+          seller_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_tax_prompts_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shipments: {
         Row: {
           collection_starts_at: string | null
@@ -1441,6 +1516,10 @@ export type Database = {
           p_transcript: string
         }
         Returns: string
+      }
+      check_tax_thresholds: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       checkout_pieces: {
         Args: { p_buyer_id: string; p_listing_ids: string[] }
@@ -1603,6 +1682,16 @@ export type Database = {
       mark_return_refunded: {
         Args: { p_order_id: string; p_refund_id: string }
         Returns: boolean
+      }
+      my_tax_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          details_given: boolean
+          payouts_held: boolean
+          reached: boolean
+          sales: number
+          sales_pence: number
+        }[]
       }
       offer_price: {
         Args: { p_at: string; p_buyer_id: string; p_listing_id: string }
@@ -1856,6 +1945,23 @@ export type Database = {
         Returns: string
       }
       style_tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
+      submit_tax_details: {
+        Args: {
+          p_address: string
+          p_kind: string
+          p_postcode: string
+          p_tax_id: string
+          p_town: string
+        }
+        Returns: undefined
+      }
+      tax_year_sales: {
+        Args: { p_seller_id: string }
+        Returns: {
+          sales: number
+          sales_pence: number
+        }[]
+      }
       unblock_user: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
@@ -1906,6 +2012,8 @@ export type Database = {
         | "change_of_mind_return"
         | "change_of_mind_refunded"
         | "return_not_booked"
+        | "tax_details_needed"
+        | "tax_payouts_held"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2111,6 +2219,8 @@ export const Constants = {
         "change_of_mind_return",
         "change_of_mind_refunded",
         "return_not_booked",
+        "tax_details_needed",
+        "tax_payouts_held",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

@@ -12,11 +12,13 @@ import { photoUrl } from "@/lib/listings";
 import {
   getNotifications,
   isOfferKind,
+  isTaxKind,
   markNotificationsRead,
   type Notification,
   notificationLink,
   notificationMessage,
   offerMessage,
+  taxMessage,
   timeAgo,
 } from "@/lib/notifications";
 import { useSession } from "@/lib/session";
@@ -99,9 +101,11 @@ export default function Inbox() {
 function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
   const { order, offer, kind } = notification;
   let content: { message: string; link: Href; photo: string | null | undefined } | null = null;
-  if (offer && isOfferKind(kind)) {
+  if (isTaxKind(kind)) {
+    content = { message: taxMessage(kind), link: "/tax-details", photo: null };
+  } else if (offer && isOfferKind(kind)) {
     content = { message: offerMessage(kind, offer, offer.seller_id === userId), link: `/offer/${offer.id}`, photo: offer.listing?.front_photo_path };
-  } else if (order && !isOfferKind(kind)) {
+  } else if (order && !isOfferKind(kind) && !isTaxKind(kind)) {
     content = {
       message: notificationMessage(kind, order),
       link: notificationLink(order.id, order.seller_id === userId, kind),

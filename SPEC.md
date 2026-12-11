@@ -527,7 +527,9 @@ As RALE, we want sellers to declare their status correctly.
 
 **T6 [M1] HMRC reporting data**
 As RALE, we want to meet HMRC's reporting rules for platforms.
-- RALE collects the tax details required from sellers, through Stripe payout setup or a form.
+- When a seller reaches HMRC's reporting threshold in a calendar year (30 sales or £1,700 in sales, London time), they're told in the app and asked for their National Insurance number or UTR and home address. Date of birth comes from sign up.
+- Reminders follow a week apart, twice. A week after the second, their payouts are held until they give their details.
+- Tax details are private: only the seller and RALE can see them.
 - Admins can export the annual report of sellers above HMRC's thresholds.
 
 ### 4.12 Platforms

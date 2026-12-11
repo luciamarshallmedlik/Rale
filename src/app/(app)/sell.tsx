@@ -9,6 +9,7 @@ import { Icon } from "@/components/icon";
 import { MyListings } from "@/components/my-listings";
 import { PageHeader } from "@/components/page-header";
 import { PayoutsCard } from "@/components/payouts-card";
+import { TaxCard } from "@/components/tax-card";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
@@ -110,6 +111,7 @@ export default function Sell() {
               <Text style={styles.cardLink}>Check them</Text>
             </Pressable>
           ) : null}
+          {session ? <TaxCard style={isWide ? styles.cardWide : undefined} /> : null}
           {session ? <PayoutsCard sellerId={session.user.id} style={isWide ? styles.cardWide : undefined} /> : null}
           <Pressable
             accessibilityRole="button"

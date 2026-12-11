@@ -127,6 +127,20 @@ const OFFER_KINDS = ["offer", "offer_countered", "offer_accepted", "offer_declin
 type OfferKind = (typeof OFFER_KINDS)[number];
 type NotifiedOffer = NonNullable<Notification["offer"]>;
 
+const TAX_KINDS = ["tax_details_needed", "tax_payouts_held"] as const;
+type TaxKind = (typeof TAX_KINDS)[number];
+
+export function isTaxKind(kind: Notification["kind"]): kind is TaxKind {
+  return (TAX_KINDS as readonly string[]).includes(kind);
+}
+
+/** What a tax notification (T6) says in the inbox. */
+export function taxMessage(kind: TaxKind): string {
+  return kind === "tax_payouts_held"
+    ? "Your payouts are on hold until you add your tax details."
+    : "You've reached HMRC's reporting threshold this year. Add your tax details so we can report your sales.";
+}
+
 export function isOfferKind(kind: Notification["kind"]): kind is OfferKind {
   return OFFER_KINDS.some((offerKind) => offerKind === kind);
 }
@@ -150,7 +164,7 @@ export function offerMessage(kind: OfferKind, offer: NotifiedOffer, isSeller: bo
 }
 
 /** What an order notification says in the inbox. */
-export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind>, order: NotifiedOrder): string {
+export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind>, order: NotifiedOrder): string {
   const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
   switch (kind) {
     case "sale":

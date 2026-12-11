@@ -130,3 +130,15 @@ test("the inbox opens on my messages, with unread conversations marked", async (
 
   expect(router.push).toHaveBeenCalledWith("/conversation/conversation-id");
 });
+
+test("a request for tax details opens the tax details screen", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [{ ...sale, kind: "tax_details_needed", order: null }] });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  await fireEvent.press(
+    await screen.findByText("You've reached HMRC's reporting threshold this year. Add your tax details so we can report your sales."),
+  );
+
+  expect(router.push).toHaveBeenCalledWith("/tax-details");
+});

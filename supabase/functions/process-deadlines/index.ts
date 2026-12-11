@@ -1,8 +1,8 @@
-// O3, C4 and R3: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and refunds
-// standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, closes
-// dispute returns not booked within 10 days, refunds
-// buyers whose return has reached the seller, takes what sellers owe off their payouts, and sends sellers the
-// payouts that are due.
+// O3, C4, R3 and T6: runs every 5 minutes (a pg_cron job). Lapses requests that ran out of time, cancels and
+// refunds standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, closes
+// dispute returns not booked within 10 days, refunds buyers whose return has reached the seller, asks sellers
+// over HMRC's reporting threshold for their tax details, takes what sellers owe off their payouts, and sends
+// sellers the payouts that are due.
 // Every step is safe to repeat, so a failed run is retried next time.
 // Needs the STRIPE_SECRET_KEY and CRON_SECRET secrets. Deployed with --no-verify-jwt: the cron secret is the check.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -72,6 +72,12 @@ Deno.serve(async (request) => {
   }
 
   const returned = await refundReturns();
+  // Before payouts go, so a seller whose payouts are now held for missing tax details isn't paid this run.
+  const { error: taxError } = await admin.rpc("check_tax_thresholds");
+  if (taxError) {
+    console.error("Checking tax thresholds failed", taxError);
+  }
+
   const { error: chargeError } = await admin.rpc("settle_seller_charges");
   if (chargeError) {
     // Payouts wait rather than go out without what the seller owes taken off.

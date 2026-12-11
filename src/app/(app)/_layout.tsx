@@ -61,6 +61,7 @@ export default function AppLayout() {
       <Tabs.Screen name="report-problem/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="dispute/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="seller-kind" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="tax-details" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="return/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
     </Tabs>
   );

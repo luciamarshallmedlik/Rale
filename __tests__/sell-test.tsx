@@ -17,6 +17,7 @@ jest.mock("react-native-qrcode-svg", () => {
 });
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/components/payouts-card", () => ({ PayoutsCard: () => null }));
+jest.mock("@/components/tax-card", () => ({ TaxCard: () => null }));
 jest.mock("@/lib/drafts", () => ({ getDrafts: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
 jest.mock("@/lib/seller", () => ({ getMyListings: jest.fn() }));
 jest.mock("@/lib/listings", () => ({
