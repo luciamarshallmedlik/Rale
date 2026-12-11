@@ -6,6 +6,7 @@ import NewPostScreen from "@/app/(app)/new-post";
 import PostScreen from "@/app/(app)/post/[id]";
 import { addComment, deleteComment, getComments, getPostCounts, type PostComment, setLiked } from "@/lib/comments";
 import { getPost, type PostDetail, publishPost, uploadPostPhoto } from "@/lib/posts";
+import { isInReferences, removeFromReferences, saveToReferences } from "@/lib/references";
 
 const mockParams = { id: "post-id" };
 const mockSession = { user: { id: "me" } };
@@ -29,6 +30,16 @@ jest.mock("@/lib/comments", () => ({
   addComment: jest.fn(),
   deleteComment: jest.fn(),
 }));
+jest.mock("@/lib/references", () => ({
+  ...jest.requireActual("@/lib/references"),
+  isInReferences: jest.fn(),
+  saveToReferences: jest.fn(),
+  removeFromReferences: jest.fn(),
+}));
+jest.mock("@/lib/listings", () => ({
+  ...jest.requireActual("@/lib/listings"),
+  getShopOptions: jest.fn().mockResolvedValue({ ok: true, value: { sizes: [], colours: ["Black", "Cream", "Blue"], conditions: [], brands: [] } }),
+}));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: mockSession }) }));
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-router", () => ({
@@ -40,6 +51,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getPostCounts).mockResolvedValue({ ok: true, value: new Map([["post-id", { likes: 2, comments: 0, likedByMe: false }]]) });
   jest.mocked(getComments).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(isInReferences).mockResolvedValue({ ok: true, value: false });
   jest.mocked(uploadPostPhoto).mockImplementation(async (_userId, uri) => ({ ok: true, value: `me/${uri}.jpg` }));
 });
 
@@ -188,4 +200,52 @@ test("on my own post I can delete anyone's comment", async () => {
   await render(<PostScreen />);
 
   expect(await screen.findByRole("button", { name: "Delete comment" })).toBeOnTheScreen();
+});
+
+test("saving a post asks what I like about it, then saves it to References", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(saveToReferences).mockResolvedValue({ ok: true, value: null });
+  await render(<PostScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Save this post" }));
+  expect(screen.getByText("What do you like about it?")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Colour" }));
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Material or texture" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Cream" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Knit" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Soft" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Save to References" }));
+
+  expect(saveToReferences).toHaveBeenCalledWith("me", "post-id", {
+    likesColour: true,
+    colours: ["Cream"],
+    likesTexture: true,
+    textures: ["Knit", "Soft"],
+    likesShape: false,
+    shapes: [],
+  });
+  expect(await screen.findByText("You like cream and knit, soft texture.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+  expect(screen.getByRole("button", { name: "Remove from References" })).toBeOnTheScreen();
+});
+
+test("Next stays off until I pick something I like", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  await render(<PostScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Save this post" }));
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+});
+
+test("a saved post can be taken out of References", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(isInReferences).mockResolvedValue({ ok: true, value: true });
+  jest.mocked(removeFromReferences).mockResolvedValue({ ok: true, value: null });
+  await render(<PostScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Remove from References" }));
+  expect(removeFromReferences).toHaveBeenCalledWith("me", "post-id");
+  expect(screen.getByRole("button", { name: "Save this post" })).toBeOnTheScreen();
 });

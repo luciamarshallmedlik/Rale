@@ -6,14 +6,20 @@ import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
 import { PageHeader } from "@/components/page-header";
+import { PostGrid } from "@/components/post-grid";
 import { colors, fonts, radius } from "@/constants/theme";
 import type { ListingSummary } from "@/lib/listings";
+import type { PostSummary } from "@/lib/posts";
+import { getReferences } from "@/lib/references";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
-type SavedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ListingSummary[] };
+type SavedState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "loaded"; listings: ListingSummary[]; references: PostSummary[] };
 
-/** For now the Wardrobe holds only Saved pieces; the wardrobe itself arrives with M3. */
+/** For now the Wardrobe holds Saved pieces and References (P6); the wardrobe itself arrives with M3. */
 export default function Wardrobe() {
   const { session } = useSession();
   const userId = session?.user.id;
@@ -26,10 +32,15 @@ export default function Wardrobe() {
         return;
       }
       let current = true;
-      getSavedListings(userId).then((result) => {
-        if (current) {
-          setSaved(result.ok ? { status: "loaded", listings: result.value } : { status: "error", message: result.message });
+      Promise.all([getSavedListings(userId), getReferences(userId)]).then(([listings, references]) => {
+        if (!current) {
+          return;
         }
+        if (!listings.ok || !references.ok) {
+          setSaved({ status: "error", message: !listings.ok ? listings.message : !references.ok ? references.message : "" });
+          return;
+        }
+        setSaved({ status: "loaded", listings: listings.value, references: references.value });
       });
       return () => {
         current = false;
@@ -59,6 +70,16 @@ export default function Wardrobe() {
         ) : null}
         {saved.status === "loaded" && saved.listings.length > 0 ? (
           <ListingGrid listings={saved.listings} savedIds={savedIds} onToggleSave={toggleSave} />
+        ) : null}
+        {saved.status === "loaded" ? (
+          <>
+            <Text style={styles.section}>References</Text>
+            {saved.references.length === 0 ? (
+              <Text style={styles.empty}>Save posts that inspire you and they&apos;ll appear here</Text>
+            ) : (
+              <PostGrid posts={saved.references} />
+            )}
+          </>
         ) : null}
       </View>
     </ScrollView>

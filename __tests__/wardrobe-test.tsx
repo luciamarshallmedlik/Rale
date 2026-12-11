@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Wardrobe from "@/app/(app)/wardrobe";
+import { getReferences } from "@/lib/references";
 import { getSavedListings } from "@/lib/saved";
+
+beforeEach(() => {
+  jest.mocked(getReferences).mockResolvedValue({ ok: true, value: [] });
+});
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -14,6 +19,8 @@ jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   photoUrl: (path: string) => `https://photos.test/${path}`,
 }));
+jest.mock("@/lib/references", () => ({ getReferences: jest.fn() }));
+jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
@@ -56,4 +63,30 @@ test("Wardrobe has a Purchases button that opens my purchases", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "Purchases" }));
 
   expect(router.push).toHaveBeenCalledWith("/purchases");
+});
+
+test("Wardrobe → References shows the posts I saved", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getReferences).mockResolvedValue({
+    ok: true,
+    value: [
+      {
+        id: "post-id",
+        kind: "article",
+        title: "How to buy investment pieces",
+        caption: "",
+        body: "The pieces that last are the ones that already have.",
+        style_tags: [],
+        published_at: "2026-12-12T10:00:00Z",
+        author: { username: "hattie", display_name: "Hattie Blake", avatar_path: null },
+        post_media: [],
+      },
+    ],
+  });
+  await render(<Wardrobe />);
+
+  expect(await screen.findByText("How to buy investment pieces")).toBeOnTheScreen();
+  expect(screen.getByText("Hattie Blake")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "How to buy investment pieces" }));
+  expect(router.push).toHaveBeenCalledWith("/post/post-id");
 });

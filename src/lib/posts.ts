@@ -19,6 +19,14 @@ export type PostDetail = Pick<
   post_listings: { section: number | null; position: number; listing: LinkedListing | null }[];
 };
 
+export type PostSummary = Pick<PostRow, "id" | "kind" | "title" | "caption" | "body" | "style_tags" | "published_at"> & {
+  author: { username: string; display_name: string; avatar_path: string | null } | null;
+  post_media: { position: number; path: string }[];
+};
+
+export const POST_SUMMARY_COLUMNS =
+  "id, kind, title, caption, body, style_tags, published_at, author:profiles!posts_author_id_fkey (username, display_name, avatar_path), post_media (position, path)";
+
 export type GuideSectionInput = { heading: string; body: string; listingIds: string[] };
 export type PostInput = {
   kind: PostKind;

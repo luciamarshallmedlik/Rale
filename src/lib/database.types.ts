@@ -1766,6 +1766,58 @@ export type Database = {
           },
         ]
       }
+      saved_posts: {
+        Row: {
+          colours: string[]
+          created_at: string
+          likes_colour: boolean
+          likes_shape: boolean
+          likes_texture: boolean
+          post_id: string
+          shapes: string[]
+          textures: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          colours?: string[]
+          created_at?: string
+          likes_colour?: boolean
+          likes_shape?: boolean
+          likes_texture?: boolean
+          post_id: string
+          shapes?: string[]
+          textures?: string[]
+          user_id: string
+        }
+        Update: {
+          colours?: string[]
+          created_at?: string
+          likes_colour?: boolean
+          likes_shape?: boolean
+          likes_texture?: boolean
+          post_id?: string
+          shapes?: string[]
+          textures?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_posts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_charges: {
         Row: {
           amount_pence: number

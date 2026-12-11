@@ -10,18 +10,21 @@ import { FormError } from "@/components/form-error";
 import { LikeButton } from "@/components/like-button";
 import { PageHeader } from "@/components/page-header";
 import { PostComments } from "@/components/post-comments";
+import { SaveToReferences } from "@/components/save-to-references";
 import { colors, fonts, radius } from "@/constants/theme";
 import { getPostCounts, type PostCounts } from "@/lib/comments";
 import { formatPrice, photoUrl } from "@/lib/listings";
 import { deletePost, getPost, isLinkedListingSold, type LinkedListing, POST_KIND_LABELS, type PostDetail, postPhotoUrl } from "@/lib/posts";
+import { isInReferences, removeFromReferences } from "@/lib/references";
 import { useSession } from "@/lib/session";
 
 type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "loaded"; post: PostDetail | null; counts: PostCounts };
+  | { status: "loaded"; post: PostDetail | null; counts: PostCounts; inReferences: boolean };
 
 const NO_COUNTS: PostCounts = { likes: 0, comments: 0, likedByMe: false };
+const NOT_SAVED = { ok: true, value: false } as const;
 
 /** P1, P2 and P5: a post, with its photos, words, guide sections and linked pieces. */
 export default function PostScreen() {
@@ -32,20 +35,22 @@ export default function PostScreen() {
 
   useEffect(() => {
     let current = true;
-    Promise.all([getPost(id), getPostCounts([id])]).then(([post, counts]) => {
-      if (!current) {
-        return;
-      }
-      if (!post.ok || !counts.ok) {
-        setState({ status: "error", message: !post.ok ? post.message : !counts.ok ? counts.message : "" });
-        return;
-      }
-      setState({ status: "loaded", post: post.value, counts: counts.value.get(id) ?? NO_COUNTS });
-    });
+    Promise.all([getPost(id), getPostCounts([id]), userId ? isInReferences(userId, id) : Promise.resolve(NOT_SAVED)]).then(
+      ([post, counts, saved]) => {
+        if (!current) {
+          return;
+        }
+        if (!post.ok || !counts.ok || !saved.ok) {
+          setState({ status: "error", message: !post.ok ? post.message : !counts.ok ? counts.message : !saved.ok ? saved.message : "" });
+          return;
+        }
+        setState({ status: "loaded", post: post.value, counts: counts.value.get(id) ?? NO_COUNTS, inReferences: saved.value });
+      },
+    );
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, userId]);
 
   if (state.status === "loading") {
     return <ActivityIndicator style={styles.centred} color={colors.ink} />;
@@ -89,6 +94,9 @@ export default function PostScreen() {
               {post.style_tags.length > 0 ? <Text style={styles.muted}>{post.style_tags.join(" · ")}</Text> : null}
             </View>
           </Pressable>
+        ) : null}
+        {published && userId && !isOwn ? (
+          <ReferencesButton myId={userId} postId={post.id} initiallySaved={state.inReferences} />
         ) : null}
         {published ? <Photos paths={media.map((item) => item.path)} /> : null}
         {published ? (
@@ -177,6 +185,38 @@ function LinkedPieces({ listings }: { listings: (LinkedListing | null)[] }) {
           </View>
         ),
       )}
+    </View>
+  );
+}
+
+function ReferencesButton({ myId, postId, initiallySaved }: { myId: string; postId: string; initiallySaved: boolean }) {
+  const [saved, setSaved] = useState(initiallySaved);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function press() {
+    if (!saved) {
+      return setAsking(true);
+    }
+    const result = await removeFromReferences(myId, postId);
+    if (!result.ok) {
+      return setError(result.message);
+    }
+    setSaved(false);
+  }
+
+  return (
+    <View style={styles.referencesRow}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={saved ? "Remove from References" : "Save this post"}
+        onPress={press}
+        style={[styles.saveButton, saved && styles.saveButtonSaved]}
+      >
+        <Text style={styles.saveLabel}>{saved ? "Saved" : "Save"}</Text>
+      </Pressable>
+      <FormError message={error} />
+      {asking ? <SaveToReferences myId={myId} postId={postId} onSaved={() => setSaved(true)} onClose={() => setAsking(false)} /> : null}
     </View>
   );
 }
@@ -336,6 +376,26 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: fonts.body,
     fontSize: 13,
+    color: colors.ink,
+  },
+  referencesRow: {
+    gap: 6,
+  },
+  saveButton: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.ink,
+  },
+  saveButtonSaved: {
+    borderColor: colors.highlight,
+    backgroundColor: colors.highlight,
+  },
+  saveLabel: {
+    fontFamily: fonts.body,
+    fontSize: 14,
     color: colors.ink,
   },
   delete: {
