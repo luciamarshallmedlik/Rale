@@ -18,6 +18,7 @@ type OfferRow = Database["public"]["Tables"]["offers"]["Row"];
 
 export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at" | "price_pence" | "note"> & {
   listing: { id: string; title: string; front_photo_path: string | null } | null;
+  actor: { username: string; display_name: string; avatar_path: string | null } | null;
   offer: (Pick<OfferRow, "id" | "seller_id" | "amount_pence" | "counter_pence"> & { listing: { title: string; front_photo_path: string | null } | null }) | null;
   order: (Pick<OrderRow, "id" | "seller_id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
 };
@@ -38,7 +39,7 @@ export async function getNotifications(): Promise<Result<Notification[]>> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, kind, created_at, read_at, price_pence, note, listing:listings (id, title, front_photo_path), order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
+      "id, kind, created_at, read_at, price_pence, note, listing:listings (id, title, front_photo_path), actor:profiles!notifications_actor_id_fkey (username, display_name, avatar_path), order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -135,6 +136,29 @@ export function isTaxKind(kind: Notification["kind"]): kind is TaxKind {
   return (TAX_KINDS as readonly string[]).includes(kind);
 }
 
+const SOCIAL_KINDS = ["new_follower", "followed_post", "post_liked", "post_commented", "comment_replied"] as const;
+type SocialKind = (typeof SOCIAL_KINDS)[number];
+
+export function isSocialKind(kind: Notification["kind"]): kind is SocialKind {
+  return (SOCIAL_KINDS as readonly string[]).includes(kind);
+}
+
+/** M2: what someone did, in the inbox. */
+export function socialMessage(kind: SocialKind, actorName: string): string {
+  switch (kind) {
+    case "new_follower":
+      return `${actorName} started following you.`;
+    case "followed_post":
+      return `${actorName} posted something new.`;
+    case "post_liked":
+      return `${actorName} liked your post.`;
+    case "post_commented":
+      return `${actorName} commented on your post.`;
+    case "comment_replied":
+      return `${actorName} replied to your comment.`;
+  }
+}
+
 const MODERATION_KINDS = [
   "report_decided",
   "listing_removed",
@@ -219,7 +243,7 @@ export function offerMessage(kind: OfferKind, offer: NotifiedOffer, isSeller: bo
 }
 
 /** What an order notification says in the inbox. */
-export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind | ModerationKind | "price_drop">, order: NotifiedOrder): string {
+export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind | ModerationKind | SocialKind | "price_drop">, order: NotifiedOrder): string {
   const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
   switch (kind) {
     case "sale":

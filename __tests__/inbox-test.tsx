@@ -29,6 +29,7 @@ const sale: Notification = {
   listing: null,
   price_pence: null,
   note: null,
+  actor: null,
   created_at: new Date(Date.now() - 10 * 60000).toISOString(),
   read_at: null,
   order: {
@@ -185,4 +186,16 @@ test("a reporter is told a decision was made", async () => {
   await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
   expect(await screen.findByText("Thanks for your report. The RALE team looked at it and made a decision.")).toBeOnTheScreen();
+});
+
+test("someone new follows me and I can open their profile", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({
+    ok: true,
+    value: [{ ...sale, kind: "new_follower", order: null, actor: { username: "hattie", display_name: "Hattie Blake", avatar_path: null } }],
+  });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  await fireEvent.press(await screen.findByText("Hattie Blake started following you."));
+  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });

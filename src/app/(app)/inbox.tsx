@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { BackButton } from "@/components/back-button";
 import { ConversationList } from "@/components/conversation-list";
+import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts } from "@/constants/theme";
@@ -13,6 +14,7 @@ import {
   getNotifications,
   isOfferKind,
   isModerationKind,
+  isSocialKind,
   isTaxKind,
   markNotificationsRead,
   type Notification,
@@ -21,6 +23,7 @@ import {
   moderationMessage,
   offerMessage,
   priceDropMessage,
+  socialMessage,
   taxMessage,
   timeAgo,
 } from "@/lib/notifications";
@@ -104,7 +107,10 @@ export default function Inbox() {
 function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
   const { order, offer, listing, kind } = notification;
   let content: { message: string; link: Href | null; photo: string | null | undefined } | null = null;
-  if (isModerationKind(kind)) {
+  const { actor } = notification;
+  if (isSocialKind(kind)) {
+    content = actor ? { message: socialMessage(kind, actor.display_name), link: `/profile/${actor.username}`, photo: null } : null;
+  } else if (isModerationKind(kind)) {
     content = {
       message: moderationMessage(kind, listing?.title, notification.note),
       link: kind.startsWith("brand_verification")
@@ -137,7 +143,11 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
   const { message, link, photo } = content;
   const row = (
     <>
-      <View style={styles.thumb}>{photo ? <Image source={photoUrl(photo)} style={styles.photo} contentFit="cover" /> : null}</View>
+      {actor && isSocialKind(kind) ? (
+        <Avatar path={actor.avatar_path} name={actor.display_name} size={44} />
+      ) : (
+        <View style={styles.thumb}>{photo ? <Image source={photoUrl(photo)} style={styles.photo} contentFit="cover" /> : null}</View>
+      )}
       <Text style={styles.message}>{message}</Text>
       <Text style={styles.time}>{timeAgo(notification.created_at, now)}</Text>
     </>

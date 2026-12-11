@@ -576,6 +576,40 @@ export type Database = {
           },
         ]
       }
+      follows: {
+        Row: {
+          created_at: string
+          followed_id: string
+          follower_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          followed_id: string
+          follower_id: string
+        }
+        Update: {
+          created_at?: string
+          followed_id?: string
+          follower_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_followed_id_fkey"
+            columns: ["followed_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_offer_floors: {
         Row: {
           listing_id: string
@@ -829,6 +863,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          actor_id: string | null
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
@@ -843,6 +878,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          actor_id?: string | null
           created_at?: string
           id?: string
           kind: Database["public"]["Enums"]["notification_kind"]
@@ -856,6 +892,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          actor_id?: string | null
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["notification_kind"]
@@ -869,6 +906,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_listing_id_fkey"
             columns: ["listing_id"]
@@ -2642,6 +2686,11 @@ export type Database = {
         | "brand_verification_rejected"
         | "trader_status_check"
         | "seller_kind_changed"
+        | "new_follower"
+        | "followed_post"
+        | "post_liked"
+        | "post_commented"
+        | "comment_replied"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2866,6 +2915,11 @@ export const Constants = {
         "brand_verification_rejected",
         "trader_status_check",
         "seller_kind_changed",
+        "new_follower",
+        "followed_post",
+        "post_liked",
+        "post_commented",
+        "comment_replied",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

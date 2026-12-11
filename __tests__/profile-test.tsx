@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import ProfileScreen from "@/app/(app)/profile/[username]";
+import { getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
 
@@ -19,6 +20,7 @@ let mockOwnProfile: Profile | null = null;
 
 jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl: jest.fn() }));
 jest.mock("@/lib/messages", () => ({ isBlockedByMe: jest.fn(), setBlocked: jest.fn() }));
+jest.mock("@/lib/follows", () => ({ getFollowSummary: jest.fn(), setFollowing: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: mockOwnProfile }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
@@ -32,6 +34,8 @@ beforeEach(() => {
   mockOwnProfile = null;
   jest.mocked(isBlockedByMe).mockResolvedValue({ ok: true, value: false });
   jest.mocked(setBlocked).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(getFollowSummary).mockResolvedValue({ ok: true, value: { followers: 12, following: 3, followedByMe: false } });
+  jest.mocked(setFollowing).mockResolvedValue({ ok: true, value: null });
 });
 
 test("a profile shows the name, username, style tags and bio", async () => {
@@ -99,4 +103,17 @@ test("my own profile has no block button", async () => {
 
   await screen.findByRole("button", { name: "Edit profile" });
   expect(screen.queryByRole("button", { name: "Block" })).not.toBeOnTheScreen();
+});
+
+test("I follow someone from their profile and their follower count goes up", async () => {
+  mockOwnProfile = { ...hattie, id: "maya-id", username: "maya" };
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("12 followers · 3 following")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Follow" }));
+
+  expect(setFollowing).toHaveBeenCalledWith("maya-id", "hattie-id", true);
+  expect(await screen.findByText("13 followers · 3 following")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Following" })).toBeOnTheScreen();
 });
