@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -22,6 +22,7 @@ const CHOICES: { kind: SellerKind; title: string; detail: string }[] = [
 /** S7: before selling for the first time, the seller says whether they're an individual or a business. */
 export default function SellerKindScreen() {
   const { refreshProfile } = useSession();
+  const confirming = useLocalSearchParams<{ confirm?: string }>().confirm === "1";
   const [kind, setKind] = useState<SellerKind | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export default function SellerKindScreen() {
       <View style={styles.content}>
         <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
-          How do you sell?
+          {confirming ? "Confirm how you sell" : "How do you sell?"}
         </Text>
         <Text style={styles.text}>
           You&apos;re a business if you buy pieces to sell on, make pieces to sell, or sell regularly to make a profit. Clearing out your
@@ -66,7 +67,9 @@ export default function SellerKindScreen() {
             <Text style={styles.muted}>{choice.detail}</Text>
           </Pressable>
         ))}
-        <Text style={styles.muted}>You tell us once. If it changes later, contact us.</Text>
+        <Text style={styles.muted}>
+          {confirming ? "RALE asked you to check this. Choose the one that's true now." : "You tell us once. If it changes later, contact us."}
+        </Text>
         <FormError message={error} />
         <Button label="Continue" onPress={save} busy={busy} />
       </View>

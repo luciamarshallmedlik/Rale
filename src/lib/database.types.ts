@@ -1733,6 +1733,58 @@ export type Database = {
           },
         ]
       }
+      trader_reviews: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          id: string
+          listings_count: number
+          month: string
+          seller_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          listings_count: number
+          month: string
+          seller_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          listings_count?: number
+          month?: string
+          seller_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trader_reviews_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trader_reviews_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1919,6 +1971,10 @@ export type Database = {
         Args: { p_decision: string; p_reason: string; p_report_id: string }
         Returns: undefined
       }
+      decide_trader_review: {
+        Args: { p_action: string; p_reason: string; p_review_id: string }
+        Returns: undefined
+      }
       decline_request: {
         Args: { p_order_id: string; p_seller_id: string }
         Returns: undefined
@@ -2095,6 +2151,10 @@ export type Database = {
       my_team_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["team_role"]
+      }
+      my_trader_status_check: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       offer_price: {
         Args: { p_at: string; p_buyer_id: string; p_listing_id: string }
@@ -2454,6 +2514,19 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: Database["public"]["Enums"]["team_role"]
       }
+      trader_review_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          display_name: string
+          listings_count: number
+          month: string
+          review_id: string
+          seller_id: string
+          status: string
+          username: string
+        }[]
+      }
       unblock_user: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
@@ -2518,6 +2591,8 @@ export type Database = {
         | "brand_banned"
         | "brand_verification_approved"
         | "brand_verification_rejected"
+        | "trader_status_check"
+        | "seller_kind_changed"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2740,6 +2815,8 @@ export const Constants = {
         "brand_banned",
         "brand_verification_approved",
         "brand_verification_rejected",
+        "trader_status_check",
+        "seller_kind_changed",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

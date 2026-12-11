@@ -20,9 +20,10 @@ jest.mock("@/lib/seller", () => ({ ...jest.requireActual("@/lib/seller"), setSel
 const mockRefreshProfile = jest.fn();
 const mockUser = { id: "buyer-id" };
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: mockUser }, refreshProfile: mockRefreshProfile }) }));
+const mockParams: { orderId: string; confirm?: string } = { orderId: "order-id" };
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn() },
-  useLocalSearchParams: () => ({ orderId: "order-id" }),
+  useLocalSearchParams: () => mockParams,
 }));
 
 const ORDER = "6f9619ff-8b86-4d01-b42d-00cf4fc964ff";
@@ -51,6 +52,18 @@ beforeEach(() => {
   jest.mocked(getPostagePrices).mockResolvedValue({ ok: true, value: { same_day: 799, next_day: 499, standard: 350 } });
   jest.mocked(requestChangeOfMindReturn).mockResolvedValue({ ok: true, value: null });
   jest.mocked(setSellerKind).mockResolvedValue({ ok: true, value: null });
+  delete mockParams.confirm;
+});
+
+test("a seller RALE asked to check confirms how they sell", async () => {
+  mockParams.confirm = "1";
+  await render(<SellerKindScreen />);
+
+  expect(screen.getByRole("header", { name: "Confirm how you sell" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("radio", { name: /An individual/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+
+  expect(setSellerKind).toHaveBeenCalledWith("individual");
 });
 
 test("a seller says once whether they're an individual or a business", async () => {

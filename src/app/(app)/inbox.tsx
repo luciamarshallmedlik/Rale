@@ -109,6 +109,8 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
       message: moderationMessage(kind, listing?.title, notification.note),
       link: kind.startsWith("brand_verification")
         ? "/brand-verification"
+        : kind === "trader_status_check"
+          ? "/seller-kind?confirm=1"
         : listing && (kind.startsWith("listing_") || kind === "brand_banned")
           ? `/edit-listing/${listing.id}`
           : null,

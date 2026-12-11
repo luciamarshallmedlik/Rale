@@ -157,3 +157,21 @@ export async function decideBrandVerification(requestId: string, approve: boolea
   const { error } = await supabase.rpc("decide_brand_verification", { p_request_id: requestId, p_approve: approve, p_reason: reason });
   return error ? failure("Deciding brand verification", error) : { ok: true, value: null };
 }
+
+export type TraderReview = Database["public"]["Functions"]["trader_review_queue"]["Returns"][number];
+export type TraderReviewAction = "ask" | "make_business" | "clear";
+
+/** T5: individual sellers flagged for listing a lot in a month. */
+export async function getTraderReviews(): Promise<Result<TraderReview[]>> {
+  const { data, error } = await supabase.rpc("trader_review_queue");
+  if (error) {
+    console.error("Loading trader reviews failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
+export async function decideTraderReview(reviewId: string, action: TraderReviewAction, reason: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("decide_trader_review", { p_review_id: reviewId, p_action: action, p_reason: reason });
+  return error ? failure("Deciding trader review", error) : { ok: true, value: null };
+}

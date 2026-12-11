@@ -145,6 +145,8 @@ const MODERATION_KINDS = [
   "brand_banned",
   "brand_verification_approved",
   "brand_verification_rejected",
+  "trader_status_check",
+  "seller_kind_changed",
 ] as const;
 type ModerationKind = (typeof MODERATION_KINDS)[number];
 
@@ -173,6 +175,10 @@ export function moderationMessage(kind: ModerationKind, listingTitle: string | u
       return `Your account is now a verified brand.${reason}`;
     case "brand_verification_rejected":
       return `Your brand verification wasn't approved.${reason}`;
+    case "trader_status_check":
+      return `RALE asks you to confirm whether you sell as an individual or a business.${reason}`;
+    case "seller_kind_changed":
+      return `RALE changed your account to a business seller.${reason}`;
     case "brand_banned":
       return `${piece} is hidden because RALE no longer allows its brand.${reason}`;
   }
