@@ -2,14 +2,20 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import ReportScreen from "@/app/(app)/report";
 import ReportsScreen from "@/app/admin/reports";
-import { decideReport, getModerationQueue, type QueuedReport } from "@/lib/admin";
+import { decideReport, getHeldPostPhotos, getModerationQueue, type QueuedReport, reviewHeldPost } from "@/lib/admin";
 import { reportContent } from "@/lib/reports";
 
 const mockParams: { kind: string; id: string; name?: string } = { kind: "listing", id: "listing-id", name: "Velvet blazer" };
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reports", () => ({ ...jest.requireActual("@/lib/reports"), reportContent: jest.fn() }));
-jest.mock("@/lib/admin", () => ({ ...jest.requireActual("@/lib/admin"), getModerationQueue: jest.fn(), decideReport: jest.fn() }));
+jest.mock("@/lib/admin", () => ({
+  ...jest.requireActual("@/lib/admin"),
+  getModerationQueue: jest.fn(),
+  decideReport: jest.fn(),
+  getHeldPostPhotos: jest.fn(),
+  reviewHeldPost: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -72,4 +78,22 @@ test("a reported account can be warned or suspended, not removed", async () => {
   expect(await screen.findByRole("button", { name: "Suspend @hattie" })).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Warn @hattie" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeOnTheScreen();
+});
+
+test("a moderator sees a held post's photos and publishes it with a reason", async () => {
+  jest.mocked(getModerationQueue).mockResolvedValue({
+    ok: true,
+    value: [{ ...report, kind: "post", reason: "failed_automated_check", detail: "Might show a weapon", summary: "Images, Knitting kit" }],
+  });
+  jest.mocked(getHeldPostPhotos).mockResolvedValue({ ok: true, value: ["https://signed/one"] });
+  jest.mocked(reviewHeldPost).mockResolvedValue({ ok: true, value: null });
+  await render(<ReportsScreen />);
+
+  expect(await screen.findByText("Might show a weapon")).toBeOnTheScreen();
+  expect(await screen.findByLabelText("Held photo 1")).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText("Reason for the decision"), "Those are knitting needles");
+  await fireEvent.press(screen.getByRole("button", { name: "Publish post" }));
+
+  expect(reviewHeldPost).toHaveBeenCalledWith("report-id", true, "Those are knitting needles");
+  expect(decideReport).not.toHaveBeenCalled();
 });

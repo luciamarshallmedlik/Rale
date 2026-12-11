@@ -224,3 +224,19 @@ export async function banAccount(userId: string, reason: string): Promise<Result
   const { data, error } = await supabase.functions.invoke("admin-accounts", { body: { action: "ban", user_id: userId, reason } });
   return error ? functionError(error, data, "Banning account", "That didn't work. Try again.") : { ok: true, value: null };
 }
+
+/** P3: short lived links to a held post's photos, for reviewing it. */
+export async function getHeldPostPhotos(reportId: string): Promise<Result<string[]>> {
+  const { data, error } = await supabase.functions.invoke("posts", { body: { action: "held_photos", report_id: reportId } });
+  const urls: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "urls") : undefined;
+  if (error || !Array.isArray(urls)) {
+    return functionError(error, data, "Loading held post photos", LOAD_ERROR);
+  }
+  return { ok: true, value: urls.filter((url): url is string => typeof url === "string") };
+}
+
+/** P3 and T2: publish or remove a post the automated check held. */
+export async function reviewHeldPost(reportId: string, approve: boolean, reason: string): Promise<Result<null>> {
+  const { data, error } = await supabase.functions.invoke("posts", { body: { action: "review", report_id: reportId, approve, reason } });
+  return error ? functionError(error, data, "Reviewing held post", "That didn't work. Try again.") : { ok: true, value: null };
+}

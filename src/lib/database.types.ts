@@ -610,6 +610,36 @@ export type Database = {
           },
         ]
       }
+      guide_sections: {
+        Row: {
+          body: string
+          heading: string
+          position: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          heading: string
+          position: number
+          post_id: string
+        }
+        Update: {
+          body?: string
+          heading?: string
+          position?: number
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_sections_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_offer_floors: {
         Row: {
           listing_id: string
@@ -871,6 +901,7 @@ export type Database = {
           note: string | null
           offer_id: string | null
           order_id: string | null
+          post_id: string | null
           price_pence: number | null
           read_at: string | null
           report_id: string | null
@@ -886,6 +917,7 @@ export type Database = {
           note?: string | null
           offer_id?: string | null
           order_id?: string | null
+          post_id?: string | null
           price_pence?: number | null
           read_at?: string | null
           report_id?: string | null
@@ -900,6 +932,7 @@ export type Database = {
           note?: string | null
           offer_id?: string | null
           order_id?: string | null
+          post_id?: string | null
           price_pence?: number | null
           read_at?: string | null
           report_id?: string | null
@@ -932,6 +965,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
           {
@@ -1283,6 +1323,70 @@ export type Database = {
           },
         ]
       }
+      post_listings: {
+        Row: {
+          listing_id: string
+          position: number
+          post_id: string
+          section: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          position: number
+          post_id: string
+          section?: number | null
+        }
+        Update: {
+          listing_id?: string
+          position?: number
+          post_id?: string
+          section?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_listings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_listings_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_media: {
+        Row: {
+          path: string
+          position: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          path: string
+          position: number
+          post_id: string
+        }
+        Update: {
+          path?: string
+          position?: number
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_media_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       postage_prices: {
         Row: {
           price_pence: number
@@ -1298,6 +1402,60 @@ export type Database = {
           speed?: Database["public"]["Enums"]["delivery_speed"]
         }
         Relationships: []
+      }
+      posts: {
+        Row: {
+          author_id: string
+          body: string | null
+          caption: string
+          check_note: string | null
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["post_kind"]
+          published_at: string | null
+          removed_at: string | null
+          status: Database["public"]["Enums"]["post_status"]
+          style_tags: string[]
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body?: string | null
+          caption?: string
+          check_note?: string | null
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["post_kind"]
+          published_at?: string | null
+          removed_at?: string | null
+          status?: Database["public"]["Enums"]["post_status"]
+          style_tags?: string[]
+          title?: string | null
+        }
+        Update: {
+          author_id?: string
+          body?: string | null
+          caption?: string
+          check_note?: string | null
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["post_kind"]
+          published_at?: string | null
+          removed_at?: string | null
+          status?: Database["public"]["Enums"]["post_status"]
+          style_tags?: string[]
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1357,9 +1515,10 @@ export type Database = {
           id: string
           listing_id: string | null
           message_id: string | null
+          post_id: string | null
           profile_id: string | null
           reason: Database["public"]["Enums"]["report_reason"]
-          reporter_id: string
+          reporter_id: string | null
           status: string
           report_owner: string | null
         }
@@ -1372,9 +1531,10 @@ export type Database = {
           id?: string
           listing_id?: string | null
           message_id?: string | null
+          post_id?: string | null
           profile_id?: string | null
           reason: Database["public"]["Enums"]["report_reason"]
-          reporter_id: string
+          reporter_id?: string | null
           status?: string
         }
         Update: {
@@ -1385,9 +1545,10 @@ export type Database = {
           id?: string
           listing_id?: string | null
           message_id?: string | null
+          post_id?: string | null
           profile_id?: string | null
           reason?: Database["public"]["Enums"]["report_reason"]
-          reporter_id?: string
+          reporter_id?: string | null
           status?: string
         }
         Relationships: [
@@ -1410,6 +1571,13 @@ export type Database = {
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
           {
@@ -2016,6 +2184,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_post: {
+        Args: { p_author_id: string; p_post: Json }
+        Returns: string
+      }
       decide_brand_verification: {
         Args: { p_approve: boolean; p_reason: string; p_request_id: string }
         Returns: undefined
@@ -2090,6 +2262,13 @@ export type Database = {
           title: string
         }[]
       }
+      held_post_photos: {
+        Args: { p_moderator_id: string; p_report_id: string }
+        Returns: {
+          path: string
+          post_id: string
+        }[]
+      }
       hmrc_report: {
         Args: { p_year: number }
         Returns: {
@@ -2112,6 +2291,10 @@ export type Database = {
           town: string
           username: string
         }[]
+      }
+      hold_post: {
+        Args: { p_note: string; p_post_id: string }
+        Returns: undefined
       }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
@@ -2295,6 +2478,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      publish_post: { Args: { p_post_id: string }; Returns: boolean }
       record_account_ban: {
         Args: { p_admin_id: string; p_reason: string; p_user_id: string }
         Returns: undefined
@@ -2422,6 +2606,15 @@ export type Database = {
           reason: string
           stripe_payment_intent_id: string
         }[]
+      }
+      review_held_post: {
+        Args: {
+          p_approve: boolean
+          p_moderator_id: string
+          p_reason: string
+          p_report_id: string
+        }
+        Returns: string
       }
       save_listing: {
         Args: {
@@ -2691,6 +2884,8 @@ export type Database = {
         | "post_liked"
         | "post_commented"
         | "comment_replied"
+        | "post_published"
+        | "post_removed"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -2703,6 +2898,14 @@ export type Database = {
         | "lapsed"
         | "cancelled"
       payout_status: "pending" | "sent" | "cancelled"
+      post_kind:
+        | "images"
+        | "article"
+        | "guide"
+        | "short_video"
+        | "long_video"
+        | "audio"
+      post_status: "checking" | "processing" | "published" | "held"
       report_reason:
         | "spam_or_scam"
         | "abusive"
@@ -2710,6 +2913,7 @@ export type Database = {
         | "something_else"
         | "counterfeit"
         | "prohibited_item"
+        | "failed_automated_check"
       seller_kind: "individual" | "business"
       seller_miss_kind: "unanswered_request" | "missed_confirm"
       shipment_method: "collection" | "drop_off"
@@ -2920,6 +3124,8 @@ export const Constants = {
         "post_liked",
         "post_commented",
         "comment_replied",
+        "post_published",
+        "post_removed",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [
@@ -2934,6 +3140,15 @@ export const Constants = {
         "cancelled",
       ],
       payout_status: ["pending", "sent", "cancelled"],
+      post_kind: [
+        "images",
+        "article",
+        "guide",
+        "short_video",
+        "long_video",
+        "audio",
+      ],
+      post_status: ["checking", "processing", "published", "held"],
       report_reason: [
         "spam_or_scam",
         "abusive",
@@ -2941,6 +3156,7 @@ export const Constants = {
         "something_else",
         "counterfeit",
         "prohibited_item",
+        "failed_automated_check",
       ],
       seller_kind: ["individual", "business"],
       seller_miss_kind: ["unanswered_request", "missed_confirm"],

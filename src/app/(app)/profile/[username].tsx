@@ -76,7 +76,10 @@ export default function ProfileScreen() {
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
       <FollowRow profileId={profile.id} myId={ownProfile?.id} isOwn={isOwn} />
       {isOwn ? (
-        <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} />
+        <>
+          <Button label="New post" onPress={() => router.push("/new-post")} />
+          <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} />
+        </>
       ) : (
         <>
           <BlockButton userId={profile.id} username={profile.username} />

@@ -30,6 +30,7 @@ const sale: Notification = {
   price_pence: null,
   note: null,
   actor: null,
+  post_id: null,
   created_at: new Date(Date.now() - 10 * 60000).toISOString(),
   read_at: null,
   order: {

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AdminPage, adminStyles } from "@/components/admin-page";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { TextField } from "@/components/text-field";
-import { decideReport, getModerationQueue, type QueuedReport, type ReportDecision } from "@/lib/admin";
+import { colors } from "@/constants/theme";
+import { decideReport, getHeldPostPhotos, getModerationQueue, type QueuedReport, type ReportDecision, reviewHeldPost } from "@/lib/admin";
 
-const KIND_LABELS: Record<string, string> = { listing: "Listing", message: "Message", profile: "Account" };
+const KIND_LABELS: Record<string, string> = { listing: "Listing", message: "Message", profile: "Account", post: "Post" };
 
 /** T1 and T2: the moderation queue. Every decision needs a reason, which the owner sees and the audit log keeps. */
 export default function ReportsScreen() {
@@ -32,10 +35,70 @@ export default function ReportsScreen() {
     <AdminPage title="Reports">
       <FormError message={error} />
       {reports?.length === 0 ? <Text style={adminStyles.muted}>Nothing to look at. The queue is empty.</Text> : null}
-      {reports?.map((report) => (
-        <ReportCard key={report.report_id} report={report} onDecided={() => setVersion((previous) => previous + 1)} />
-      ))}
+      {reports?.map((report) =>
+        report.reason === "failed_automated_check" ? (
+          <HeldPostCard key={report.report_id} report={report} onDecided={() => setVersion((previous) => previous + 1)} />
+        ) : (
+          <ReportCard key={report.report_id} report={report} onDecided={() => setVersion((previous) => previous + 1)} />
+        ),
+      )}
     </AdminPage>
+  );
+}
+
+/** P3: a post the automated check held. Publishing copies its photos to the public bucket first. */
+function HeldPostCard({ report, onDecided }: { report: QueuedReport; onDecided: () => void }) {
+  const [reason, setReason] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"publish" | "remove" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    getHeldPostPhotos(report.report_id).then((result) => {
+      if (current) {
+        setError(result.ok ? null : result.message);
+        setPhotos(result.ok ? result.value : []);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [report.report_id]);
+
+  async function review(approve: boolean) {
+    if (!reason.trim()) {
+      return setError("Write the reason first. The author sees it, and it goes in the audit log.");
+    }
+    setBusy(approve ? "publish" : "remove");
+    setError(null);
+    const result = await reviewHeldPost(report.report_id, approve, reason);
+    setBusy(null);
+    if (!result.ok) {
+      return setError(result.message);
+    }
+    onDecided();
+  }
+
+  return (
+    <View accessibilityLabel="Held post" style={adminStyles.card}>
+      <Text style={adminStyles.heading}>Post by @{report.owner_username}, held by the automated check</Text>
+      <Text style={adminStyles.muted}>{report.detail}</Text>
+      <Text style={adminStyles.cell}>{report.summary}</Text>
+      {photos.length > 0 ? (
+        <View style={adminStyles.choices}>
+          {photos.map((url, index) => (
+            <Image key={url} source={url} accessibilityLabel={`Held photo ${index + 1}`} style={styles.photo} contentFit="cover" />
+          ))}
+        </View>
+      ) : null}
+      <TextField label="Reason for the decision" value={reason} onChangeText={setReason} />
+      <View style={adminStyles.choices}>
+        <Button label="Publish post" onPress={() => review(true)} busy={busy === "publish"} />
+        <Button label="Remove post" variant="secondary" onPress={() => review(false)} busy={busy === "remove"} />
+      </View>
+      <FormError message={error} />
+    </View>
   );
 }
 
@@ -72,6 +135,11 @@ function ReportCard({ report, onDecided }: { report: QueuedReport; onDecided: ()
         {report.reports_on_target > 1 ? `, reported ${report.reports_on_target} times` : ""}
       </Text>
       <Text style={adminStyles.cell}>{report.summary}</Text>
+      {report.kind === "post" ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push(`/post/${report.target_id}`)}>
+          <Text style={styles.link}>Open the post</Text>
+        </Pressable>
+      ) : null}
       <Text style={adminStyles.muted}>
         @{report.reporter_username}: {report.reason.replaceAll("_", " ")}
         {report.detail ? `. “${report.detail}”` : ""}
@@ -92,3 +160,16 @@ function ReportCard({ report, onDecided }: { report: QueuedReport; onDecided: ()
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  photo: {
+    width: 140,
+    height: 180,
+    borderRadius: 8,
+    backgroundColor: colors.placeholder,
+  },
+  link: {
+    color: colors.ink,
+    textDecorationLine: "underline",
+  },
+});

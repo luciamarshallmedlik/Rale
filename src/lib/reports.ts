@@ -4,13 +4,20 @@ import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 type ReportReason = Database["public"]["Enums"]["report_reason"];
-export type ReportKind = "listing" | "profile";
+export type ReportKind = "listing" | "profile" | "post";
 
 /** T1: the reasons people can give, by what they're reporting. Messages have their own list in messages.ts. */
 export const REPORT_REASONS_BY_KIND: Record<ReportKind, { value: ReportReason; label: string }[]> = {
   listing: [
     { value: "counterfeit", label: "Fake or counterfeit" },
     { value: "prohibited_item", label: "Not allowed on RALE" },
+    { value: "spam_or_scam", label: "Spam or a scam" },
+    { value: "something_else", label: "Something else" },
+  ],
+  post: [
+    { value: "abusive", label: "Abusive or harassing" },
+    { value: "prohibited_item", label: "Shows something not allowed on RALE" },
+    { value: "counterfeit", label: "Promotes fakes" },
     { value: "spam_or_scam", label: "Spam or a scam" },
     { value: "something_else", label: "Something else" },
   ],

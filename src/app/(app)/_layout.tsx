@@ -68,6 +68,8 @@ export default function AppLayout() {
       <Tabs.Screen name="payment-methods" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="delete-account" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="report" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="new-post" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="post/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="brand-verification" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="my-data" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="return/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />

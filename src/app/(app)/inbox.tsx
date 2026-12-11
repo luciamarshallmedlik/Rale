@@ -109,7 +109,9 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
   let content: { message: string; link: Href | null; photo: string | null | undefined } | null = null;
   const { actor } = notification;
   if (isSocialKind(kind)) {
-    content = actor ? { message: socialMessage(kind, actor.display_name), link: `/profile/${actor.username}`, photo: null } : null;
+    content = actor
+      ? { message: socialMessage(kind, actor.display_name), link: notification.post_id ? `/post/${notification.post_id}` : `/profile/${actor.username}`, photo: null }
+      : null;
   } else if (isModerationKind(kind)) {
     content = {
       message: moderationMessage(kind, listing?.title, notification.note),
@@ -117,6 +119,8 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
         ? "/brand-verification"
         : kind === "trader_status_check"
           ? "/seller-kind?confirm=1"
+        : kind === "post_published" && notification.post_id
+          ? `/post/${notification.post_id}`
         : listing && (kind.startsWith("listing_") || kind === "brand_banned")
           ? `/edit-listing/${listing.id}`
           : null,

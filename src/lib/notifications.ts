@@ -18,6 +18,7 @@ type OfferRow = Database["public"]["Tables"]["offers"]["Row"];
 
 export type Notification = Pick<NotificationRow, "id" | "kind" | "created_at" | "read_at" | "price_pence" | "note"> & {
   listing: { id: string; title: string; front_photo_path: string | null } | null;
+  post_id: string | null;
   actor: { username: string; display_name: string; avatar_path: string | null } | null;
   offer: (Pick<OfferRow, "id" | "seller_id" | "amount_pence" | "counter_pence"> & { listing: { title: string; front_photo_path: string | null } | null }) | null;
   order: (Pick<OrderRow, "id" | "seller_id" | "items_pence" | "confirm_by" | "pay_by" | "delivery_speed"> & { order_items: SoldPiece[] }) | null;
@@ -39,7 +40,7 @@ export async function getNotifications(): Promise<Result<Notification[]>> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, kind, created_at, read_at, price_pence, note, listing:listings (id, title, front_photo_path), actor:profiles!notifications_actor_id_fkey (username, display_name, avatar_path), order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
+      "id, kind, created_at, read_at, price_pence, note, post_id, listing:listings (id, title, front_photo_path), actor:profiles!notifications_actor_id_fkey (username, display_name, avatar_path), order:orders (id, seller_id, items_pence, confirm_by, pay_by, delivery_speed, order_items (title, price_pence, listing:listings (front_photo_path))), offer:offers (id, seller_id, amount_pence, counter_pence, listing:listings (title, front_photo_path))",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -171,6 +172,8 @@ const MODERATION_KINDS = [
   "brand_verification_rejected",
   "trader_status_check",
   "seller_kind_changed",
+  "post_published",
+  "post_removed",
 ] as const;
 type ModerationKind = (typeof MODERATION_KINDS)[number];
 
@@ -203,6 +206,10 @@ export function moderationMessage(kind: ModerationKind, listingTitle: string | u
       return `RALE asks you to confirm whether you sell as an individual or a business.${reason}`;
     case "seller_kind_changed":
       return `RALE changed your account to a business seller.${reason}`;
+    case "post_published":
+      return `Your post is live.${reason}`;
+    case "post_removed":
+      return `Your post was removed by RALE.${reason}`;
     case "brand_banned":
       return `${piece} is hidden because RALE no longer allows its brand.${reason}`;
   }
