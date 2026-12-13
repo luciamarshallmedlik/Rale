@@ -5,6 +5,7 @@ import { getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getPostsBy, type PostSummary } from "@/lib/posts";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
+import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 const hattie: Profile = {
   id: "hattie-id",
@@ -23,6 +24,7 @@ jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl:
 jest.mock("@/lib/messages", () => ({ isBlockedByMe: jest.fn(), setBlocked: jest.fn() }));
 jest.mock("@/lib/follows", () => ({ getFollowSummary: jest.fn(), setFollowing: jest.fn() }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
 jest.mock("@/lib/posts", () => ({
   ...jest.requireActual("@/lib/posts"),
   getPostsBy: jest.fn(),
@@ -40,6 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockOwnProfile = null;
   jest.mocked(isBlockedByMe).mockResolvedValue({ ok: true, value: false });
+  jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(setBlocked).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getFollowSummary).mockResolvedValue({ ok: true, value: { followers: 12, following: 3, followedByMe: false } });
   jest.mocked(setFollowing).mockResolvedValue({ ok: true, value: null });
@@ -160,4 +163,35 @@ test("a creator with no posts says so", async () => {
 
   expect(await screen.findByText("No posts yet.")).toBeOnTheScreen();
   expect(screen.queryByText("Guides")).toBeNull();
+});
+
+test("a profile shows the wardrobe pieces its owner made public", async () => {
+  const piece = (id: string, category: string, isPublic: boolean, archived = false): WardrobePiece => ({
+    id,
+    status: "saved",
+    aiStatus: "drafted",
+    category,
+    colours: ["Blue"],
+    fabric: "Wool",
+    pattern: null,
+    brandId: null,
+    brandName: null,
+    isFavourite: false,
+    isPublic,
+    archived,
+    frontPhotoUrl: null,
+    photoPaths: [`u/${id}_front.jpg`, `u/${id}_back.jpg`],
+  });
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getWardrobePieces).mockResolvedValue({
+    ok: true,
+    value: [piece("p1", "Coats and jackets", true), piece("p2", "Jeans", false), piece("p3", "Dresses", true, true)],
+  });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("Coats and jackets")).toBeOnTheScreen();
+  expect(screen.getByText("Blue · Wool")).toBeOnTheScreen();
+  expect(screen.queryByText("Jeans")).toBeNull();
+  expect(screen.queryByText("Dresses")).toBeNull();
+  expect(getWardrobePieces).toHaveBeenCalledWith("hattie-id");
 });

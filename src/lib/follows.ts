@@ -1,3 +1,4 @@
+import type { Creator } from "@/lib/feed";
 import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
@@ -31,4 +32,18 @@ export async function setFollowing(myId: string, profileId: string, follow: bool
     return { ok: false, message: follow ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again." };
   }
   return { ok: true, value: null };
+}
+
+/** W3: the creators I follow, for Wardrobe → Creators. */
+export async function getFollowing(myId: string): Promise<Result<Creator[]>> {
+  const { data, error } = await supabase
+    .from("follows")
+    .select("creator:profiles!follows_followed_id_fkey (id, username, display_name, avatar_path, style_tags)")
+    .eq("follower_id", myId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("Loading who I follow failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data.flatMap((row) => (row.creator ? [row.creator] : [])) };
 }

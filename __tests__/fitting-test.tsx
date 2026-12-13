@@ -6,6 +6,7 @@ import { getWardrobePieces, type WardrobePiece, wardrobePalette } from "@/lib/wa
 import { addOwnWord, getMyFitting, NONE, NOT_SURE, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
 jest.mock("@/lib/fitting", () => ({
   ...jest.requireActual("@/lib/fitting"),
   getMyFitting: jest.fn(),
@@ -25,6 +26,10 @@ const savedPiece = (colours: string[]): WardrobePiece => ({
   fabric: "",
   pattern: null,
   brandId: null,
+  brandName: null,
+  isFavourite: false,
+  isPublic: false,
+  archived: false,
   frontPhotoUrl: null,
   photoPaths: ["u1/a_front.jpg", "u1/a_back.jpg"],
 });

@@ -31,6 +31,7 @@ import {
   toggle,
   WARDROBE_PALETTE,
 } from "@/lib/fitting";
+import { useSession } from "@/lib/session";
 import { getWardrobePieces, wardrobePalette } from "@/lib/wardrobe";
 
 const INTRO = 0;
@@ -285,10 +286,14 @@ function Palettes({ answers, onChange }: { answers: FittingAnswers; onChange: (a
   const question = PALETTE_QUESTION;
   const own = answers[OWN_PALETTE] ?? [];
   const wardrobePicked = (answers[WARDROBE_PALETTE] ?? []).length > 0;
+  const userId = useSession().session?.user.id;
 
   useEffect(() => {
+    if (!userId) {
+      return;
+    }
     let current = true;
-    getWardrobePieces().then((result) => {
+    getWardrobePieces(userId).then((result) => {
       if (current && result.ok) {
         setFromWardrobe(wardrobePalette(result.value));
       }
@@ -296,7 +301,7 @@ function Palettes({ answers, onChange }: { answers: FittingAnswers; onChange: (a
     return () => {
       current = false;
     };
-  }, []);
+  }, [userId]);
 
   return (
     <View style={styles.question}>

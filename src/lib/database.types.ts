@@ -2414,6 +2414,7 @@ export type Database = {
         Row: {
           ai_started_at: string | null
           ai_status: string
+          archived_at: string | null
           back_photo_path: string
           brand_id: number | null
           category: string | null
@@ -2422,6 +2423,8 @@ export type Database = {
           fabric: string | null
           front_photo_path: string
           id: string
+          is_favourite: boolean
+          is_public: boolean
           owner_id: string
           pattern: string | null
           status: string
@@ -2431,6 +2434,7 @@ export type Database = {
         Insert: {
           ai_started_at?: string | null
           ai_status?: string
+          archived_at?: string | null
           back_photo_path: string
           brand_id?: number | null
           category?: string | null
@@ -2439,6 +2443,8 @@ export type Database = {
           fabric?: string | null
           front_photo_path: string
           id?: string
+          is_favourite?: boolean
+          is_public?: boolean
           owner_id: string
           pattern?: string | null
           status?: string
@@ -2447,6 +2453,7 @@ export type Database = {
         Update: {
           ai_started_at?: string | null
           ai_status?: string
+          archived_at?: string | null
           back_photo_path?: string
           brand_id?: number | null
           category?: string | null
@@ -2455,6 +2462,8 @@ export type Database = {
           fabric?: string | null
           front_photo_path?: string
           id?: string
+          is_favourite?: boolean
+          is_public?: boolean
           owner_id?: string
           pattern?: string | null
           status?: string
@@ -2829,6 +2838,7 @@ export type Database = {
       i_am_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
+      is_public_wardrobe_photo: { Args: { p_name: string }; Returns: boolean }
       kept_sales: {
         Args: { p_from: string; p_to: string }
         Returns: {

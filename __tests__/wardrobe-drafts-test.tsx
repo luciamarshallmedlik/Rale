@@ -9,6 +9,7 @@ import { getDraftOptions } from "@/lib/drafts";
 import { deleteWardrobePiece, getWardrobePieces, saveWardrobePiece, type WardrobePiece } from "@/lib/wardrobe";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
 jest.mock("@/lib/ai-drafts", () => ({ requestWardrobeDraft: jest.fn() }));
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
 jest.mock("@/lib/drafts", () => ({ getDraftOptions: jest.fn() }));
@@ -32,6 +33,10 @@ const draft = (fields: Partial<WardrobePiece> = {}): WardrobePiece => ({
   fabric: "Wool",
   pattern: "Plain",
   brandId: 7,
+  brandName: "Arket",
+  isFavourite: false,
+  isPublic: false,
+  archived: false,
   frontPhotoUrl: "https://photos.test/p1.jpg",
   photoPaths: ["u1/p1_front.jpg", "u1/p1_back.jpg"],
   ...fields,

@@ -53,6 +53,7 @@ function RootNavigator() {
         <Stack.Screen name="drafts" />
         <Stack.Screen name="fitting" />
         <Stack.Screen name="wardrobe-drafts" />
+        <Stack.Screen name="wardrobe-piece/[id]" />
         <Stack.Screen name="edit-listing/[id]" />
         <Stack.Screen name="admin" />
       </Stack.Protected>

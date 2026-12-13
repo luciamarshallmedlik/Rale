@@ -1,3 +1,4 @@
+import { requestAiDraft } from "@/lib/ai-drafts";
 import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
@@ -11,6 +12,10 @@ export type WardrobePiece = {
   fabric: string;
   pattern: string | null;
   brandId: number | null;
+  brandName: string | null;
+  isFavourite: boolean;
+  isPublic: boolean;
+  archived: boolean;
   frontPhotoUrl: string | null;
   photoPaths: [string, string];
 };
@@ -65,10 +70,12 @@ export function wardrobePalette(pieces: WardrobePiece[]): string[] {
     .slice(0, 5);
 }
 
-export async function getWardrobePieces(): Promise<Result<WardrobePiece[]>> {
+/** My own wardrobe, or (for someone else) only the pieces they made public. */
+export async function getWardrobePieces(ownerId: string): Promise<Result<WardrobePiece[]>> {
   const { data, error } = await supabase
     .from("wardrobe_pieces")
-    .select("id, status, ai_status, category, colours, fabric, pattern, brand_id, front_photo_path, back_photo_path")
+    .select("id, status, ai_status, category, colours, fabric, pattern, brand_id, front_photo_path, back_photo_path, is_favourite, is_public, archived_at, brand:brands(name)")
+    .eq("owner_id", ownerId)
     .order("created_at", { ascending: true });
   if (error) {
     console.error("Loading the wardrobe failed", error);
@@ -86,6 +93,10 @@ export async function getWardrobePieces(): Promise<Result<WardrobePiece[]>> {
       fabric: row.fabric ?? "",
       pattern: row.pattern,
       brandId: row.brand_id,
+      brandName: row.brand?.name ?? null,
+      isFavourite: row.is_favourite,
+      isPublic: row.is_public,
+      archived: row.archived_at !== null,
       frontPhotoUrl: photos[index] ?? null,
       photoPaths: [row.front_photo_path, row.back_photo_path],
     })),
@@ -129,5 +140,55 @@ export async function deleteWardrobePiece(piece: WardrobePiece): Promise<Result<
   if (removed.error) {
     console.error("Deleting wardrobe photos failed", removed.error);
   }
+  return { ok: true, value: null };
+}
+
+type Organising = { favourite: boolean } | { public: boolean } | { archived: boolean };
+
+/** W3: favourite, make public or private, archive or bring back a piece. */
+export async function organisePiece(id: string, change: Organising): Promise<Result<null>> {
+  const update =
+    "favourite" in change
+      ? { is_favourite: change.favourite }
+      : "public" in change
+        ? { is_public: change.public }
+        : { archived_at: change.archived ? new Date().toISOString() : null };
+  const { error } = await supabase.from("wardrobe_pieces").update(update).eq("id", id);
+  if (error) {
+    console.error("Organising a wardrobe piece failed", error);
+    return { ok: false, message: SAVE_ERROR };
+  }
+  return { ok: true, value: null };
+}
+
+/** What a piece is, in a line: "Blue · Wool · Arket". */
+export function pieceDetails(piece: WardrobePiece): string {
+  return [piece.colours.join(" and "), piece.fabric, piece.brandName].filter(Boolean).join(" · ");
+}
+
+/**
+ * W3: copies a piece's photos into a new draft listing, described from its details so the AI fills in the rest.
+ * The draft then waits in my drafts for me to check (S4), like any captured piece.
+ */
+export async function listPieceForSale(userId: string, piece: WardrobePiece): Promise<Result<null>> {
+  // The same shape of name capture_piece expects for captured photos.
+  const key = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const [front, back] = [`${userId}/${key}_front.jpg`, `${userId}/${key}_back.jpg`];
+  const copies = await Promise.all([
+    supabase.storage.from(BUCKET).copy(piece.photoPaths[0], front, { destinationBucket: "listing-photos" }),
+    supabase.storage.from(BUCKET).copy(piece.photoPaths[1], back, { destinationBucket: "listing-photos" }),
+  ]);
+  const copyError = copies.find((copy) => copy.error)?.error;
+  if (copyError) {
+    console.error("Copying wardrobe photos to a listing failed", copyError);
+    return { ok: false, message: SAVE_ERROR };
+  }
+  const description = [piece.brandName, piece.category, piece.colours.join(" and "), piece.fabric].filter(Boolean).join(". ");
+  const { data: listingId, error } = await supabase.rpc("capture_piece", { p_front_photo_path: front, p_back_photo_path: back, p_transcript: description });
+  if (error) {
+    console.error("Creating a listing from a wardrobe piece failed", error);
+    return { ok: false, message: error.code === "54000" ? error.message : SAVE_ERROR };
+  }
+  requestAiDraft(listingId);
   return { ok: true, value: null };
 }
