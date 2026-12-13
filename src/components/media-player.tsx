@@ -33,8 +33,9 @@ const styles = StyleSheet.create({
   },
   video: {
     width: "100%",
+    maxWidth: 400,
+    alignSelf: "center",
     aspectRatio: 9 / 16,
-    maxHeight: 640,
     borderRadius: radius.photo,
     backgroundColor: colors.ink,
   },
