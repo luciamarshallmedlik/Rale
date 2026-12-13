@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { FitCheckPanel } from "@/components/fit-check";
 import { ListingGrid } from "@/components/listing-grid";
 import { MessageButton } from "@/components/message-button";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
@@ -114,6 +115,7 @@ export default function ListingScreen() {
             </>
           ) : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
+          {listing.seller_id !== userId ? <FitCheckPanel listingId={listing.id} /> : null}
           <FormError message={saveError} />
           {listing.seller_id !== userId ? (
             <Pressable

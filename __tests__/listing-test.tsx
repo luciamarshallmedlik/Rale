@@ -52,6 +52,8 @@ jest.mock("@/lib/saved", () => ({
 jest.mock("@/lib/bag", () => ({ addToBag: jest.fn(), isInBag: jest.fn() }));
 let mockUserId = "buyer-id";
 jest.mock("@/lib/messages", () => ({ startConversation: jest.fn() }));
+jest.mock("@/lib/rules", () => ({ getRules: jest.fn() }));
+jest.mock("@/lib/occasions", () => ({ getOccasions: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: mockUserId } } }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn() },
@@ -243,4 +245,17 @@ test("a verified brand's sample shows the Brand badge and the Sample tag", async
 
   expect(within(await screen.findByLabelText("Sold by Maya Okafor")).getByText("Brand")).toBeOnTheScreen();
   expect(screen.getByText("Sample")).toBeOnTheScreen();
+});
+
+test("buyers can ask whether a piece fits their wardrobe; sellers can't on their own listing", async () => {
+  mockUserId = "buyer-id";
+  await render(<ListingScreen />);
+  expect(await screen.findByRole("button", { name: "Does this fit my wardrobe?" })).toBeOnTheScreen();
+  screen.unmount();
+
+  mockUserId = "seller-id";
+  await render(<ListingScreen />);
+  expect(await screen.findByRole("header", { name: blouse.title })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Does this fit my wardrobe?" })).toBeNull();
+  mockUserId = "buyer-id";
 });

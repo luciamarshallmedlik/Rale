@@ -749,6 +749,58 @@ export type Database = {
         }
         Relationships: []
       }
+      fit_check_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: number
+          input_tokens: number
+          listing_id: string | null
+          model: string
+          outcome: string
+          output_tokens: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          listing_id?: string | null
+          model: string
+          outcome: string
+          output_tokens?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          listing_id?: string | null
+          model?: string
+          outcome?: string
+          output_tokens?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fit_check_runs_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fit_check_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fittings: {
         Row: {
           answers: NonNullable<Json>
