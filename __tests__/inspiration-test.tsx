@@ -15,7 +15,7 @@ jest.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 
-const author = { username: "hattie", display_name: "Hattie Blake", avatar_path: null };
+const author = { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] };
 const article: FeedItem = {
   type: "post",
   post: { id: "a1", kind: "article", title: "Investment pieces", caption: "", body: "Buy less.", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [] },

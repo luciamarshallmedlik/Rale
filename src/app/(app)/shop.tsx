@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
@@ -39,6 +40,7 @@ type Dialog = { kind: "new" } | { kind: "rename"; occasion: Occasion } | null;
 export default function Shop() {
   const { session } = useSession();
   const userId = session?.user.id;
+  const { occasion: occasionParam } = useLocalSearchParams<{ occasion?: string }>();
   const { width } = useWindowDimensions();
   const wide = width >= WIDE_SCREEN;
 
@@ -72,6 +74,11 @@ export default function Shop() {
       }
       if (result.ok) {
         setOccasions(result.value);
+        const opened = result.value.find((occasion) => occasion.id === occasionParam);
+        if (opened) {
+          setSelectedId(opened.id);
+          setQuery(opened.filters.query);
+        }
       } else {
         setError(result.message);
       }
@@ -79,7 +86,7 @@ export default function Shop() {
     return () => {
       current = false;
     };
-  }, [userId]);
+  }, [userId, occasionParam]);
 
   useEffect(() => {
     let current = true;

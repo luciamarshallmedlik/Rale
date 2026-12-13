@@ -38,7 +38,8 @@ jest.mock("@/lib/saved", () => ({
   useSavedIds: () => ({ savedIds: new Set(), toggleSave: jest.fn(), error: null }),
 }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+let mockParams: { occasion?: string } = {};
+jest.mock("expo-router", () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => mockParams }));
 
 const search = jest.mocked(searchShop);
 const options = jest.mocked(getShopOptions);
@@ -46,6 +47,7 @@ const occasions = jest.mocked(getOccasions);
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
   search.mockResolvedValue({ ok: true, value: [blouse] });
   occasions.mockResolvedValue({ ok: true, value: [] });
   options.mockResolvedValue({
@@ -126,6 +128,15 @@ test("choosing an occasion shows pieces that match its own filters", async () =>
 
   expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
   expect(screen.getByLabelText("Search Work")).toBeOnTheScreen();
+  expect(search).toHaveBeenLastCalledWith(work.filters);
+});
+
+test("a link to an occasion, from Home, opens it", async () => {
+  mockParams = { occasion: "work-id" };
+  occasions.mockResolvedValue({ ok: true, value: [work] });
+  await render(<Shop />);
+
+  expect(await screen.findByRole("header", { name: "Work" })).toBeOnTheScreen();
   expect(search).toHaveBeenLastCalledWith(work.filters);
 });
 

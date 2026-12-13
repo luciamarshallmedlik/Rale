@@ -78,7 +78,7 @@ test("Wardrobe → References shows the posts I saved", async () => {
         body: "The pieces that last are the ones that already have.",
         style_tags: [],
         published_at: "2026-12-12T10:00:00Z",
-        author: { username: "hattie", display_name: "Hattie Blake", avatar_path: null },
+        author: { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] },
         post_media: [],
       },
     ],

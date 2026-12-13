@@ -7,6 +7,7 @@ import { getMyListings } from "@/lib/seller";
 import { supabase } from "@/lib/supabase";
 
 export type FeedItem = { type: "post"; post: PostSummary } | { type: "listing"; listing: ListingSummary };
+export type Creator = NonNullable<PostSummary["author"]>;
 export type FeedTab = "for_you" | "following" | "uploads" | "saved";
 export type FeedFilter = "all" | "pieces" | PostKind;
 
@@ -29,6 +30,7 @@ export const FEED_FILTERS: { filter: FeedFilter; label: string }[] = [
 ];
 
 const FEED_SIZE = 60;
+const MAX_CREATORS = 12;
 const LISTING_COLUMNS = "id, title, price_pence, size, delivery_speeds, front_photo_path, status";
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
 
@@ -68,6 +70,18 @@ export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<R
   if (!posts.ok) return posts;
   if (!listings.ok) return listings;
   return { ok: true, value: [...posts.value.map(asPost), ...listings.value.map(asListing)] };
+}
+
+/** The authors of the posts For you ranks highest, once each, leaving me out. */
+export function creatorsIn(feed: FeedItem[], myId: string | undefined): Creator[] {
+  const creators: Creator[] = [];
+  for (const item of feed) {
+    const author = item.type === "post" ? item.post.author : null;
+    if (author && author.id !== myId && !creators.some((creator) => creator.id === author.id)) {
+      creators.push(author);
+    }
+  }
+  return creators.slice(0, MAX_CREATORS);
 }
 
 export function filterFeed(items: FeedItem[], filter: FeedFilter): FeedItem[] {
