@@ -1,13 +1,16 @@
 // S3: turns one captured piece into a filled-in draft, using its two photos and what the seller said.
 // The app calls this after each piece uploads, and again from the drafts screen for any piece still waiting.
+// W2: given wardrobe_piece_id instead, fills in a filmed wardrobe piece's category, colours, fabric, pattern and brand.
 // Needs the ANTHROPIC_API_KEY secret. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 import { type BrandOption, type DraftFields, type ListingOptions, outputSchema, sellerWords, systemPrompt, toDraftFields } from "./drafting.ts";
+import { ownerWords, toWardrobeFields, type WardrobeFields, wardrobePrompt, wardrobeSchema } from "./wardrobe-drafting.ts";
 
 const MODEL = "claude-opus-5-5";
 const PHOTO_BUCKET = "listing-photos";
+const WARDROBE_BUCKET = "wardrobe-photos";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
@@ -31,6 +34,17 @@ Deno.serve(async (request) => {
   }
 
   const body: unknown = await request.json().catch(() => null);
+  const pieceId = typeof body === "object" && body !== null && "wardrobe_piece_id" in body ? body.wardrobe_piece_id : null;
+  if (pieceId !== null) {
+    if (typeof pieceId !== "string" || !UUID.test(pieceId)) {
+      return json({ error: "wardrobe_piece_id must be a piece's id." }, 400);
+    }
+    try {
+      return json({ status: await draftWardrobePiece(pieceId, auth.user.id) });
+    } catch {
+      return json({ error: "Couldn't start drafting." }, 500);
+    }
+  }
   const listingId = typeof body === "object" && body !== null && "listing_id" in body ? body.listing_id : null;
   if (typeof listingId !== "string" || !UUID.test(listingId)) {
     return json({ error: "listing_id must be a draft's id." }, 400);
@@ -67,7 +81,7 @@ Deno.serve(async (request) => {
     if (error) {
       throw new Error(`Saving the AI draft failed: ${error.message}`);
     }
-    await recordRun(listingId, "drafted", run.usage, null);
+    await recordRun({ listing_id: listingId }, "drafted", run.usage, null);
     return json({ status: "drafted" });
   } catch (cause) {
     // S3: if drafting fails, the draft keeps its photos and every field is left for the seller to add.
@@ -77,7 +91,7 @@ Deno.serve(async (request) => {
     if (error) {
       console.error("Marking draft as failed failed", error);
     }
-    await recordRun(listingId, "failed", run.usage, message);
+    await recordRun({ listing_id: listingId }, "failed", run.usage, message);
     return json({ status: "failed" });
   }
 });
@@ -142,9 +156,101 @@ async function draft(listingId: string, run: { usage: Usage | null }): Promise<D
   return fields;
 }
 
-async function recordRun(listingId: string, outcome: "drafted" | "failed", usage: Usage | null, error: string | null) {
+async function draftWardrobePiece(pieceId: string, ownerId: string): Promise<string> {
+  const { data: claimed, error: claimError } = await admin.rpc("claim_wardrobe_drafting", { p_piece_id: pieceId, p_owner_id: ownerId });
+  if (claimError) {
+    console.error("Claiming wardrobe piece failed", claimError);
+    throw claimError;
+  }
+  if (!claimed) {
+    return "skipped";
+  }
+  const run: { usage: Usage | null } = { usage: null };
+  try {
+    const fields = await draftWardrobeFields(pieceId, run);
+    const { error } = await admin.rpc("apply_wardrobe_draft", {
+      p_piece_id: pieceId,
+      p_category: fields.category ?? "",
+      p_colours: fields.colours,
+      p_fabric: fields.fabric ?? "",
+      p_pattern: fields.pattern ?? "",
+      p_brand_id: fields.brand_id ?? 0,
+    });
+    if (error) {
+      throw new Error(`Saving the wardrobe draft failed: ${error.message}`);
+    }
+    await recordRun({ wardrobe_piece_id: pieceId }, "drafted", run.usage, null);
+    return "drafted";
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    console.error("Wardrobe drafting failed", pieceId, message);
+    const { error } = await admin.from("wardrobe_pieces").update({ ai_status: "failed" }).eq("id", pieceId).eq("ai_status", "drafting");
+    if (error) {
+      console.error("Marking wardrobe piece as failed failed", error);
+    }
+    await recordRun({ wardrobe_piece_id: pieceId }, "failed", run.usage, message);
+    return "failed";
+  }
+}
+
+async function draftWardrobeFields(pieceId: string, run: { usage: Usage | null }): Promise<WardrobeFields> {
+  const [piece, options, brands] = await Promise.all([
+    admin.from("wardrobe_pieces").select("front_photo_path, back_photo_path, transcript").eq("id", pieceId).single(),
+    admin.from("listing_options").select("kind, value").in("kind", ["category", "colour"]).order("position"),
+    admin.from("brands").select("id, name").eq("is_banned", false).order("name"),
+  ]);
+  if (piece.error || options.error || brands.error) {
+    throw new Error(`Loading the wardrobe piece failed: ${(piece.error ?? options.error ?? brands.error)?.message}`);
+  }
+  const signed = await admin.storage.from(WARDROBE_BUCKET).createSignedUrls([piece.data.front_photo_path, piece.data.back_photo_path], 600);
+  if (signed.error || signed.data.some((item) => !item.signedUrl)) {
+    throw new Error(`Linking the wardrobe photos failed: ${signed.error?.message ?? "a photo is missing"}`);
+  }
+  const [front, back] = signed.data.map((item) => item.signedUrl ?? "");
+  const lists = {
+    categories: options.data.filter((option) => option.kind === "category").map((option) => option.value),
+    colours: options.data.filter((option) => option.kind === "colour").map((option) => option.value),
+  };
+  const response = await anthropic.beta.messages.create({
+    model: MODEL,
+    max_tokens: 4000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: { type: "json_schema", schema: wardrobeSchema(lists, brands.data) } },
+    system: [{ type: "text", text: wardrobePrompt(lists, brands.data), cache_control: { type: "ephemeral" } }],
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Front:" },
+          { type: "image", source: { type: "url", url: front } },
+          { type: "text", text: "Back:" },
+          { type: "image", source: { type: "url", url: back } },
+          { type: "text", text: ownerWords(piece.data.transcript) },
+        ],
+      },
+    ],
+  });
+  run.usage = response.usage;
+  if (response.stop_reason !== "end_turn") {
+    throw new Error(`Claude stopped early: ${response.stop_reason}`);
+  }
+  const answer = response.content.find((block) => block.type === "text");
+  const fields = answer?.type === "text" ? toWardrobeFields(JSON.parse(answer.text), lists, brands.data) : null;
+  if (!fields) {
+    throw new Error("Claude's answer wasn't in the expected shape");
+  }
+  return fields;
+}
+
+async function recordRun(
+  subject: { listing_id: string } | { wardrobe_piece_id: string },
+  outcome: "drafted" | "failed",
+  usage: Usage | null,
+  error: string | null,
+) {
   const { error: insertError } = await admin.from("ai_drafting_runs").insert({
-    listing_id: listingId,
+    ...subject,
     model: MODEL,
     outcome,
     input_tokens: usage?.input_tokens ?? 0,

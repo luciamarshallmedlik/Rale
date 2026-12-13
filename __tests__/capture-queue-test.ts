@@ -1,23 +1,31 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { requestAiDraft } from "@/lib/ai-drafts";
+import { requestAiDraft, requestWardrobeDraft } from "@/lib/ai-drafts";
 import { addToQueue, loadQueue, uploadQueue } from "@/lib/capture-queue";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
-jest.mock("@/lib/ai-drafts", () => ({ requestAiDraft: jest.fn() }));
+jest.mock("@/lib/ai-drafts", () => ({ requestAiDraft: jest.fn(), requestWardrobeDraft: jest.fn() }));
 jest.mock("expo-image-manipulator", () => ({ ImageManipulator: {}, SaveFormat: { JPEG: "jpeg" } }));
 
 const mockUpload = jest.fn();
+const mockBucket = jest.fn();
 const mockRpc = jest.fn();
 jest.mock("@/lib/supabase", () => ({
-  supabase: { storage: { from: () => ({ upload: (...args: unknown[]) => mockUpload(...args) }) }, rpc: (...args: unknown[]) => mockRpc(...args) },
+  supabase: {
+    storage: {
+      from: (bucket: string) => {
+        mockBucket(bucket);
+        return { upload: (...args: unknown[]) => mockUpload(...args) };
+      },
+    }, rpc: (...args: unknown[]) => mockRpc(...args) },
 }));
 
 const piece = { key: "abc123", frontUri: "file:///front.jpg", backUri: "file:///back.jpg", transcript: "Ganni, size 10" };
 
 beforeEach(async () => {
+  jest.clearAllMocks();
   await AsyncStorage.clear();
   mockUpload.mockReset().mockResolvedValue({ error: null });
   mockRpc.mockReset();
@@ -38,6 +46,24 @@ test("a captured piece uploads its photos, becomes a draft, and leaves the phone
     p_transcript: "Ganni, size 10",
   });
   expect(requestAiDraft).toHaveBeenCalledWith("listing-id");
+  expect(await loadQueue("u1")).toEqual([]);
+});
+
+test("a filmed wardrobe piece goes to my private wardrobe photos and becomes a draft wardrobe piece", async () => {
+  mockRpc.mockResolvedValue({ data: "piece-id", error: null });
+  await addToQueue("u1", { ...piece, transcript: "Navy Arket jumper", forWardrobe: true });
+
+  expect(await uploadQueue("u1")).toEqual({ ok: true });
+
+  expect(mockBucket).toHaveBeenCalledWith("wardrobe-photos");
+  expect(mockBucket).not.toHaveBeenCalledWith("listing-photos");
+  expect(mockRpc).toHaveBeenCalledWith("capture_wardrobe_piece", {
+    p_front_photo_path: "u1/abc123_front.jpg",
+    p_back_photo_path: "u1/abc123_back.jpg",
+    p_transcript: "Navy Arket jumper",
+  });
+  expect(requestWardrobeDraft).toHaveBeenCalledWith("piece-id");
+  expect(requestAiDraft).not.toHaveBeenCalled();
   expect(await loadQueue("u1")).toEqual([]);
 });
 

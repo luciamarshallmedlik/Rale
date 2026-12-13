@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
+import { FilmWardrobe } from "@/components/film-wardrobe";
 import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
 import {
@@ -28,7 +29,9 @@ import {
   summarise,
   SWATCHES,
   toggle,
+  WARDROBE_PALETTE,
 } from "@/lib/fitting";
+import { getWardrobePieces, wardrobePalette } from "@/lib/wardrobe";
 
 const INTRO = 0;
 const SUMMARY = STEPS.length + 1;
@@ -177,6 +180,8 @@ function StepView({ step, answers, onChange }: { step: Step; answers: FittingAns
         <Looks answers={answers} onChange={onChange} />
       ) : step.kind === "palettes" ? (
         <Palettes answers={answers} onChange={onChange} />
+      ) : step.kind === "film" ? (
+        <FilmWardrobe />
       ) : (
         step.questions.map((question) => <QuestionView key={question.id} question={question} answers={answers} onChange={onChange} />)
       )}
@@ -276,10 +281,37 @@ function Looks({ answers, onChange }: { answers: FittingAnswers; onChange: (answ
 
 function Palettes({ answers, onChange }: { answers: FittingAnswers; onChange: (answers: FittingAnswers) => void }) {
   const [making, setMaking] = useState(false);
+  const [fromWardrobe, setFromWardrobe] = useState<string[]>([]);
   const question = PALETTE_QUESTION;
   const own = answers[OWN_PALETTE] ?? [];
+  const wardrobePicked = (answers[WARDROBE_PALETTE] ?? []).length > 0;
+
+  useEffect(() => {
+    let current = true;
+    getWardrobePieces().then((result) => {
+      if (current && result.ok) {
+        setFromWardrobe(wardrobePalette(result.value));
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
   return (
     <View style={styles.question}>
+      {fromWardrobe.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="From your wardrobe"
+          accessibilityState={{ selected: wardrobePicked }}
+          onPress={() => onChange({ ...answers, [WARDROBE_PALETTE]: wardrobePicked ? [] : fromWardrobe })}
+          style={[styles.palette, wardrobePicked && styles.paletteSelected]}
+        >
+          <Swatches colours={fromWardrobe} />
+          <Text style={styles.paletteName}>From your wardrobe</Text>
+        </Pressable>
+      ) : null}
       {PALETTES.map((palette) => {
         const selected = (answers.palettes ?? []).includes(palette.name);
         return (

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Fitting from "@/app/fitting";
+import { getWardrobePieces, type WardrobePiece, wardrobePalette } from "@/lib/wardrobe";
 import { addOwnWord, getMyFitting, NONE, NOT_SURE, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -11,7 +12,22 @@ jest.mock("@/lib/fitting", () => ({
   saveFitting: jest.fn(),
   skipFitting: jest.fn(),
 }));
-jest.mock("expo-router", () => ({ router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
+jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
+jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
+jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
+
+const savedPiece = (colours: string[]): WardrobePiece => ({
+  id: colours.join(),
+  status: "saved",
+  aiStatus: "drafted",
+  category: "Knitwear",
+  colours,
+  fabric: "",
+  pattern: null,
+  brandId: null,
+  frontPhotoUrl: null,
+  photoPaths: ["u1/a_front.jpg", "u1/a_back.jpg"],
+});
 
 const many: Question = { id: "seen", options: ["Bold", "Warm", NONE, NOT_SURE] };
 const one: Question = { id: "comfort", options: ["Comfort", "Aesthetic"], single: true };
@@ -21,6 +37,7 @@ beforeEach(() => {
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
   jest.mocked(saveFitting).mockResolvedValue({ ok: true, value: null });
   jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
 });
 
 test("picking: several at once, one for single questions, and opting out stands alone", () => {
@@ -145,4 +162,40 @@ test("I can skip the Fitting", async () => {
 
   expect(skipFitting).toHaveBeenCalled();
   expect(router.back).toHaveBeenCalled();
+});
+
+test("the colours I own most become a palette, leaving out drafts", () => {
+  const draft = { ...savedPiece(["Red"]), status: "draft" as const };
+  expect(wardrobePalette([savedPiece(["Blue", "Cream"]), savedPiece(["Blue"]), draft])).toEqual(["#2340D9", "#F2EBDD"]);
+  expect(wardrobePalette([])).toEqual([]);
+});
+
+test("the Fitting invites me to film my wardrobe, and I can carry on without it", async () => {
+  const filmStep = STEPS.findIndex((step) => step.kind === "film") + 1;
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  for (let step = 1; step < filmStep; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+
+  expect(screen.getByRole("header", { name: "Film your wardrobe" })).toBeOnTheScreen();
+  expect(screen.getByText(/optional but recommended, and you can do it later/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByRole("header", { name: "Pick the palettes you love" })).toBeOnTheScreen();
+});
+
+test("once I've filmed my wardrobe, I can pick its colours as a palette", async () => {
+  jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [savedPiece(["Black", "Cream"])] });
+  const paletteStep = STEPS.findIndex((step) => step.kind === "palettes") + 1;
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  for (let step = 1; step < paletteStep; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+
+  await fireEvent.press(await screen.findByRole("button", { name: "From your wardrobe" }));
+  expect(screen.getByRole("button", { name: "From your wardrobe" })).toBeSelected();
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  expect(saveFitting).toHaveBeenLastCalledWith(expect.objectContaining({ palette_wardrobe: ["#151413", "#F2EBDD"] }), false);
+  expect(summarise({ palettes: [], palette_wardrobe: ["#151413"] }).palettes).toEqual([["#151413"]]);
 });

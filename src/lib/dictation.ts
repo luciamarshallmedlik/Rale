@@ -20,6 +20,8 @@ export function joinSpeech(earlier: string, later: string): string {
 
 export const DETAILS = ["Brand", "Size", "Condition", "Colour", "Fabric", "Price"] as const;
 export type Detail = (typeof DETAILS)[number];
+/** W2: filming my own wardrobe needs no size, condition or price. */
+export const WARDROBE_DETAILS: readonly Detail[] = ["Brand", "Colour", "Fabric"];
 
 const CONDITION_WORDS = /\b(condition|new with tags|tags|excellent|very good|good|worn|used)\b/i;
 const COLOUR_WORDS =
@@ -45,8 +47,8 @@ export function mentionedDetails(text: string, brandNames: string[]): Set<Detail
 }
 
 /** "You haven't said the size and price yet…", or null when every detail has been mentioned. */
-export function missingDetailsMessage(mentioned: Set<Detail>): string | null {
-  const missing = DETAILS.filter((detail) => !mentioned.has(detail)).map((detail) => detail.toLowerCase());
+export function missingDetailsMessage(mentioned: Set<Detail>, details: readonly Detail[] = DETAILS): string | null {
+  const missing = details.filter((detail) => !mentioned.has(detail)).map((detail) => detail.toLowerCase());
   if (missing.length === 0) {
     return null;
   }

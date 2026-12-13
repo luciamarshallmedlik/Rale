@@ -3,8 +3,11 @@ import { supabase } from "@/lib/supabase";
 // A few at a time, so a big haul doesn't send dozens of requests to Claude at once.
 const MAX_AT_ONCE = 3;
 
+/** A draft listing (S3) or a draft wardrobe piece (W2). */
+type Request = { id: string; kind: "listing" | "wardrobe" };
+
 const requested = new Set<string>();
-const waiting: string[] = [];
+const waiting: Request[] = [];
 let running = 0;
 
 /**
@@ -12,11 +15,20 @@ let running = 0;
  * the server ignores pieces that are already drafted or being drafted, so asking again is harmless.
  */
 export function requestAiDraft(listingId: string): void {
-  if (requested.has(listingId)) {
+  request({ id: listingId, kind: "listing" });
+}
+
+/** W2: the same for a filmed wardrobe piece. */
+export function requestWardrobeDraft(pieceId: string): void {
+  request({ id: pieceId, kind: "wardrobe" });
+}
+
+function request(next: Request) {
+  if (requested.has(next.id)) {
     return;
   }
-  requested.add(listingId);
-  waiting.push(listingId);
+  requested.add(next.id);
+  waiting.push(next);
   startWaiting();
 }
 
@@ -27,27 +39,28 @@ export function isBeingDrafted(draft: { ai_status: string | null }): boolean {
 
 function startWaiting() {
   while (running < MAX_AT_ONCE) {
-    const listingId = waiting.shift();
-    if (listingId === undefined) {
+    const next = waiting.shift();
+    if (next === undefined) {
       return;
     }
     running += 1;
-    draftWithAi(listingId).finally(() => {
+    draftWithAi(next).finally(() => {
       running -= 1;
       startWaiting();
     });
   }
 }
 
-async function draftWithAi(listingId: string) {
+async function draftWithAi({ id, kind }: Request) {
   try {
-    const { error } = await supabase.functions.invoke("draft-listing", { body: { listing_id: listingId } });
+    const body = kind === "wardrobe" ? { wardrobe_piece_id: id } : { listing_id: id };
+    const { error } = await supabase.functions.invoke("draft-listing", { body });
     if (error) {
       throw error;
     }
   } catch (error) {
     // Left waiting on the server; the drafts screen asks again next time it opens.
-    console.error("Asking for an AI draft failed", listingId, error);
-    requested.delete(listingId);
+    console.error("Asking for an AI draft failed", id, error);
+    requested.delete(id);
   }
 }

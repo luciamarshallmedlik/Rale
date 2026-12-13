@@ -18,7 +18,7 @@ export type Question = {
   images?: AssetPhoto[];
 };
 
-export type Step = { chapter: Chapter; title: string; note?: string; questions: Question[]; kind?: "looks" | "palettes" | "keywords" };
+export type Step = { chapter: Chapter; title: string; note?: string; questions: Question[]; kind?: "looks" | "palettes" | "keywords" | "film" };
 
 export const CHAPTERS = ["About you", "Taste", "Colour", "Shape", "Fabric", "Life", "Nevers"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
@@ -77,6 +77,8 @@ export const lookReasonsQuestion = (index: number): Question => ({ id: `look_${i
 export const PALETTE_QUESTION: Question = { id: "palettes", options: PALETTES.map((palette) => palette.name) };
 export const OWN_WORDS = "seen_own";
 export const OWN_PALETTE = "palette_own";
+/** W2: the colours I own most, kept when I pick the "From your wardrobe" palette. */
+export const WARDROBE_PALETTE = "palette_wardrobe";
 
 /** The prototype's Fitting, chapter by chapter. Filming the wardrobe arrives with W2. */
 export const STEPS: Step[] = [
@@ -125,6 +127,13 @@ export const STEPS: Step[] = [
     chapter: "Colour",
     title: "How do you feel about colour?",
     questions: [{ id: "colour", options: ["Mostly neutrals", "A little colour", "Colour in small accents", "Lots of colour", "I love experimenting", ...OPT_OUT], single: true }],
+  },
+  {
+    chapter: "Colour",
+    title: "Film your wardrobe",
+    note: "Hold up each piece and say what it is. We\u2019ll pull your colours and pieces from it. It\u2019s optional but recommended, and you can do it later.",
+    kind: "film",
+    questions: [],
   },
   { chapter: "Colour", title: "Pick the palettes you love", kind: "palettes", questions: [PALETTE_QUESTION] },
   {
@@ -221,8 +230,10 @@ export type FittingSummary = { palettes: string[][]; seen: string[]; fabrics: st
 export function summarise(answers: FittingAnswers): FittingSummary {
   const picks = (id: string) => (answers[id] ?? []).filter((item) => !OPT_OUT.includes(item));
   const own = answers[OWN_PALETTE] ?? [];
+  const fromWardrobe = answers[WARDROBE_PALETTE] ?? [];
   return {
     palettes: [
+      ...(fromWardrobe.length > 0 ? [fromWardrobe] : []),
       ...picks("palettes").flatMap((name) => PALETTES.filter((palette) => palette.name === name).map((palette) => palette.colours)),
       ...(own.length > 0 ? [own] : []),
     ],

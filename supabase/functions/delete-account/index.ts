@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 // Web pages that may call this function. The phone app isn't a web page, so it needs no entry. Add the real site in M4.
 const WEB_ORIGINS = ["http://localhost:8081"];
-const PHOTO_BUCKETS = ["avatars", "listing-photos", "post-uploads", "post-media"];
+const PHOTO_BUCKETS = ["avatars", "listing-photos", "post-uploads", "post-media", "wardrobe-photos"];
 // Long enough to mean never: a deleted login can't be used again.
 const BAN_FOREVER = "876000h";
 

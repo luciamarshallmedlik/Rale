@@ -4,9 +4,27 @@ import { router } from "expo-router";
 import Wardrobe from "@/app/(app)/wardrobe";
 import { getReferences } from "@/lib/references";
 import { getSavedListings } from "@/lib/saved";
+import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 beforeEach(() => {
   jest.mocked(getReferences).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
+});
+
+jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
+jest.mock("@/lib/wardrobe", () => ({ getWardrobePieces: jest.fn() }));
+
+const piece = (id: string, status: WardrobePiece["status"], category: string | null): WardrobePiece => ({
+  id,
+  status,
+  aiStatus: "drafted",
+  category,
+  colours: [],
+  fabric: "",
+  pattern: null,
+  brandId: null,
+  frontPhotoUrl: `https://photos.test/${id}.jpg`,
+  photoPaths: [`u1/${id}_front.jpg`, `u1/${id}_back.jpg`],
 });
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -90,4 +108,26 @@ test("Wardrobe → References shows the posts I saved", async () => {
   expect(screen.getByText("Hattie Blake")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("link", { name: "How to buy investment pieces" }));
   expect(router.push).toHaveBeenCalledWith("/post/post-id");
+});
+
+test("Wardrobe → Pieces shows my saved pieces and how many are waiting to be checked", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getWardrobePieces).mockResolvedValue({
+    ok: true,
+    value: [piece("p1", "saved", "Knitwear"), piece("p2", "draft", null), piece("p3", "draft", null)],
+  });
+  await render(<Wardrobe />);
+
+  expect(await screen.findByText("Knitwear")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "2 pieces to check" }));
+  expect(router.push).toHaveBeenCalledWith("/wardrobe-drafts");
+  expect(screen.getByRole("button", { name: "Film more pieces" })).toBeOnTheScreen();
+});
+
+test("Wardrobe → Pieces invites me to film my wardrobe when it's empty", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  await render(<Wardrobe />);
+
+  expect(await screen.findByText("Film your wardrobe and your pieces will appear here")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Film your wardrobe" })).toBeOnTheScreen();
 });

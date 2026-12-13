@@ -108,10 +108,11 @@ export type Database = {
           error: string | null
           id: number
           input_tokens: number
-          listing_id: string
+          listing_id: string | null
           model: string
           outcome: string
           output_tokens: number
+          wardrobe_piece_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -121,10 +122,11 @@ export type Database = {
           error?: string | null
           id?: never
           input_tokens?: number
-          listing_id: string
+          listing_id?: string | null
           model: string
           outcome: string
           output_tokens?: number
+          wardrobe_piece_id?: string | null
         }
         Update: {
           cache_creation_input_tokens?: number
@@ -133,10 +135,11 @@ export type Database = {
           error?: string | null
           id?: never
           input_tokens?: number
-          listing_id?: string
+          listing_id?: string | null
           model?: string
           outcome?: string
           output_tokens?: number
+          wardrobe_piece_id?: string | null
         }
         Relationships: [
           {
@@ -2407,6 +2410,73 @@ export type Database = {
           },
         ]
       }
+      wardrobe_pieces: {
+        Row: {
+          ai_started_at: string | null
+          ai_status: string
+          back_photo_path: string
+          brand_id: number | null
+          category: string | null
+          colours: string[]
+          created_at: string
+          fabric: string | null
+          front_photo_path: string
+          id: string
+          owner_id: string
+          pattern: string | null
+          status: string
+          transcript: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_started_at?: string | null
+          ai_status?: string
+          back_photo_path: string
+          brand_id?: number | null
+          category?: string | null
+          colours?: string[]
+          created_at?: string
+          fabric?: string | null
+          front_photo_path: string
+          id?: string
+          owner_id: string
+          pattern?: string | null
+          status?: string
+          transcript?: string
+        }
+        Update: {
+          ai_started_at?: string | null
+          ai_status?: string
+          back_photo_path?: string
+          brand_id?: number | null
+          category?: string | null
+          colours?: string[]
+          created_at?: string
+          fabric?: string | null
+          front_photo_path?: string
+          id?: string
+          owner_id?: string
+          pattern?: string | null
+          status?: string
+          transcript?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wardrobe_pieces_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wardrobe_pieces_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2458,6 +2528,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      apply_wardrobe_draft: {
+        Args: {
+          p_brand_id: number
+          p_category: string
+          p_colours: string[]
+          p_fabric: string
+          p_pattern: string
+          p_piece_id: string
+        }
+        Returns: undefined
+      }
       audit_log: {
         Args: { p_before?: number }
         Returns: {
@@ -2499,6 +2580,14 @@ export type Database = {
         }
         Returns: string
       }
+      capture_wardrobe_piece: {
+        Args: {
+          p_back_photo_path: string
+          p_front_photo_path: string
+          p_transcript: string
+        }
+        Returns: string
+      }
       check_tax_thresholds: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2516,6 +2605,10 @@ export type Database = {
       }
       claim_ai_drafting: {
         Args: { p_listing_id: string; p_seller_id: string }
+        Returns: boolean
+      }
+      claim_wardrobe_drafting: {
+        Args: { p_owner_id: string; p_piece_id: string }
         Returns: boolean
       }
       complete_order: {
@@ -3146,6 +3239,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_wardrobe_piece: {
+        Args: {
+          p_brand_id?: number
+          p_category: string
+          p_colours: string[]
+          p_fabric: string
+          p_pattern: string
+          p_piece_id: string
+        }
+        Returns: undefined
+      }
       search_posts: { Args: { p_query: string }; Returns: string[] }
       search_shop: {
         Args: {
@@ -3317,6 +3421,15 @@ export type Database = {
         }[]
       }
       unblock_user: { Args: { p_user_id: string }; Returns: undefined }
+      wardrobe_details_problem: {
+        Args: {
+          p_brand_id: number
+          p_category: string
+          p_colours: string[]
+          p_pattern: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       change_of_mind_status: "requested" | "refunded"

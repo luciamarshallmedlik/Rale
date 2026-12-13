@@ -1,4 +1,4 @@
-import { joinSpeech, mentionedDetails, missingDetailsMessage, spokenCommand, withoutCommand } from "@/lib/dictation";
+import { joinSpeech, mentionedDetails, missingDetailsMessage, spokenCommand, WARDROBE_DETAILS, withoutCommand } from "@/lib/dictation";
 
 test("saying Photo, Next or Finished at the end is a command", () => {
   expect(spokenCommand("Ganni dress photo")).toBe("photo");
@@ -38,4 +38,11 @@ test("moving on with details missing names them, and nothing when all were said"
     "You haven't said the price yet. Say it now, or say “Next” again to carry on.",
   );
   expect(missingDetailsMessage(new Set(["Brand", "Size", "Colour", "Condition", "Fabric", "Price"]))).toBeNull();
+});
+
+test("filming my wardrobe only asks for the brand, colour and fabric", () => {
+  expect(missingDetailsMessage(new Set(["Brand", "Colour", "Fabric"]), WARDROBE_DETAILS)).toBeNull();
+  expect(missingDetailsMessage(new Set(["Brand"]), WARDROBE_DETAILS)).toBe(
+    "You haven't said the colour and fabric yet. Say them now, or say “Next” again to carry on.",
+  );
 });

@@ -1,7 +1,9 @@
+import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { FilmWardrobe } from "@/components/film-wardrobe";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
@@ -13,13 +15,14 @@ import type { PostSummary } from "@/lib/posts";
 import { getReferences } from "@/lib/references";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
+import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 type SavedState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "loaded"; listings: ListingSummary[]; references: PostSummary[] };
+  | { status: "loaded"; listings: ListingSummary[]; references: PostSummary[]; pieces: WardrobePiece[] };
 
-/** For now the Wardrobe holds Saved pieces and References (P6); the wardrobe itself arrives with M3. */
+/** The Wardrobe holds my own pieces (W2), Saved pieces and References (P6). W3 adds the rest of the prototype's tabs. */
 export default function Wardrobe() {
   const { session } = useSession();
   const userId = session?.user.id;
@@ -32,15 +35,16 @@ export default function Wardrobe() {
         return;
       }
       let current = true;
-      Promise.all([getSavedListings(userId), getReferences(userId)]).then(([listings, references]) => {
+      Promise.all([getSavedListings(userId), getReferences(userId), getWardrobePieces()]).then(([listings, references, pieces]) => {
         if (!current) {
           return;
         }
-        if (!listings.ok || !references.ok) {
-          setSaved({ status: "error", message: !listings.ok ? listings.message : !references.ok ? references.message : "" });
+        if (!listings.ok || !references.ok || !pieces.ok) {
+          const failed = [listings, references, pieces].find((result) => !result.ok);
+          setSaved({ status: "error", message: failed && !failed.ok ? failed.message : "" });
           return;
         }
-        setSaved({ status: "loaded", listings: listings.value, references: references.value });
+        setSaved({ status: "loaded", listings: listings.value, references: references.value, pieces: pieces.value });
       });
       return () => {
         current = false;
@@ -61,6 +65,7 @@ export default function Wardrobe() {
             <Text style={styles.purchasesLabel}>Purchases</Text>
           </Pressable>
         </View>
+        {saved.status === "loaded" ? <MyPieces pieces={saved.pieces} /> : null}
         <Text style={styles.section}>Saved</Text>
         <FormError message={saveError} />
         {saved.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
@@ -86,7 +91,71 @@ export default function Wardrobe() {
   );
 }
 
+/** W2: my own pieces, the ones waiting to be checked, and the camera to film more. */
+function MyPieces({ pieces }: { pieces: WardrobePiece[] }) {
+  const saved = pieces.filter((piece) => piece.status === "saved");
+  const toCheck = pieces.length - saved.length;
+  return (
+    <>
+      <Text style={styles.section}>Pieces</Text>
+      {toCheck > 0 ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push("/wardrobe-drafts")} style={styles.toCheck}>
+          <Text style={styles.toCheckText}>{toCheck === 1 ? "1 piece to check" : `${toCheck} pieces to check`}</Text>
+        </Pressable>
+      ) : null}
+      {saved.length === 0 ? (
+        <Text style={styles.empty}>Film your wardrobe and your pieces will appear here</Text>
+      ) : (
+        <View style={styles.pieces}>
+          {saved.map((piece) => (
+            <View key={piece.id} style={styles.piece}>
+              {piece.frontPhotoUrl ? <Image source={{ uri: piece.frontPhotoUrl }} style={styles.piecePhoto} contentFit="cover" /> : <View style={styles.piecePhoto} />}
+              <Text style={styles.pieceLabel} numberOfLines={1}>
+                {piece.category}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+      <FilmWardrobe label={saved.length === 0 ? "Film your wardrobe" : "Film more pieces"} />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  toCheck: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 14,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  toCheckText: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    color: colors.ink,
+  },
+  pieces: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  piece: {
+    width: "31%",
+    gap: 4,
+  },
+  piecePhoto: {
+    width: "100%",
+    aspectRatio: 4 / 5,
+    borderRadius: radius.photo,
+    backgroundColor: colors.surface,
+  },
+  pieceLabel: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.muted,
+  },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
