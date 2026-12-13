@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Avatar } from "@/components/avatar";
+import { CreatorRow } from "@/components/creator-row";
 import { CampaignBanner } from "@/components/campaign-banner";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
@@ -84,23 +84,7 @@ function Creators({ creators }: { creators: Creator[] }) {
   return (
     <View style={styles.section}>
       <Heading plain="Creators " italic="for you" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.creators}>
-        {creators.map((creator) => (
-          <Pressable
-            key={creator.id}
-            accessibilityRole="link"
-            accessibilityLabel={creator.display_name}
-            onPress={() => router.push(`/profile/${creator.username}`)}
-            style={styles.creator}
-          >
-            <Avatar path={creator.avatar_path} name={creator.display_name} size={72} />
-            <Text style={styles.creatorName} numberOfLines={1}>
-              {creator.display_name}
-            </Text>
-            {creator.style_tags[0] ? <Text style={styles.muted}>{creator.style_tags[0]}</Text> : null}
-          </Pressable>
-        ))}
-      </ScrollView>
+      <CreatorRow creators={creators} />
     </View>
   );
 }
@@ -169,19 +153,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.ink,
     textDecorationLine: "underline",
-  },
-  creators: {
-    gap: 16,
-  },
-  creator: {
-    width: 84,
-    alignItems: "center",
-    gap: 4,
-  },
-  creatorName: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.ink,
   },
   pills: {
     gap: 8,

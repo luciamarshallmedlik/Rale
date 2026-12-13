@@ -1,5 +1,5 @@
 import { type Candidate, type FeedWeights, rankForYou, tasteFrom } from "@/lib/for-you";
-import type { ListingSummary, Result } from "@/lib/listings";
+import { type ListingSummary, NO_FILTERS, type Result, searchShop } from "@/lib/listings";
 import { POST_SUMMARY_COLUMNS, type PostKind, type PostSummary } from "@/lib/posts";
 import { getReferences } from "@/lib/references";
 import { getSavedListings } from "@/lib/saved";
@@ -70,6 +70,41 @@ export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<R
   if (!posts.ok) return posts;
   if (!listings.ok) return listings;
   return { ok: true, value: [...posts.value.map(asPost), ...listings.value.map(asListing)] };
+}
+
+/** D2 and P2: posts and pieces matching what I typed, posts first. */
+export async function searchInspiration(query: string): Promise<Result<FeedItem[]>> {
+  const [posts, listings] = await Promise.all([searchPosts(query), searchShop({ ...NO_FILTERS, query })]);
+  if (!posts.ok) return posts;
+  if (!listings.ok) return listings;
+  return { ok: true, value: [...posts.value.map(asPost), ...listings.value.map(asListing)] };
+}
+
+async function searchPosts(query: string): Promise<Result<PostSummary[]>> {
+  const { data: ids, error } = await supabase.rpc("search_posts", { p_query: query });
+  if (error) {
+    console.error("Searching posts failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  if (ids.length === 0) {
+    return { ok: true, value: [] };
+  }
+  const { data, error: loadError } = await supabase.from("posts").select(POST_SUMMARY_COLUMNS).in("id", ids);
+  if (loadError) {
+    console.error("Loading found posts failed", loadError);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: ids.flatMap((id) => data.filter((post) => post.id === id)) };
+}
+
+/** D2: people who post, most followed first. With no words, the popular creators. */
+export async function findCreators(query: string): Promise<Result<Creator[]>> {
+  const { data, error } = await supabase.rpc("find_creators", { p_query: query.trim() || undefined });
+  if (error) {
+    console.error("Finding creators failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
 }
 
 /** The authors of the posts For you ranks highest, once each, leaving me out. */

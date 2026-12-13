@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
-import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
 import { OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { OccasionPills } from "@/components/occasion-pills";
+import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, RulesPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -191,20 +191,13 @@ export default function Shop() {
           <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
             {title}
           </Text>
-          <View style={[styles.search, wide && styles.searchWide]}>
-            <Icon name="search" size={18} color={colors.ink} />
-            <TextInput
-              accessibilityLabel={`Search ${title}`}
-              placeholder={`Search ${title}`}
-              placeholderTextColor={colors.muted}
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={() => applyFilters({ ...filters, query })}
-              returnKeyType="search"
-              maxLength={100}
-              style={styles.searchInput}
-            />
-          </View>
+          <SearchField
+            label={`Search ${title}`}
+            value={query}
+            onChangeText={setQuery}
+            onSubmit={() => applyFilters({ ...filters, query })}
+            style={wide && styles.searchWide}
+          />
         </View>
         <ShopToolbar
           openPanel={openPanel}
@@ -322,27 +315,8 @@ const styles = StyleSheet.create({
     fontSize: 52,
     lineHeight: 56,
   },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    minHeight: 48,
-    maxWidth: 560,
-    paddingHorizontal: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-  },
   searchWide: {
     flex: 1,
-  },
-  searchInput: {
-    flex: 1,
-    minHeight: 46,
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.ink,
   },
   loading: {
     marginTop: 32,

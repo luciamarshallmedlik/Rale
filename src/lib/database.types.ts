@@ -2510,6 +2510,7 @@ export type Database = {
         Returns: string
       }
       confirm_draft: { Args: { p_listing_id: string }; Returns: undefined }
+      contains_pattern: { Args: { p_words: string }; Returns: string }
       create_order: {
         Args: {
           p_arrives_on: string
@@ -2630,6 +2631,16 @@ export type Database = {
           likes_this_week: number
           published_at: string
           tags: string[]
+        }[]
+      }
+      find_creators: {
+        Args: { p_query?: string }
+        Returns: {
+          avatar_path: string
+          display_name: string
+          id: string
+          style_tags: string[]
+          username: string
         }[]
       }
       forget_unposted_media: {
@@ -3097,6 +3108,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      search_posts: { Args: { p_query: string }; Returns: string[] }
       search_shop: {
         Args: {
           p_brand_ids?: number[]
