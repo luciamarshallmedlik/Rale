@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -104,9 +105,10 @@ export function DeliveryPanel({ selected, onSelect }: DeliveryPanelProps) {
 export function RulesPanel() {
   return (
     <View style={styles.panel}>
-      <Text style={styles.note}>
-        Your rules come from Your Fitting, the colours, shapes and fabrics that suit you. Your Fitting is coming soon.
-      </Text>
+      <Text style={styles.note}>Your rules come from Your Fitting, the colours, shapes and fabrics that suit you.</Text>
+      <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")}>
+        <Text style={styles.fittingLink}>Take the Fitting</Text>
+      </Pressable>
     </View>
   );
 }
@@ -124,6 +126,13 @@ export const panelStyle = StyleSheet.create({
 }).panel;
 
 const styles = StyleSheet.create({
+  fittingLink: {
+    marginTop: 10,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+    textDecorationLine: "underline",
+  },
   row: {
     gap: 6,
   },

@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { CreatorRow } from "@/components/creator-row";
 import { CampaignBanner } from "@/components/campaign-banner";
 import { FeedGrid } from "@/components/feed-grid";
+import { FittingInvite } from "@/components/fitting-invite";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -20,7 +21,7 @@ type HomeState =
 
 const PREVIEW_SIZE = 8;
 
-/** Home, as in the prototype: the campaign, creators for you, my occasions and a taste of Inspiration. */
+/** Home, as in the prototype: the campaign, creators for you, my occasions and a taste of Inspiration. W1: the Fitting invitation. */
 export default function Home() {
   const userId = useSession().session?.user.id;
   const [state, setState] = useState<HomeState>({ status: "loading" });
@@ -52,6 +53,7 @@ export default function Home() {
       <PageHeader />
       <View style={styles.content}>
         <CampaignBanner />
+        {userId ? <FittingInvite /> : null}
         {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" ? (

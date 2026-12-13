@@ -5,6 +5,7 @@ import Home from "@/app/(app)/index";
 import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
 import { getOccasions } from "@/lib/occasions";
 import type { PostSummary } from "@/lib/posts";
+import { getMyFitting, skipFitting } from "@/lib/fitting";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/feed", () => ({ ...jest.requireActual("@/lib/feed"), getFeed: jest.fn() }));
@@ -12,6 +13,7 @@ jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), 
 jest.mock("@/lib/campaigns", () => ({ ...jest.requireActual("@/lib/campaigns"), getRunningCampaign: jest.fn().mockResolvedValue({ ok: true, value: null }) }));
 jest.mock("@/lib/saved", () => ({ useSavedIds: () => ({ savedIds: new Set<string>(), toggleSave: jest.fn(), error: null }) }));
 jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
+jest.mock("@/lib/fitting", () => ({ getMyFitting: jest.fn(), skipFitting: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "me" } } }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
@@ -29,6 +31,7 @@ const ama = person("ama", "Ama Owusu", "Tonal");
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: "2026-12-14T10:00:00Z", skippedAt: null } });
 });
 
 test("home screen shows the RALE logo and a way to reach settings", async () => {
@@ -72,4 +75,28 @@ test("Home says when it can't load", async () => {
   await render(<Home />);
 
   expect(await screen.findByText("We couldn't load this. Check your connection and try again.")).toBeOnTheScreen();
+});
+
+test("someone who hasn't taken the Fitting is invited, and Not now hides the invitation", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
+  await render(<Home />);
+
+  expect(await screen.findByRole("header", { name: "The Fitting" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Start" }));
+  expect(router.push).toHaveBeenCalledWith("/fitting");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
+  expect(skipFitting).toHaveBeenCalled();
+  expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
+});
+
+test("someone who finished or skipped the Fitting isn't asked again", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: "2026-12-14T10:00:00Z" } });
+  await render(<Home />);
+
+  await screen.findByText("Nothing here yet. Check back soon.");
+  expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
 });

@@ -746,6 +746,39 @@ export type Database = {
         }
         Relationships: []
       }
+      fittings: {
+        Row: {
+          answers: NonNullable<Json>
+          finished_at: string | null
+          skipped_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          finished_at?: string | null
+          skipped_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          finished_at?: string | null
+          skipped_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fittings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -2643,6 +2676,7 @@ export type Database = {
           username: string
         }[]
       }
+      fitting_answers_valid: { Args: { p_answers: Json }; Returns: boolean }
       forget_unposted_media: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3067,6 +3101,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_fitting: {
+        Args: { p_answers: Json; p_finished: boolean }
+        Returns: undefined
+      }
       save_listing: {
         Args: {
           p_brand_id?: number
@@ -3226,6 +3264,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      skip_fitting: { Args: Record<PropertyKey, never>; Returns: undefined }
       start_conversation: {
         Args: { p_listing_id?: string; p_order_id?: string }
         Returns: string

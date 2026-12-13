@@ -1,0 +1,148 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
+
+import Fitting from "@/app/fitting";
+import { addOwnWord, getMyFitting, NONE, NOT_SURE, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
+
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/fitting", () => ({
+  ...jest.requireActual("@/lib/fitting"),
+  getMyFitting: jest.fn(),
+  saveFitting: jest.fn(),
+  skipFitting: jest.fn(),
+}));
+jest.mock("expo-router", () => ({ router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
+
+const many: Question = { id: "seen", options: ["Bold", "Warm", NONE, NOT_SURE] };
+const one: Question = { id: "comfort", options: ["Comfort", "Aesthetic"], single: true };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(saveFitting).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
+});
+
+test("picking: several at once, one for single questions, and opting out stands alone", () => {
+  let answers = toggle({}, many, "Bold");
+  answers = toggle(answers, many, "Warm");
+  expect(answers.seen).toEqual(["Bold", "Warm"]);
+  answers = toggle(answers, many, NOT_SURE);
+  expect(answers.seen).toEqual([NOT_SURE]);
+  answers = toggle(answers, many, "Bold");
+  expect(answers.seen).toEqual(["Bold"]);
+  answers = toggle(answers, many, "Bold");
+  expect(answers.seen).toEqual([]);
+
+  answers = toggle(toggle({}, one, "Comfort"), one, "Aesthetic");
+  expect(answers.comfort).toEqual(["Aesthetic"]);
+});
+
+test("my own words are added once, trimmed, up to ten", () => {
+  let answers = addOwnWord({}, "  Cosy ");
+  answers = addOwnWord(answers, "cosy");
+  answers = addOwnWord(answers, " ");
+  expect(answers.seen_own).toEqual(["Cosy"]);
+  for (let index = 0; index < 12; index++) {
+    answers = addOwnWord(answers, `Word ${index}`);
+  }
+  expect(answers.seen_own).toHaveLength(10);
+});
+
+test("the summary leaves out opt outs and turns nevers into rules", () => {
+  const summary = summarise({
+    seen: ["Bold"],
+    seen_own: ["Cosy"],
+    palettes: ["Earth"],
+    palette_own: ["#151413"],
+    fabrics: [NOT_SURE],
+    occasions: ["Weddings"],
+    never_colours: ["Yellow"],
+    never_fabrics: ["Mohair"],
+  });
+  expect(summary.seen).toEqual(["Bold", "Cosy"]);
+  expect(summary.palettes).toEqual([["#7A4A2A", "#A9764A", "#6B6B3A", "#D9C3A0", "#3B3326"], ["#151413"]]);
+  expect(summary.fabrics).toEqual([]);
+  expect(summary.nevers).toEqual(["Never wear yellow", "No mohair"]);
+});
+
+test("every question lets me say None of these or Not sure yet, or is a choice of degree", () => {
+  const exempt = ["comfort", "palettes", "fabric_qualities", "heels", "footwear"];
+  for (const question of STEPS.flatMap((step) => step.questions)) {
+    if (exempt.includes(question.id) || question.id.startsWith("look_") || question.id.startsWith("shape_")) {
+      continue;
+    }
+    expect(question.options).toEqual(expect.arrayContaining([NONE, NOT_SURE]));
+  }
+});
+
+test("no option shows a hyphen", () => {
+  for (const option of STEPS.flatMap((step) => step.questions.flatMap((question) => question.options))) {
+    expect(option).not.toMatch(/-/);
+  }
+});
+
+test("I answer a chapter, my answers save as I go, and finishing shows my summary", async () => {
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+
+  expect(screen.getByText("About you")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "I buy things but never wear them" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  expect(saveFitting).toHaveBeenLastCalledWith({ challenge: ["I buy things but never wear them"] }, false);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Bold" }));
+  await fireEvent.changeText(screen.getByLabelText("Add your own"), "Cosy");
+  await fireEvent.press(screen.getByRole("button", { name: "Add" }));
+  expect(screen.getByRole("button", { name: "Cosy ×" })).toBeOnTheScreen();
+
+  for (let step = 2; step < STEPS.length; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+  await fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+
+  expect(saveFitting).toHaveBeenLastCalledWith(expect.objectContaining({ seen: ["Bold"], seen_own: ["Cosy"] }), true);
+  expect(await screen.findByRole("header", { name: "You're all fitted" })).toBeOnTheScreen();
+  expect(screen.getByText("Cosy")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "See my wardrobe" }));
+  expect(router.replace).toHaveBeenCalledWith("/wardrobe");
+});
+
+test("coming back shows my earlier answers", async () => {
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: { challenge: [NOT_SURE] }, finishedAt: null, skippedAt: null } });
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+
+  expect(screen.getByRole("button", { name: NOT_SURE })).toBeSelected();
+});
+
+test("a looks answer asks why", async () => {
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  for (let step = 1; step < 4; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+
+  expect(screen.getByText("Which of these feel like you?")).toBeOnTheScreen();
+  expect(screen.queryByText("Why?")).toBeNull();
+  await fireEvent.press(screen.getAllByRole("button", { name: "Like" })[0]);
+  expect(screen.getByText("Why?")).toBeOnTheScreen();
+});
+
+test("a failed save keeps me on the question and says why", async () => {
+  jest.mocked(saveFitting).mockResolvedValue({ ok: false, message: "We couldn't save your answers. Try again." });
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+
+  expect(await screen.findByText("We couldn't save your answers. Try again.")).toBeOnTheScreen();
+  expect(screen.getByText("What's your biggest style challenge?")).toBeOnTheScreen();
+});
+
+test("I can skip the Fitting", async () => {
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Skip for now" }));
+
+  expect(skipFitting).toHaveBeenCalled();
+  expect(router.back).toHaveBeenCalled();
+});

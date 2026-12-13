@@ -10,8 +10,8 @@ import { colors, fonts, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
-// A4, in the prototype's groups. Rows for wardrobe privacy, notifications, Your Fitting, the connected inbox and
-// help are added with their stories.
+// A4, in the prototype's groups. Rows for wardrobe privacy, notifications, the connected inbox and help are added
+// with their stories.
 const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
   {
     title: "Account",
@@ -21,6 +21,10 @@ const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
       { label: "Brand verification", href: "/brand-verification" },
       { label: "Delete account", href: "/delete-account" },
     ],
+  },
+  {
+    title: "Style",
+    rows: [{ label: "Your Fitting", href: "/fitting" }],
   },
   {
     title: "Money",

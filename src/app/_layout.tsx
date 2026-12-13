@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="(app)" />
         <Stack.Screen name="capture" options={{ gestureEnabled: false }} />
         <Stack.Screen name="drafts" />
+        <Stack.Screen name="fitting" />
         <Stack.Screen name="edit-listing/[id]" />
         <Stack.Screen name="admin" />
       </Stack.Protected>
