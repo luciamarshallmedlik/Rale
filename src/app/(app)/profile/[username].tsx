@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
+import { CreatorPosts } from "@/components/creator-posts";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -90,11 +91,12 @@ export default function ProfileScreen() {
           />
         </>
       )}
+      <CreatorPosts authorId={profile.id} isOwn={isOwn} />
     </ScrollView>
   );
 }
 
-/** P4: follower counts, and a Follow button on other people's profiles. */
+/** P4 and P9: follower counts, and a Follow button on other people's profiles. */
 function FollowRow({ profileId, myId, isOwn }: { profileId: string; myId: string | undefined; isOwn: boolean }) {
   const [summary, setSummary] = useState<FollowSummary | null>(null);
   const [busy, setBusy] = useState(false);

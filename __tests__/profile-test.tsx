@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import ProfileScreen from "@/app/(app)/profile/[username]";
 import { getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
+import { getPostsBy, type PostSummary } from "@/lib/posts";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
 
 const hattie: Profile = {
@@ -21,6 +22,12 @@ let mockOwnProfile: Profile | null = null;
 jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl: jest.fn() }));
 jest.mock("@/lib/messages", () => ({ isBlockedByMe: jest.fn(), setBlocked: jest.fn() }));
 jest.mock("@/lib/follows", () => ({ getFollowSummary: jest.fn(), setFollowing: jest.fn() }));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/posts", () => ({
+  ...jest.requireActual("@/lib/posts"),
+  getPostsBy: jest.fn(),
+  postPhotoUrl: (path: string) => `https://posts.test/${path}`,
+}));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: mockOwnProfile }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
@@ -36,6 +43,7 @@ beforeEach(() => {
   jest.mocked(setBlocked).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getFollowSummary).mockResolvedValue({ ok: true, value: { followers: 12, following: 3, followedByMe: false } });
   jest.mocked(setFollowing).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(getPostsBy).mockResolvedValue({ ok: true, value: [] });
 });
 
 test("a profile shows the name, username, style tags and bio", async () => {
@@ -116,4 +124,39 @@ test("I follow someone from their profile and their follower count goes up", asy
   expect(setFollowing).toHaveBeenCalledWith("maya-id", "hattie-id", true);
   expect(await screen.findByText("13 followers · 3 following")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Following" })).toBeOnTheScreen();
+});
+
+const post = (id: string, kind: PostSummary["kind"], title: string): PostSummary => ({
+  id,
+  kind,
+  title,
+  caption: "",
+  body: "Words",
+  style_tags: [],
+  published_at: "2026-12-12T10:00:00Z",
+  author: null,
+  post_media: [],
+});
+
+test("a creator's page shows their guides, then their other posts", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getPostsBy).mockResolvedValue({
+    ok: true,
+    value: [post("g1", "guide", "Knitwear gifting guide"), post("a1", "article", "Investment pieces")],
+  });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("Guides")).toBeOnTheScreen();
+  expect(screen.getByText("Knitwear gifting guide")).toBeOnTheScreen();
+  expect(screen.getByText("Inspiration")).toBeOnTheScreen();
+  expect(screen.getByText("Investment pieces")).toBeOnTheScreen();
+  expect(getPostsBy).toHaveBeenCalledWith(hattie.id);
+});
+
+test("a creator with no posts says so", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("No posts yet.")).toBeOnTheScreen();
+  expect(screen.queryByText("Guides")).toBeNull();
 });

@@ -95,6 +95,22 @@ export async function getPost(id: string): Promise<Result<PostDetail | null>> {
   return { ok: true, value: data };
 }
 
+/** P9: someone's published posts, newest first, for their page. */
+export async function getPostsBy(authorId: string): Promise<Result<PostSummary[]>> {
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_SUMMARY_COLUMNS)
+    .eq("author_id", authorId)
+    .eq("status", "published")
+    .is("removed_at", null)
+    .order("published_at", { ascending: false });
+  if (error) {
+    console.error("Loading posts failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
 export async function deletePost(id: string): Promise<Result<null>> {
   const { error } = await supabase.from("posts").delete().eq("id", id);
   if (error) {
