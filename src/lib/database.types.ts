@@ -629,6 +629,40 @@ export type Database = {
           },
         ]
       }
+      feed_weights: {
+        Row: {
+          following: number
+          id: boolean
+          popularity: number
+          recency: number
+          recency_half_life_hours: number
+          skip: number
+          taste: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          following?: number
+          id?: boolean
+          popularity?: number
+          recency?: number
+          recency_half_life_hours?: number
+          skip?: number
+          taste?: number
+          updated_at?: string
+        }
+        Update: {
+          following?: number
+          id?: boolean
+          popularity?: number
+          recency?: number
+          recency_half_life_hours?: number
+          skip?: number
+          taste?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string
@@ -1593,6 +1627,40 @@ export type Database = {
         }
         Relationships: []
       }
+      quick_skips: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quick_skips_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quick_skips_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           comment_id: string | null
@@ -2397,6 +2465,18 @@ export type Database = {
         }[]
       }
       expire_order: { Args: { p_order_id: string }; Returns: undefined }
+      feed_candidates: {
+        Args: { p_limit?: number }
+        Returns: {
+          author_id: string
+          followed: boolean
+          id: string
+          kind: string
+          likes_this_week: number
+          published_at: string
+          tags: string[]
+        }[]
+      }
       get_bag: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2559,6 +2639,14 @@ export type Database = {
         Returns: {
           listing_id: string
           views: number
+        }[]
+      }
+      my_taste: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          n: number
+          signal: string
+          tag: string
         }[]
       }
       my_tax_status: {
@@ -2887,6 +2975,18 @@ export type Database = {
       set_collection_address: {
         Args: { p_address: string; p_postcode: string; p_town: string }
         Returns: boolean
+      }
+      set_feed_weights: {
+        Args: {
+          p_following: number
+          p_half_life_hours: number
+          p_popularity: number
+          p_reason: string
+          p_recency: number
+          p_skip: number
+          p_taste: number
+        }
+        Returns: undefined
       }
       set_listing_available: {
         Args: { p_available: boolean; p_listing_id: string }

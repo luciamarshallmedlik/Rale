@@ -6,7 +6,7 @@ import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
 import { PageHeader } from "@/components/page-header";
-import { PostGrid } from "@/components/post-grid";
+import { FeedGrid } from "@/components/feed-grid";
 import { colors, fonts, radius } from "@/constants/theme";
 import type { ListingSummary } from "@/lib/listings";
 import type { PostSummary } from "@/lib/posts";
@@ -77,7 +77,7 @@ export default function Wardrobe() {
             {saved.references.length === 0 ? (
               <Text style={styles.empty}>Save posts that inspire you and they&apos;ll appear here</Text>
             ) : (
-              <PostGrid posts={saved.references} />
+              <FeedGrid items={saved.references.map((post) => ({ type: "post", post }))} savedIds={savedIds} onToggleSave={toggleSave} />
             )}
           </>
         ) : null}

@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 
 import type { Database } from "@/lib/database.types";
 import { failure } from "@/lib/drafts";
+import type { FeedWeights } from "@/lib/for-you";
 import { functionError } from "@/lib/function-error";
 import type { Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
@@ -239,4 +240,18 @@ export async function getHeldPostPhotos(reportId: string): Promise<Result<string
 export async function reviewHeldPost(reportId: string, approve: boolean, reason: string): Promise<Result<null>> {
   const { data, error } = await supabase.functions.invoke("posts", { body: { action: "review", report_id: reportId, approve, reason } });
   return error ? functionError(error, data, "Reviewing held post", "That didn't work. Try again.") : { ok: true, value: null };
+}
+
+/** P7: Admins change the For you weights without an app release. Every change goes in the audit log. */
+export async function setFeedWeights(weights: FeedWeights, reason: string): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_feed_weights", {
+    p_taste: weights.taste,
+    p_following: weights.following,
+    p_popularity: weights.popularity,
+    p_recency: weights.recency,
+    p_skip: weights.skip,
+    p_half_life_hours: weights.recencyHalfLifeHours,
+    p_reason: reason,
+  });
+  return error ? failure("Changing feed weights", error) : { ok: true, value: null };
 }

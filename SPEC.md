@@ -412,6 +412,7 @@ As a user, I want a feed of content and pieces I'll like.
 - Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (pieces, images, long form, shorts, audio, articles, guides).
 - For you ranks posts and listings with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
 - Content I skip quickly counts less for me in future.
+  - For now, a quick skip is opening a post and leaving within 3 seconds. Matches with accepted rules join the formula with rules (M3), and watched to the end with video posts.
 - Reported content that's under review, hidden content, and content from blocked or suspended users never appears.
 - Admins can change the weights in the formula without an app release.
 - Behaviour tests cover the formula, for example "a user who saved two linen pieces sees more linen".

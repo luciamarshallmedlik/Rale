@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
   button: {
     position: "absolute",
     top: 8,
-    right: 12,
+    right: 8,
     width: 32,
     height: 32,
     borderRadius: 16,

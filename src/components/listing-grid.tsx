@@ -20,27 +20,38 @@ export function ListingGrid({ listings, savedIds, onToggleSave }: ListingGridPro
     <View style={styles.grid}>
       {listings.map((listing) => (
         <View key={listing.id} style={[styles.tile, { width: `${100 / columns}%` }]}>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`${listing.title}, ${listing.price_pence === null ? "" : formatPrice(listing.price_pence)}`}
-            onPress={() => router.push(`/listing/${listing.id}`)}
-          >
-            <View style={styles.photo}>
-              {listing.front_photo_path ? (
-                <Image source={photoUrl(listing.front_photo_path)} contentFit="cover" style={StyleSheet.absoluteFill} />
-              ) : null}
-            </View>
-            <View style={styles.titleRow}>
-              <Text style={styles.title} numberOfLines={2}>
-                {listing.title}
-              </Text>
-              {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
-            </View>
-            <Text style={styles.meta}>{tileDetails(listing)}</Text>
-          </Pressable>
-          <SaveButton title={listing.title} saved={savedIds.has(listing.id)} onPress={() => onToggleSave(listing.id)} />
+          <ListingTile listing={listing} saved={savedIds.has(listing.id)} onToggleSave={() => onToggleSave(listing.id)} />
         </View>
       ))}
+    </View>
+  );
+}
+
+type ListingTileProps = { listing: ListingSummary; saved: boolean; onToggleSave: () => void };
+
+/** One piece: photo, title, price, size and delivery speed, with a save button. */
+export function ListingTile({ listing, saved, onToggleSave }: ListingTileProps) {
+  return (
+    <View style={styles.tileBody}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${listing.title}, ${listing.price_pence === null ? "" : formatPrice(listing.price_pence)}`}
+        onPress={() => router.push(`/listing/${listing.id}`)}
+      >
+        <View style={styles.photo}>
+          {listing.front_photo_path ? (
+            <Image source={photoUrl(listing.front_photo_path)} contentFit="cover" style={StyleSheet.absoluteFill} />
+          ) : null}
+        </View>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={2}>
+            {listing.title}
+          </Text>
+          {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
+        </View>
+        <Text style={styles.meta}>{tileDetails(listing)}</Text>
+      </Pressable>
+      <SaveButton title={listing.title} saved={saved} onPress={onToggleSave} />
     </View>
   );
 }
@@ -61,8 +72,10 @@ const styles = StyleSheet.create({
     marginHorizontal: -4,
   },
   tile: {
-    position: "relative",
     paddingHorizontal: 4,
+  },
+  tileBody: {
+    position: "relative",
   },
   photo: {
     aspectRatio: 3 / 4,

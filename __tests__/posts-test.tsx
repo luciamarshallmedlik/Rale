@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import NewPostScreen from "@/app/(app)/new-post";
 import PostScreen from "@/app/(app)/post/[id]";
 import { addComment, deleteComment, getComments, getPostCounts, type PostComment, setLiked } from "@/lib/comments";
+import { recordQuickSkip } from "@/lib/feed";
 import { getPost, type PostDetail, publishPost, uploadPostPhoto } from "@/lib/posts";
 import { isInReferences, removeFromReferences, saveToReferences } from "@/lib/references";
 
@@ -40,6 +41,7 @@ jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   getShopOptions: jest.fn().mockResolvedValue({ ok: true, value: { sizes: [], colours: ["Black", "Cream", "Blue"], conditions: [], brands: [] } }),
 }));
+jest.mock("@/lib/feed", () => ({ recordQuickSkip: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: mockSession }) }));
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-router", () => ({
@@ -248,4 +250,30 @@ test("a saved post can be taken out of References", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "Remove from References" }));
   expect(removeFromReferences).toHaveBeenCalledWith("me", "post-id");
   expect(screen.getByRole("button", { name: "Save this post" })).toBeOnTheScreen();
+});
+
+test("leaving someone's post within 3 seconds counts as a quick skip", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  const view = await render(<PostScreen />);
+  await screen.findByRole("header", { name: "Knitwear gifting guide" });
+
+  await view.unmount();
+  expect(recordQuickSkip).toHaveBeenCalledWith("me", "post-id");
+});
+
+test("reading a post for longer isn't a skip, and my own posts never are", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+  const view = await render(<PostScreen />);
+  await screen.findByRole("header", { name: "Knitwear gifting guide" });
+  now.mockReturnValue(1_010_000);
+  await view.unmount();
+  expect(recordQuickSkip).not.toHaveBeenCalled();
+  now.mockRestore();
+
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...guide, author_id: "me" } });
+  const mine = await render(<PostScreen />);
+  await screen.findByRole("header", { name: "Knitwear gifting guide" });
+  await mine.unmount();
+  expect(recordQuickSkip).not.toHaveBeenCalled();
 });

@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { PostComments } from "@/components/post-comments";
 import { SaveToReferences } from "@/components/save-to-references";
 import { colors, fonts, radius } from "@/constants/theme";
+import { recordQuickSkip } from "@/lib/feed";
 import { getPostCounts, type PostCounts } from "@/lib/comments";
 import { formatPrice, photoUrl } from "@/lib/listings";
 import { deletePost, getPost, isLinkedListingSold, type LinkedListing, POST_KIND_LABELS, type PostDetail, postPhotoUrl } from "@/lib/posts";
@@ -24,6 +25,7 @@ type LoadState =
   | { status: "loaded"; post: PostDetail | null; counts: PostCounts; inReferences: boolean };
 
 const NO_COUNTS: PostCounts = { likes: 0, comments: 0, likedByMe: false };
+const QUICK_SKIP_MS = 3000;
 const NOT_SAVED = { ok: true, value: false } as const;
 
 /** P1, P2 and P5: a post, with its photos, words, guide sections and linked pieces. */
@@ -95,6 +97,7 @@ export default function PostScreen() {
             </View>
           </Pressable>
         ) : null}
+        {published && userId && !isOwn ? <QuickSkipTimer myId={userId} postId={post.id} /> : null}
         {published && userId && !isOwn ? (
           <ReferencesButton myId={userId} postId={post.id} initiallySaved={state.inReferences} />
         ) : null}
@@ -187,6 +190,19 @@ function LinkedPieces({ listings }: { listings: (LinkedListing | null)[] }) {
       )}
     </View>
   );
+}
+
+/** P7: leaving a post within a few seconds of opening it is a quick skip. */
+function QuickSkipTimer({ myId, postId }: { myId: string; postId: string }) {
+  useEffect(() => {
+    const openedAt = Date.now();
+    return () => {
+      if (Date.now() - openedAt < QUICK_SKIP_MS) {
+        recordQuickSkip(myId, postId);
+      }
+    };
+  }, [myId, postId]);
+  return null;
 }
 
 function ReferencesButton({ myId, postId, initiallySaved }: { myId: string; postId: string; initiallySaved: boolean }) {
