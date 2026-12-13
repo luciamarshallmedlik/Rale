@@ -15,6 +15,7 @@ import { colors, fonts, radius } from "@/constants/theme";
 import { recordQuickSkip } from "@/lib/feed";
 import { getPostCounts, type PostCounts } from "@/lib/comments";
 import { formatPrice, photoUrl } from "@/lib/listings";
+import { MediaPlayer } from "@/components/media-player";
 import { deletePost, getPost, isLinkedListingSold, type LinkedListing, POST_KIND_LABELS, type PostDetail, postPhotoUrl } from "@/lib/posts";
 import { isInReferences, removeFromReferences } from "@/lib/references";
 import { useSession } from "@/lib/session";
@@ -78,7 +79,11 @@ export default function PostScreen() {
         <BackButton />
         {!published ? (
           <Text style={styles.notice}>
-            {post.status === "held" ? "The RALE team is taking a quick look before this goes live." : "Checking your post…"}
+            {post.status === "held"
+              ? "The RALE team is taking a quick look before this goes live."
+              : post.status === "processing"
+                ? "Processing. We're getting your file ready, which usually takes a few minutes."
+                : "Checking your post…"}
           </Text>
         ) : null}
         {post.kind !== "images" ? <Text style={styles.kind}>{POST_KIND_LABELS[post.kind]}</Text> : null}
@@ -102,6 +107,7 @@ export default function PostScreen() {
           <ReferencesButton myId={userId} postId={post.id} initiallySaved={state.inReferences} />
         ) : null}
         {published ? <Photos paths={media.map((item) => item.path)} /> : null}
+        {published && post.post_videos ? <MediaPlayer video={post.post_videos} /> : null}
         {published ? (
           <>
             <LikeButton myId={userId} postId={post.id} liked={state.counts.likedByMe} likes={state.counts.likes} onError={setLikeError} />

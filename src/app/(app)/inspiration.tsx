@@ -14,7 +14,6 @@ import { useSession } from "@/lib/session";
 
 type FeedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: FeedItem[] };
 
-const COMING_SOON: FeedFilter[] = ["long_video", "short_video", "audio"];
 
 /** P7: For you, Following, Your uploads and Saved, filtered by type. */
 export default function Inspiration() {
@@ -85,8 +84,8 @@ export default function Inspiration() {
 }
 
 function emptyMessage(tab: FeedTab, filter: FeedFilter): string {
-  if (COMING_SOON.includes(filter)) {
-    return "Video and audio posts are coming soon.";
+  if (filter !== "all") {
+    return "Nothing of this kind here yet.";
   }
   switch (tab) {
     case "following":

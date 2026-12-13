@@ -1,4 +1,5 @@
 import { readVerdict } from "../supabase/functions/posts/check";
+import { readSignatureHeader, videoFrameUrls } from "../supabase/functions/posts/media";
 import { readPost } from "../supabase/functions/posts/request";
 
 const ME = "11111111-1111-4111-8111-111111111111";
@@ -38,8 +39,19 @@ describe("checking a post before it's saved", () => {
     expect(readPost({ kind: "images", photo_paths: ["someone-else/a.jpg"] }, ME)).toBe("Add up to 10 photos.");
   });
 
-  test("video and audio aren't open yet", () => {
-    expect(readPost({ kind: "short_video" }, ME)).toMatch(/coming soon/);
+  test("a video or audio post needs its upload, and can't have photos too", () => {
+    expect(readPost({ kind: "video" }, ME)).toBe("Add your video first.");
+    expect(readPost({ kind: "audio", upload_id: "bad id!" }, ME)).toBe("Add your audio first.");
+    expect(readPost({ kind: "video", upload_id: "abc123", photo_paths: [`${ME}/a.jpg`] }, ME)).toBe("Video and audio posts can't have photos too.");
+  });
+
+  test("a video starts as long form until Mux says how long it is", () => {
+    expect(readPost({ kind: "video", upload_id: "abc123", caption: "Twirl" }, ME)).toMatchObject({ kind: "long_video", upload_id: "abc123" });
+    expect(readPost({ kind: "audio", upload_id: "abc123" }, ME)).toMatchObject({ kind: "audio", upload_id: "abc123" });
+  });
+
+  test("kinds the app can't send are refused", () => {
+    expect(readPost({ kind: "short_video", upload_id: "abc123" }, ME)).toBe("Choose what you're posting.");
   });
 
   test("an article needs a title and text, and a guide needs a title and a section", () => {
@@ -53,5 +65,26 @@ describe("checking a post before it's saved", () => {
   test("too much is refused", () => {
     expect(readPost({ kind: "article", title: "T", body: "x".repeat(20001) }, ME)).toBe("Keep the text to 20,000 characters.");
     expect(readPost({ kind: "images", photo_paths: [`${ME}/a.jpg`], style_tags: Array(11).fill("Tag") }, ME)).toBe("Add up to 10 style tags.");
+  });
+});
+
+describe("Mux", () => {
+  test("the check looks at three frames through a video", () => {
+    expect(videoFrameUrls("play1", 40)).toEqual([
+      "https://image.mux.com/play1/thumbnail.jpg?width=1280&time=10",
+      "https://image.mux.com/play1/thumbnail.jpg?width=1280&time=20",
+      "https://image.mux.com/play1/thumbnail.jpg?width=1280&time=30",
+    ]);
+    expect(videoFrameUrls("play1", 0)).toEqual(["https://image.mux.com/play1/thumbnail.jpg?width=1280"]);
+  });
+
+  test("a webhook signature header is read, and anything else refused", () => {
+    expect(readSignatureHeader("t=1565220904,v1=20c75c1180c701ee8a796e81507cfd5c932fc17cf63a4a55566fd38da3a2d3d2")).toEqual({
+      timestamp: 1565220904,
+      signatures: ["20c75c1180c701ee8a796e81507cfd5c932fc17cf63a4a55566fd38da3a2d3d2"],
+    });
+    expect(readSignatureHeader("t=now,v1=abc")).toBeNull();
+    expect(readSignatureHeader("t=1565220904,v0=abc")).toBeNull();
+    expect(readSignatureHeader("")).toBeNull();
   });
 });

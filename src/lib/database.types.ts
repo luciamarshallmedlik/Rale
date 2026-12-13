@@ -1061,6 +1061,22 @@ export type Database = {
           },
         ]
       }
+      mux_assets_to_delete: {
+        Row: {
+          asset_id: string
+          queued_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_id: string
+          queued_at?: string
+        }
+        Update: {
+          asset_id?: string
+          queued_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           actor_id: string | null
@@ -1586,6 +1602,58 @@ export type Database = {
             foreignKeyName: "post_media_post_id_fkey"
             columns: ["post_id"]
             isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_videos: {
+        Row: {
+          asset_id: string | null
+          author_id: string
+          created_at: string
+          duration_seconds: number | null
+          kind: string
+          playback_id: string | null
+          post_id: string | null
+          status: string
+          upload_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_id?: string | null
+          author_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          kind: string
+          playback_id?: string | null
+          post_id?: string | null
+          status?: string
+          upload_id: string
+        }
+        Update: {
+          asset_id?: string | null
+          author_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          kind?: string
+          playback_id?: string | null
+          post_id?: string | null
+          status?: string
+          upload_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_videos_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_videos_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
             referencedRelation: "posts"
             referencedColumns: ["id"]
           },
@@ -2564,6 +2632,10 @@ export type Database = {
           tags: string[]
         }[]
       }
+      forget_unposted_media: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_bag: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2689,6 +2761,19 @@ export type Database = {
         Args: { p_order_id: string; p_refund_id: string }
         Returns: boolean
       }
+      media_failed: {
+        Args: { p_asset_id: string; p_message: string; p_upload_id: string }
+        Returns: undefined
+      }
+      media_ready: {
+        Args: {
+          p_asset_id: string
+          p_duration: number
+          p_playback_id: string
+          p_upload_id: string
+        }
+        Returns: string
+      }
       moderation_queue: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2754,6 +2839,10 @@ export type Database = {
       my_trader_status_check: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      notify_media_post_live: {
+        Args: { p_post_id: string }
+        Returns: undefined
       }
       offer_price: {
         Args: { p_at: string; p_buyer_id: string; p_listing_id: string }

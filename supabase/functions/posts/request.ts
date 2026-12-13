@@ -1,6 +1,9 @@
 // P1 and P2: checks a post sent by the app before anything is saved. Plain TypeScript, so the app's tests cover it.
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KINDS = ["images", "article", "guide"];
+export const MUX_UPLOAD_ID = /^[A-Za-z0-9]{1,128}$/;
+
+// The app sends "video"; the database sorts it into a short or long video once Mux knows how long it is.
+const KINDS = ["images", "article", "guide", "video", "audio"];
 
 export type Section = { heading: string; body: string; listing_ids: string[] };
 export type NewPost = {
@@ -12,6 +15,7 @@ export type NewPost = {
   photo_paths: string[];
   listing_ids: string[];
   sections: Section[];
+  upload_id: string | null;
 };
 
 export function field(value: unknown, key: string): unknown {
@@ -40,7 +44,7 @@ function strings(value: unknown, maxItems: number, isValid: (item: string) => bo
 export function readPost(body: unknown, userId: string): NewPost | string {
   const kind = field(body, "kind");
   if (typeof kind !== "string" || !KINDS.includes(kind)) {
-    return "Video and audio posts are coming soon. Post photos, an article or a guide.";
+    return "Choose what you're posting.";
   }
   const caption = text(field(body, "caption"), 2200);
   const title = text(field(body, "title"), 150);
@@ -70,9 +74,23 @@ export function readPost(body: unknown, userId: string): NewPost | string {
     sections.push({ heading, body: sectionBody, listing_ids: sectionListings });
   }
 
+  const uploadId = field(body, "upload_id");
+  const isMedia = kind === "video" || kind === "audio";
+  if (isMedia && (typeof uploadId !== "string" || !MUX_UPLOAD_ID.test(uploadId))) return `Add your ${kind} first.`;
+  if (isMedia && photoPaths.length > 0) return "Video and audio posts can't have photos too.";
   if (kind === "images" && photoPaths.length === 0) return "Add at least one photo.";
   if (kind === "article" && (!title || !postBody)) return "An article needs a title and some text.";
   if (kind === "guide" && (!title || sections.length === 0)) return "A guide needs a title and at least one section.";
-  return { kind, caption, title, body: postBody, style_tags: styleTags, photo_paths: photoPaths, listing_ids: listingIds, sections };
+  return {
+    kind: kind === "video" ? "long_video" : kind,
+    caption,
+    title,
+    body: postBody,
+    style_tags: styleTags,
+    photo_paths: photoPaths,
+    listing_ids: listingIds,
+    sections,
+    upload_id: isMedia && typeof uploadId === "string" ? uploadId : null,
+  };
 }
 

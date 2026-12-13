@@ -18,11 +18,11 @@ jest.mock("expo-router", () => ({
 const author = { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] };
 const article: FeedItem = {
   type: "post",
-  post: { id: "a1", kind: "article", title: "Investment pieces", caption: "", body: "Buy less.", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [] },
+  post: { id: "a1", kind: "article", title: "Investment pieces", caption: "", body: "Buy less.", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [], post_videos: null },
 };
 const guide: FeedItem = {
   type: "post",
-  post: { id: "g1", kind: "guide", title: "Knitwear gifting guide", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [] },
+  post: { id: "g1", kind: "guide", title: "Knitwear gifting guide", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [], post_videos: null },
 };
 const piece: FeedItem = {
   type: "listing",
@@ -46,7 +46,7 @@ test("For you mixes posts and pieces, and filters narrow it down", async () => {
   expect(screen.queryByText("Knitwear gifting guide")).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "Shorts" }));
-  expect(screen.getByText("Video and audio posts are coming soon.")).toBeOnTheScreen();
+  expect(screen.getByText("Nothing of this kind here yet.")).toBeOnTheScreen();
 });
 
 test("each tab loads its own feed", async () => {

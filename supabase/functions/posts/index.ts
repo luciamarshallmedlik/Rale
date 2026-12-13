@@ -1,42 +1,44 @@
 // P1, P2 and P3: posting, and the team's review of held posts.
-// "publish": checks the post's shape, saves it, runs the automated check, and either publishes it (copying its photos
-//   from the private post-uploads bucket to the public post-media bucket) or holds it for the moderation queue.
+// "media_upload": an address at Mux to upload a video or audio file to (up to 10 a day).
+// "publish": checks the post's shape and saves it. Photo, article and guide posts are then checked and published or
+//   held straight away (finish-post.ts). Video and audio posts wait for mux-webhook to say the file is ready.
 // "held_photos": short lived links to a held post's photos, for the team member reviewing it.
 // "review": a team member publishes or removes a held post, with a reason.
-// Needs the ANTHROPIC_API_KEY secret. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
-import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-
-import { CHECK_MODEL, CHECK_SCHEMA, CHECK_SYSTEM, type CheckResult, postWords, readVerdict } from "./check.ts";
+// Needs the ANTHROPIC_API_KEY, MUX_TOKEN_ID and MUX_TOKEN_SECRET secrets. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+import { admin, copyPhotos, finishPost, imagesToCheck } from "../_shared/finish-post.ts";
 import { field, readPost, text, UUID } from "./request.ts";
 
 // Web pages that may call this function. Add the real site in M4.
 const WEB_ORIGINS = ["http://localhost:8081"];
 const TRY_AGAIN = "That didn't work. Try again.";
-const UPLOADS = "post-uploads";
-const PUBLISHED = "post-media";
+const MUX_UPLOADS = "https://api.mux.com/video/v1/uploads";
+const DAILY_MEDIA_UPLOADS = 10;
 
-const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
-
-// P3: Claude looks at the photos and words against RALE's community rules.
-async function checkPost(photoUrls: string[], text: string): Promise<CheckResult> {
-  const reply = await anthropic.beta.messages.create({
-    model: CHECK_MODEL,
-    max_tokens: 2000,
-    output_config: { effort: "low", format: { type: "json_schema", schema: CHECK_SCHEMA } },
-    system: [{ type: "text", text: CHECK_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [
-      {
-        role: "user",
-        content: [
-          ...photoUrls.map((url) => ({ type: "image" as const, source: { type: "url" as const, url } })),
-          { type: "text" as const, text: postWords(text) },
-        ],
-      },
-    ],
+// P1: asks Mux for an address the app uploads a video or audio file to, and remembers it as mine.
+async function createMediaUpload(userId: string, kind: "video" | "audio", origin: string | null): Promise<{ id: string; url: string }> {
+  const response = await fetch(MUX_UPLOADS, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${Deno.env.get("MUX_TOKEN_ID") ?? ""}:${Deno.env.get("MUX_TOKEN_SECRET") ?? ""}`)}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      cors_origin: origin && WEB_ORIGINS.includes(origin) ? origin : "*",
+      new_asset_settings: { playback_policies: ["public"], video_quality: "basic", max_resolution_tier: "1080p", passthrough: userId },
+    }),
   });
-  return readVerdict(reply);
+  const reply: unknown = await response.json().catch(() => null);
+  const data = field(reply, "data");
+  const id = field(data, "id");
+  const url = field(data, "url");
+  if (!response.ok || typeof id !== "string" || typeof url !== "string") {
+    throw new Error(`Mux upload failed: ${response.status} ${JSON.stringify(reply)}`);
+  }
+  const { error } = await admin.from("post_videos").insert({ upload_id: id, author_id: userId, kind });
+  if (error) {
+    throw error;
+  }
+  return { id, url };
 }
 
 function corsHeaders(request: Request): Record<string, string> {
@@ -50,16 +52,6 @@ function corsHeaders(request: Request): Record<string, string> {
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     Vary: "Origin",
   };
-}
-
-// Copies every photo to the public bucket. Copying again is harmless, so a retry after a failure is safe.
-async function copyPhotos(paths: string[]): Promise<void> {
-  for (const path of paths) {
-    const { error } = await admin.storage.from(UPLOADS).copy(path, path, { destinationBucket: PUBLISHED });
-    if (error && !/already exists/i.test(error.message)) {
-      throw error;
-    }
-  }
 }
 
 Deno.serve(async (request) => {
@@ -90,12 +82,17 @@ Deno.serve(async (request) => {
     const paths = photos.map((photo) => photo.path);
 
     if (action === "held_photos") {
-      const signed = paths.length ? await admin.storage.from(UPLOADS).createSignedUrls(paths, 3600) : { data: [], error: null };
-      if (signed.error) {
-        console.error("Signing held post photos failed", signed.error);
+      const postId = photos[0]?.post_id ?? (await admin.from("reports").select("post_id").eq("id", reportId).single()).data?.post_id;
+      if (!postId) {
+        return json({ urls: [] });
+      }
+      try {
+        const images = await imagesToCheck(postId);
+        return json({ urls: images.urls });
+      } catch (signError) {
+        console.error("Linking held post images failed", signError);
         return json({ error: TRY_AGAIN }, 500);
       }
-      return json({ urls: signed.data.map((item) => item.signedUrl).filter(Boolean) });
     }
 
     const approve = field(body, "approve");
@@ -130,6 +127,33 @@ Deno.serve(async (request) => {
     return json({ reviewed: true });
   }
 
+  if (action === "media_upload") {
+    const kind = field(body, "kind");
+    if (kind !== "video" && kind !== "audio") {
+      return json({ error: "Unknown request." }, 400);
+    }
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count, error: countError } = await admin
+      .from("post_videos")
+      .select("upload_id", { count: "exact", head: true })
+      .eq("author_id", auth.user.id)
+      .gte("created_at", since);
+    if (countError) {
+      console.error("Counting uploads failed", countError);
+      return json({ error: TRY_AGAIN }, 500);
+    }
+    if ((count ?? 0) >= DAILY_MEDIA_UPLOADS) {
+      return json({ error: "You've uploaded 10 videos or audio files today. Try again tomorrow." }, 429);
+    }
+    try {
+      const upload = await createMediaUpload(auth.user.id, kind, request.headers.get("Origin"));
+      return json({ upload_id: upload.id, url: upload.url });
+    } catch (uploadError) {
+      console.error("Creating media upload failed", uploadError);
+      return json({ error: TRY_AGAIN }, 500);
+    }
+  }
+
   if (action !== "publish") {
     return json({ error: "Unknown request." }, 400);
   }
@@ -148,43 +172,17 @@ Deno.serve(async (request) => {
     return json({ error: TRY_AGAIN }, 500);
   }
 
-  let verdict: CheckResult;
-  try {
-    const signed = post.photo_paths.length
-      ? await admin.storage.from(UPLOADS).createSignedUrls(post.photo_paths, 600)
-      : { data: [], error: null };
-    if (signed.error || signed.data.some((item) => !item.signedUrl)) {
-      throw signed.error ?? new Error("A photo is missing from post-uploads");
-    }
-    const words = [post.title, post.caption, post.body, ...post.sections.flatMap((section) => [section.heading, section.body])]
-      .filter(Boolean)
-      .join("\n\n");
-    verdict = await checkPost(signed.data.map((item) => item.signedUrl ?? ""), words);
-  } catch (checkError) {
-    console.error("Automated check failed to run", postId, checkError);
-    verdict = { allowed: false, reason: "The automated check couldn't run, so a person needs to look." };
-  }
-
-  if (!verdict.allowed) {
-    const { error } = await admin.rpc("hold_post", { p_post_id: postId, p_note: verdict.reason });
-    if (error) {
-      console.error("Holding post failed", postId, error);
-      return json({ error: TRY_AGAIN }, 500);
-    }
-    return json({ outcome: "held", post_id: postId });
-  }
-
-  try {
-    await copyPhotos(post.photo_paths);
-  } catch (copyError) {
-    console.error("Copying post photos failed", postId, copyError);
-    await admin.rpc("hold_post", { p_post_id: postId, p_note: "Its photos didn't copy after passing the check." });
-    return json({ outcome: "held", post_id: postId });
-  }
-  const { error: publishError } = await admin.rpc("publish_post", { p_post_id: postId });
-  if (publishError) {
-    console.error("Publishing post failed", postId, publishError);
+  const { data: saved, error: statusError } = await admin.from("posts").select("status").eq("id", postId).single();
+  if (statusError) {
+    console.error("Reading new post failed", postId, statusError);
     return json({ error: TRY_AGAIN }, 500);
   }
-  return json({ outcome: "published", post_id: postId });
+  if (saved.status === "processing") {
+    return json({ outcome: "processing", post_id: postId });
+  }
+  try {
+    return json({ outcome: await finishPost(postId), post_id: postId });
+  } catch {
+    return json({ error: TRY_AGAIN }, 500);
+  }
 });

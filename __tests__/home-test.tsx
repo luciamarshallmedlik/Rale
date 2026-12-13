@@ -21,7 +21,7 @@ jest.mock("expo-router", () => ({
 const person = (id: string, name: string, tag: string) => ({ id, username: id, display_name: name, avatar_path: null, style_tags: [tag] });
 const post = (id: string, author: PostSummary["author"]): FeedItem => ({
   type: "post",
-  post: { id, kind: "article", title: `Post ${id}`, caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [] },
+  post: { id, kind: "article", title: `Post ${id}`, caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [], post_videos: null },
 });
 const hattie = person("hattie", "Hattie Blake", "Knitwear");
 const ama = person("ama", "Ama Owusu", "Tonal");

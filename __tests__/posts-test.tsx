@@ -6,7 +6,7 @@ import NewPostScreen from "@/app/(app)/new-post";
 import PostScreen from "@/app/(app)/post/[id]";
 import { addComment, deleteComment, getComments, getPostCounts, type PostComment, setLiked } from "@/lib/comments";
 import { recordQuickSkip } from "@/lib/feed";
-import { getPost, type PostDetail, publishPost, uploadPostPhoto } from "@/lib/posts";
+import { formatDuration, getPost, type PostDetail, publishPost, uploadPostMedia, uploadPostPhoto } from "@/lib/posts";
 import { isInReferences, removeFromReferences, saveToReferences } from "@/lib/references";
 
 const mockParams = { id: "post-id" };
@@ -16,6 +16,7 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/posts", () => ({
   ...jest.requireActual("@/lib/posts"),
   uploadPostPhoto: jest.fn(),
+  uploadPostMedia: jest.fn(),
   publishPost: jest.fn(),
   getPost: jest.fn(),
   deletePost: jest.fn(),
@@ -44,6 +45,10 @@ jest.mock("@/lib/listings", () => ({
 jest.mock("@/lib/feed", () => ({ recordQuickSkip: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: mockSession }) }));
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
+jest.mock("expo-video", () => {
+  const { View } = jest.requireActual("react-native");
+  return { useVideoPlayer: jest.fn(() => ({})), VideoView: View };
+});
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -96,6 +101,66 @@ test("a post held by the automated check tells me it's being looked at", async (
   expect(await screen.findByText(/needs a quick look from the RALE team/)).toBeOnTheScreen();
 });
 
+test("I post a video, and I'm told it's processing", async () => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: "file://twirl.mov", width: 1, height: 1, duration: 42000, fileName: "twirl.mov", type: "video" }],
+  });
+  jest.mocked(uploadPostMedia).mockResolvedValue({ ok: true, value: "upload1" });
+  jest.mocked(publishPost).mockResolvedValue({ ok: true, value: { outcome: "processing", postId: "video-post" } });
+  await render(<NewPostScreen />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Video" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Post" }));
+  expect(screen.getByText("Choose a video to post.")).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Choose a video" }));
+  expect(screen.getByText("twirl.mov, 0:42")).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText("Caption (optional)"), "Twirl test");
+  await fireEvent.press(screen.getByRole("button", { name: "Post" }));
+
+  expect(uploadPostMedia).toHaveBeenCalledWith("video", expect.objectContaining({ uri: "file://twirl.mov", durationSeconds: 42 }));
+  expect(uploadPostPhoto).not.toHaveBeenCalled();
+  expect(publishPost).toHaveBeenCalledWith(expect.objectContaining({ kind: "video", uploadId: "upload1", caption: "Twirl test", photoPaths: [] }));
+  expect(await screen.findByText(/getting your video ready/)).toBeOnTheScreen();
+});
+
+test("a video over 10 minutes is refused before uploading", async () => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: "file://long.mov", width: 1, height: 1, duration: 11 * 60 * 1000, type: "video" }],
+  });
+  await render(<NewPostScreen />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Video" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Choose a video" }));
+
+  expect(screen.getByText("Videos can be up to 10 minutes long.")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Choose a video" })).toBeOnTheScreen();
+});
+
+test("a failed upload shows why and doesn't post", async () => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: "file://twirl.mov", width: 1, height: 1, duration: 5000, type: "video" }],
+  });
+  jest.mocked(uploadPostMedia).mockResolvedValue({ ok: false, message: "We couldn't upload your video. Check your connection and try again." });
+  await render(<NewPostScreen />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Video" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Choose a video" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Post" }));
+
+  expect(await screen.findByText("We couldn't upload your video. Check your connection and try again.")).toBeOnTheScreen();
+  expect(publishPost).not.toHaveBeenCalled();
+});
+
+test("durations read like a clock", () => {
+  expect(formatDuration(42)).toBe("0:42");
+  expect(formatDuration(65.4)).toBe("1:05");
+  expect(formatDuration(3723)).toBe("1:02:03");
+});
+
 test("a guide needs a heading for every section", async () => {
   await render(<NewPostScreen />);
 
@@ -120,6 +185,7 @@ const guide: PostDetail = {
   created_at: "2026-12-12T10:00:00Z",
   author: { username: "hattie", display_name: "Hattie Blake", avatar_path: null },
   post_media: [],
+  post_videos: null,
   guide_sections: [{ position: 0, heading: "Under £20", body: "Small, squishy and kind." }],
   post_listings: [
     { section: 0, position: 0, listing: { id: "l1", title: "Cobalt beanie", price_pence: 1600, front_photo_path: null, status: "live" } },
@@ -146,6 +212,28 @@ test("my own held post says it's being looked at, and I can delete it", async ()
   expect(await screen.findByText(/taking a quick look/)).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Delete post" })).toBeOnTheScreen();
   expect(screen.queryByText("Report this post")).toBeNull();
+});
+
+test("a published video plays from Mux", async () => {
+  jest.mocked(getPost).mockResolvedValue({
+    ok: true,
+    value: { ...guide, kind: "short_video", guide_sections: [], post_listings: [], post_videos: { kind: "video", status: "ready", playback_id: "play1", duration_seconds: 42 } },
+  });
+  await render(<PostScreen />);
+
+  expect(await screen.findByLabelText("Video player")).toBeOnTheScreen();
+  expect(jest.requireMock("expo-video").useVideoPlayer).toHaveBeenCalledWith({ uri: "https://stream.mux.com/play1.m3u8", contentType: "hls" });
+});
+
+test("my video that's still processing says so, with no player yet", async () => {
+  jest.mocked(getPost).mockResolvedValue({
+    ok: true,
+    value: { ...guide, author_id: "me", status: "processing", kind: "long_video", guide_sections: [], post_listings: [], post_videos: { kind: "video", status: "waiting", playback_id: null, duration_seconds: null } },
+  });
+  await render(<PostScreen />);
+
+  expect(await screen.findByText(/Processing\. We're getting your file ready/)).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Video player")).toBeNull();
 });
 
 const comment = (id: string, authorId: string, name: string, body: string, parentId: string | null = null): PostComment => ({

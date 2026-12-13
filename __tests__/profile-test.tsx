@@ -136,6 +136,7 @@ const post = (id: string, kind: PostSummary["kind"], title: string): PostSummary
   published_at: "2026-12-12T10:00:00Z",
   author: null,
   post_media: [],
+    post_videos: null,
 });
 
 test("a creator's page shows their guides, then their other posts", async () => {

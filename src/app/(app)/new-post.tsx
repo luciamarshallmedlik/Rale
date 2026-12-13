@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -12,19 +13,31 @@ import { LinkListings } from "@/components/link-listings";
 import { PageHeader } from "@/components/page-header";
 import { TextField } from "@/components/text-field";
 import { colors, fonts, radius } from "@/constants/theme";
-import { type GuideSectionInput, parseStyleTags, POST_KIND_LABELS, type PostKind, publishPost, uploadPostPhoto } from "@/lib/posts";
+import {
+  formatDuration,
+  type GuideSectionInput,
+  MAX_VIDEO_SECONDS,
+  type MediaFile,
+  type NewPostKind,
+  parseStyleTags,
+  publishPost,
+  uploadPostMedia,
+  uploadPostPhoto,
+} from "@/lib/posts";
 import { useSession } from "@/lib/session";
 
-const KINDS: PostKind[] = ["images", "article", "guide"];
+const KINDS: NewPostKind[] = ["images", "video", "audio", "article", "guide"];
+const KIND_LABELS: Record<NewPostKind, string> = { images: "Photos", video: "Video", audio: "Audio", article: "Article", guide: "Guide" };
 const MAX_PHOTOS = 10;
 const MAX_SECTIONS = 12;
 const EMPTY_SECTION: GuideSectionInput = { heading: "", body: "", listingIds: [] };
 
-/** P1 and P2: post photos, an article or a guide, with linked listings, a caption and style tags. */
+/** P1 and P2: post photos, a video, audio, an article or a guide, with linked listings, a caption and style tags. */
 export default function NewPostScreen() {
   const userId = useSession().session?.user.id;
-  const [kind, setKind] = useState<PostKind>("images");
+  const [kind, setKind] = useState<NewPostKind>("images");
   const [photos, setPhotos] = useState<string[]>([]);
+  const [media, setMedia] = useState<MediaFile | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [caption, setCaption] = useState("");
@@ -33,7 +46,37 @@ export default function NewPostScreen() {
   const [sections, setSections] = useState<GuideSectionInput[]>([EMPTY_SECTION]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [held, setHeld] = useState(false);
+  const [finished, setFinished] = useState<"held" | "processing" | null>(null);
+  const isMedia = kind === "video" || kind === "audio";
+
+  function chooseKind(option: NewPostKind) {
+    setKind(option);
+    setMedia(null);
+    setError(null);
+  }
+
+  async function pickVideo() {
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoMaxDuration: MAX_VIDEO_SECONDS });
+    const asset = picked.canceled ? null : picked.assets[0];
+    if (!asset) {
+      return;
+    }
+    const seconds = asset.duration ? asset.duration / 1000 : null;
+    if (seconds && seconds > MAX_VIDEO_SECONDS) {
+      return setError("Videos can be up to 10 minutes long.");
+    }
+    setError(null);
+    setMedia({ uri: asset.uri, file: asset.file ?? null, durationSeconds: seconds, name: asset.fileName ?? "Your video" });
+  }
+
+  async function pickAudio() {
+    const picked = await DocumentPicker.getDocumentAsync({ type: "audio/*", copyToCacheDirectory: true });
+    const asset = picked.canceled ? null : picked.assets[0];
+    if (asset) {
+      setError(null);
+      setMedia({ uri: asset.uri, file: asset.file ?? null, durationSeconds: null, name: asset.name });
+    }
+  }
 
   async function pickPhotos() {
     const picked = await ImagePicker.launchImageLibraryAsync({
@@ -54,14 +97,14 @@ export default function NewPostScreen() {
     if (!userId) {
       return;
     }
-    const problem = missing(kind, photos, title, body, sections);
+    const problem = missing(kind, photos, media, title, body, sections);
     if (problem) {
       return setError(problem);
     }
     setBusy(true);
     setError(null);
     const photoPaths: string[] = [];
-    for (const uri of photos) {
+    for (const uri of isMedia ? [] : photos) {
       const uploaded = await uploadPostPhoto(userId, uri);
       if (!uploaded.ok) {
         setBusy(false);
@@ -69,13 +112,23 @@ export default function NewPostScreen() {
       }
       photoPaths.push(uploaded.value);
     }
+    let uploadId: string | null = null;
+    if (isMedia && media) {
+      const uploaded = await uploadPostMedia(kind, media);
+      if (!uploaded.ok) {
+        setBusy(false);
+        return setError(uploaded.message);
+      }
+      uploadId = uploaded.value;
+    }
     const result = await publishPost({
       kind,
+      uploadId,
       caption,
       title,
       body,
       styleTags: parseStyleTags(tags),
-      photoPaths,
+      photoPaths: isMedia ? [] : photoPaths,
       listingIds,
       sections: kind === "guide" ? sections : [],
     });
@@ -83,22 +136,24 @@ export default function NewPostScreen() {
     if (!result.ok) {
       return setError(result.message);
     }
-    if (result.value.outcome === "held") {
-      return setHeld(true);
+    if (result.value.outcome !== "published") {
+      return setFinished(result.value.outcome);
     }
     router.replace(`/post/${result.value.postId}`);
   }
 
-  if (held) {
+  if (finished) {
     return (
       <View style={styles.screen}>
         <PageHeader />
         <View style={styles.content}>
           <Text accessibilityRole="header" style={styles.title}>
-            Nearly there
+            {finished === "held" ? "Nearly there" : "Processing"}
           </Text>
           <Text style={styles.text}>
-            Your post needs a quick look from the RALE team before it goes live. We&apos;ll tell you in your inbox when it&apos;s up.
+            {finished === "held"
+              ? "Your post needs a quick look from the RALE team before it goes live. We'll tell you in your inbox when it's up."
+              : `We're getting your ${kind} ready. It usually takes a few minutes, and we'll tell you in your inbox when your post is live.`}
           </Text>
           <Button label="Done" onPress={() => router.back()} />
         </View>
@@ -116,16 +171,34 @@ export default function NewPostScreen() {
         </Text>
         <View style={styles.chips}>
           {KINDS.map((option) => (
-            <Chip key={option} label={POST_KIND_LABELS[option]} selected={kind === option} onPress={() => setKind(option)} />
+            <Chip key={option} label={KIND_LABELS[option]} selected={kind === option} onPress={() => chooseKind(option)} />
           ))}
         </View>
-        <Text style={styles.muted}>Video and audio posts are coming soon.</Text>
 
         {kind !== "images" ? <TextField label="Title" value={title} onChangeText={setTitle} maxLength={150} /> : null}
         {kind === "article" ? <TextField label="Text" value={body} onChangeText={setBody} multiline maxLength={20000} /> : null}
         {kind === "guide" ? <TextField label="Introduction" value={body} onChangeText={setBody} multiline maxLength={20000} /> : null}
 
-        <Text style={styles.heading}>{kind === "images" ? "Photos" : "Photos (optional)"}</Text>
+        {isMedia ? (
+          <>
+            <Text style={styles.heading}>{kind === "video" ? "Video" : "Audio"}</Text>
+            {media ? (
+              <Text style={styles.text}>
+                {media.name}
+                {media.durationSeconds ? `, ${formatDuration(media.durationSeconds)}` : ""}
+              </Text>
+            ) : null}
+            <Button
+              label={media ? "Choose a different file" : kind === "video" ? "Choose a video" : "Choose an audio file"}
+              variant="secondary"
+              onPress={kind === "video" ? pickVideo : pickAudio}
+            />
+            <Text style={styles.muted}>{kind === "video" ? "Up to 10 minutes. Up to a minute shows as a short." : "Talks, interviews and playlists."}</Text>
+          </>
+        ) : null}
+
+        {isMedia ? null : <Text style={styles.heading}>{kind === "images" ? "Photos" : "Photos (optional)"}</Text>}
+        {isMedia ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
           {photos.map((uri, index) => (
             <Pressable
@@ -143,7 +216,8 @@ export default function NewPostScreen() {
             </Pressable>
           ) : null}
         </ScrollView>
-        {photos.length > 0 ? <Text style={styles.muted}>Tap a photo to remove it.</Text> : null}
+        )}
+        {photos.length > 0 && !isMedia ? <Text style={styles.muted}>Tap a photo to remove it.</Text> : null}
 
         {kind === "guide" ? (
           <>
@@ -180,7 +254,17 @@ export default function NewPostScreen() {
   );
 }
 
-function missing(kind: PostKind, photos: string[], title: string, body: string, sections: GuideSectionInput[]): string | null {
+function missing(
+  kind: NewPostKind,
+  photos: string[],
+  media: MediaFile | null,
+  title: string,
+  body: string,
+  sections: GuideSectionInput[],
+): string | null {
+  if ((kind === "video" || kind === "audio") && !media) {
+    return kind === "video" ? "Choose a video to post." : "Choose an audio file to post.";
+  }
   if (kind === "images" && photos.length === 0) {
     return "Add at least one photo.";
   }

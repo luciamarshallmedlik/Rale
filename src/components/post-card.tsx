@@ -4,13 +4,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { colors, fonts, radius } from "@/constants/theme";
-import { POST_KIND_LABELS, postPhotoUrl, type PostSummary } from "@/lib/posts";
+import { formatDuration, POST_KIND_LABELS, postPhotoUrl, type PostSummary, videoThumbnailUrl } from "@/lib/posts";
 
-/** A post in a grid, as in the prototype's Inspiration feed: photo posts lead with the photo, articles and guides with their title. */
+/** A post in a grid, as in the prototype's Inspiration feed: photo and video posts lead with a picture, the rest with their title. */
 export function PostCard({ post }: { post: PostSummary }) {
   const photos = [...post.post_media].sort((a, b) => a.position - b.position);
   const cover = photos[0];
-  const words = post.kind === "images" ? post.caption : post.body;
+  const words = post.kind === "images" || post.kind === "audio" ? post.caption : post.body;
+  const video = post.post_videos;
+  const duration = video?.duration_seconds ? formatDuration(video.duration_seconds) : null;
 
   return (
     <Pressable
@@ -21,9 +23,14 @@ export function PostCard({ post }: { post: PostSummary }) {
     >
       {post.kind === "images" && cover ? (
         <Image source={postPhotoUrl(cover.path)} style={styles.photo} contentFit="cover" />
+      ) : video?.kind === "video" && video.playback_id ? (
+        <View>
+          <Image source={videoThumbnailUrl(video.playback_id)} style={styles.photo} contentFit="cover" />
+          <Text style={styles.badge}>{[POST_KIND_LABELS[post.kind], duration].filter(Boolean).join(" · ")}</Text>
+        </View>
       ) : (
         <View style={styles.text}>
-          <Text style={styles.kind}>{POST_KIND_LABELS[post.kind]}</Text>
+          <Text style={styles.kind}>{[POST_KIND_LABELS[post.kind], post.kind === "audio" ? duration : null].filter(Boolean).join(" · ")}</Text>
           {post.title ? <Text style={styles.title}>{post.title}</Text> : null}
           {words ? (
             <Text style={styles.excerpt} numberOfLines={3}>
@@ -54,6 +61,19 @@ export function PostCard({ post }: { post: PostSummary }) {
 const styles = StyleSheet.create({
   card: {
     gap: 8,
+  },
+  badge: {
+    position: "absolute",
+    left: 8,
+    bottom: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    overflow: "hidden",
+    backgroundColor: colors.ink,
+    color: colors.background,
+    fontFamily: fonts.body,
+    fontSize: 11,
   },
   photo: {
     aspectRatio: 4 / 5,

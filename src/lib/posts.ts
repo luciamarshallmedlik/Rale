@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
 export type PostKind = Database["public"]["Enums"]["post_kind"];
+export type PostVideo = { kind: string; status: string; playback_id: string | null; duration_seconds: number | null };
 export type LinkedListing = { id: string; title: string; price_pence: number | null; front_photo_path: string | null; status: string };
 
 export type PostDetail = Pick<
@@ -16,19 +17,25 @@ export type PostDetail = Pick<
   post_media: { position: number; path: string }[];
   guide_sections: { position: number; heading: string; body: string }[];
   post_listings: { section: number | null; position: number; listing: LinkedListing | null }[];
+  post_videos: PostVideo | null;
 };
 
 export type PostSummary = Pick<PostRow, "id" | "kind" | "title" | "caption" | "body" | "style_tags" | "published_at"> & {
   author: { id: string; username: string; display_name: string; avatar_path: string | null; style_tags: string[] } | null;
   post_media: { position: number; path: string }[];
+  post_videos: PostVideo | null;
 };
 
-export const POST_SUMMARY_COLUMNS =
-  "id, kind, title, caption, body, style_tags, published_at, author:profiles!posts_author_id_fkey (id, username, display_name, avatar_path, style_tags), post_media (position, path)";
+const VIDEO_COLUMNS = "post_videos (kind, status, playback_id, duration_seconds)";
+export const POST_SUMMARY_COLUMNS = `id, kind, title, caption, body, style_tags, published_at, author:profiles!posts_author_id_fkey (id, username, display_name, avatar_path, style_tags), post_media (position, path), ${VIDEO_COLUMNS}`;
 
 export type GuideSectionInput = { heading: string; body: string; listingIds: string[] };
+/** What the app posts: video is sorted into short or long form once Mux knows how long it is. */
+export type NewPostKind = "images" | "article" | "guide" | "video" | "audio";
+export type MediaFile = { uri: string; file: Blob | null; durationSeconds: number | null; name: string };
 export type PostInput = {
-  kind: PostKind;
+  kind: NewPostKind;
+  uploadId: string | null;
   caption: string;
   title: string;
   body: string;
@@ -37,14 +44,15 @@ export type PostInput = {
   listingIds: string[];
   sections: GuideSectionInput[];
 };
-export type PublishOutcome = { outcome: "published" | "held"; postId: string };
+export type PublishOutcome = { outcome: "published" | "held" | "processing"; postId: string };
 
 const UPLOADS = "post-uploads";
 const PUBLISHED = "post-media";
 const PHOTO_WIDTH = 1600;
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
-const POST_COLUMNS =
-  "id, author_id, kind, status, caption, title, body, style_tags, published_at, created_at, author:profiles!posts_author_id_fkey (username, display_name, avatar_path), post_media (position, path), guide_sections (position, heading, body), post_listings (section, position, listing:listings (id, title, price_pence, front_photo_path, status))";
+const POST_COLUMNS = `id, author_id, kind, status, caption, title, body, style_tags, published_at, created_at, author:profiles!posts_author_id_fkey (username, display_name, avatar_path), post_media (position, path), guide_sections (position, heading, body), post_listings (section, position, listing:listings (id, title, price_pence, front_photo_path, status)), ${VIDEO_COLUMNS}`;
+export const MAX_VIDEO_SECONDS = 10 * 60;
+export const MAX_AUDIO_SECONDS = 60 * 60;
 
 export const POST_KIND_LABELS: Record<PostKind, string> = {
   images: "Photos",
@@ -61,6 +69,27 @@ export async function uploadPostPhoto(userId: string, imageUri: string): Promise
   return uploadJpeg(UPLOADS, path, imageUri, PHOTO_WIDTH, "post photo");
 }
 
+/** P1: uploads a video or audio file straight to Mux. Returns the upload's id, for publishing the post. */
+export async function uploadPostMedia(kind: "video" | "audio", media: MediaFile): Promise<Result<string>> {
+  const { data, error } = await supabase.functions.invoke("posts", { body: { action: "media_upload", kind } });
+  const uploadId: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "upload_id") : undefined;
+  const url: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "url") : undefined;
+  if (error || typeof uploadId !== "string" || typeof url !== "string") {
+    return functionError(error, data, "Starting media upload", "We couldn't start your upload. Try again.");
+  }
+  try {
+    const body = media.file ?? (await (await fetch(media.uri)).blob());
+    const response = await fetch(url, { method: "PUT", body });
+    if (!response.ok) {
+      throw new Error(`Mux upload answered ${response.status}`);
+    }
+  } catch (uploadError) {
+    console.error("Uploading media failed", uploadError);
+    return { ok: false, message: `We couldn't upload your ${kind}. Check your connection and try again.` };
+  }
+  return { ok: true, value: uploadId };
+}
+
 /** P1 and P3: sends the post for its automated check. It's published straight away, or held for a person to look at. */
 export async function publishPost(post: PostInput): Promise<Result<PublishOutcome>> {
   const { data, error } = await supabase.functions.invoke("posts", {
@@ -68,6 +97,7 @@ export async function publishPost(post: PostInput): Promise<Result<PublishOutcom
       action: "publish",
       post: {
         kind: post.kind,
+        upload_id: post.uploadId ?? undefined,
         caption: post.caption,
         title: post.title,
         body: post.body,
@@ -80,7 +110,7 @@ export async function publishPost(post: PostInput): Promise<Result<PublishOutcom
   });
   const outcome: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "outcome") : undefined;
   const postId: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "post_id") : undefined;
-  if (error || (outcome !== "published" && outcome !== "held") || typeof postId !== "string") {
+  if (error || (outcome !== "published" && outcome !== "held" && outcome !== "processing") || typeof postId !== "string") {
     return functionError(error, data, "Publishing post", "We couldn't post that. Try again.");
   }
   return { ok: true, value: { outcome, postId } };
@@ -118,6 +148,23 @@ export async function deletePost(id: string): Promise<Result<null>> {
     return { ok: false, message: "We couldn't delete your post. Try again." };
   }
   return { ok: true, value: null };
+}
+
+export function streamUrl(playbackId: string): string {
+  return `https://stream.mux.com/${playbackId}.m3u8`;
+}
+
+export function videoThumbnailUrl(playbackId: string): string {
+  return `https://image.mux.com/${playbackId}/thumbnail.jpg?width=800`;
+}
+
+/** "1:05", "12:30" or "1:02:03". */
+export function formatDuration(seconds: number): string {
+  const whole = Math.round(seconds);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = String(whole % 60).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
 
 export function postPhotoUrl(path: string): string {

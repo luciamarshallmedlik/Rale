@@ -80,6 +80,7 @@ test("Wardrobe → References shows the posts I saved", async () => {
         published_at: "2026-12-12T10:00:00Z",
         author: { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] },
         post_media: [],
+    post_videos: null,
       },
     ],
   });
