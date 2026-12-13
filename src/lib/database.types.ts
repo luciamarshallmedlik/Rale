@@ -1777,6 +1777,7 @@ export type Database = {
           is_suspended: boolean
           is_verified_brand: boolean
           is_verified_seller: boolean
+          rules_public: boolean
           seller_kind: Database["public"]["Enums"]["seller_kind"] | null
           style_tags: string[]
           username: string
@@ -1793,6 +1794,7 @@ export type Database = {
           is_suspended?: boolean
           is_verified_brand?: boolean
           is_verified_seller?: boolean
+          rules_public?: boolean
           seller_kind?: Database["public"]["Enums"]["seller_kind"] | null
           style_tags?: string[]
           username: string
@@ -1808,6 +1810,7 @@ export type Database = {
           is_suspended?: boolean
           is_verified_brand?: boolean
           is_verified_seller?: boolean
+          rules_public?: boolean
           seller_kind?: Database["public"]["Enums"]["seller_kind"] | null
           style_tags?: string[]
           username?: string

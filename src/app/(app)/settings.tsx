@@ -6,11 +6,12 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
+import { RulesPrivacySwitch } from "@/components/rules-privacy-switch";
 import { colors, fonts, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
-// A4, in the prototype's groups. Rows for wardrobe privacy, notifications, the connected inbox and help are added
+// A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6). Rows for notifications, the connected inbox and help are added
 // with their stories.
 const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
   {
@@ -97,6 +98,7 @@ export default function Settings() {
                   <Text style={styles.listLabel}>›</Text>
                 </Pressable>
               ))}
+              {section.title === "Privacy" ? <RulesPrivacySwitch userId={profile.id} /> : null}
             </View>
           </View>
         ))}

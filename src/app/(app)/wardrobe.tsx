@@ -85,7 +85,7 @@ export default function Wardrobe() {
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && userId ? (
           <>
-            {tab === "Rules" ? <RulesTab /> : null}
+            {tab === "Rules" ? <RulesTab userId={userId} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <Text style={styles.empty}>Outfits you put together will appear here</Text> : null}
             {tab === "References" ? (

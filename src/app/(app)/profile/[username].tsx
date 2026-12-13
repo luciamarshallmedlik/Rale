@@ -9,6 +9,7 @@ import { CreatorPosts } from "@/components/creator-posts";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PublicPieces } from "@/components/public-pieces";
+import { PublishedRules } from "@/components/published-rules";
 import { colors, fonts, radius } from "@/constants/theme";
 import { type FollowSummary, getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
@@ -92,6 +93,7 @@ export default function ProfileScreen() {
           />
         </>
       )}
+      <PublishedRules ownerId={profile.id} />
       <PublicPieces ownerId={profile.id} />
       <CreatorPosts authorId={profile.id} isOwn={isOwn} />
     </ScrollView>

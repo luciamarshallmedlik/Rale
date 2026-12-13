@@ -5,6 +5,7 @@ import { getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getPostsBy, type PostSummary } from "@/lib/posts";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
+import { getPublishedRules } from "@/lib/rules";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 const hattie: Profile = {
@@ -24,6 +25,7 @@ jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl:
 jest.mock("@/lib/messages", () => ({ isBlockedByMe: jest.fn(), setBlocked: jest.fn() }));
 jest.mock("@/lib/follows", () => ({ getFollowSummary: jest.fn(), setFollowing: jest.fn() }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/rules", () => ({ ...jest.requireActual("@/lib/rules"), getPublishedRules: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
 jest.mock("@/lib/posts", () => ({
   ...jest.requireActual("@/lib/posts"),
@@ -43,6 +45,7 @@ beforeEach(() => {
   mockOwnProfile = null;
   jest.mocked(isBlockedByMe).mockResolvedValue({ ok: true, value: false });
   jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getPublishedRules).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(setBlocked).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getFollowSummary).mockResolvedValue({ ok: true, value: { followers: 12, following: 3, followedByMe: false } });
   jest.mocked(setFollowing).mockResolvedValue({ ok: true, value: null });
@@ -194,4 +197,22 @@ test("a profile shows the wardrobe pieces its owner made public", async () => {
   expect(screen.queryByText("Jeans")).toBeNull();
   expect(screen.queryByText("Dresses")).toBeNull();
   expect(getWardrobePieces).toHaveBeenCalledWith("hattie-id");
+});
+
+test("a profile shows the rules its owner published, by group", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getPublishedRules).mockResolvedValue({
+    ok: true,
+    value: [
+      { id: "r1", group: "Colours", body: "Cobalt", swatch: "#2340D9", suggested: false },
+      { id: "r2", group: "Nevers", body: "Never buy acrylic knits", swatch: null, suggested: false },
+    ],
+  });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("Rules")).toBeOnTheScreen();
+  expect(screen.getByText("Cobalt")).toBeOnTheScreen();
+  expect(screen.getByText("Never buy acrylic knits")).toBeOnTheScreen();
+  expect(screen.queryByText("Fits")).toBeNull();
+  expect(getPublishedRules).toHaveBeenCalledWith("hattie-id");
 });

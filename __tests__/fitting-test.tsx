@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Fitting from "@/app/fitting";
-import { suggestRules } from "@/lib/rules";
+import { getRulesPublic, setRulesPublic, suggestRules } from "@/lib/rules";
 import { getWardrobePieces, type WardrobePiece, wardrobePalette } from "@/lib/wardrobe";
 import { addOwnWord, getMyFitting, NONE, NOT_SURE, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
 
@@ -16,7 +16,7 @@ jest.mock("@/lib/fitting", () => ({
 }));
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
-jest.mock("@/lib/rules", () => ({ suggestRules: jest.fn() }));
+jest.mock("@/lib/rules", () => ({ suggestRules: jest.fn(), getRulesPublic: jest.fn(), setRulesPublic: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
 
 const savedPiece = (colours: string[]): WardrobePiece => ({
@@ -46,6 +46,8 @@ beforeEach(() => {
   jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(suggestRules).mockResolvedValue({ ok: true, value: 12 });
+  jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: true });
+  jest.mocked(setRulesPublic).mockResolvedValue({ ok: true, value: null });
 });
 
 test("picking: several at once, one for single questions, and opting out stands alone", () => {
@@ -226,4 +228,19 @@ test("if suggesting rules fails at the end, I see why and can try again", async 
   await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("button", { name: "See my rules" })).toBeOnTheScreen();
   expect(suggestRules).toHaveBeenCalledTimes(2);
+});
+
+test("at the end of the Fitting I'm asked whether to publish my rules", async () => {
+  jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: false });
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: null } });
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  for (let step = 1; step < STEPS.length; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+  await fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+
+  expect(await screen.findByRole("header", { name: "Publish your rules?" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Publish my rules" }));
+  expect(setRulesPublic).toHaveBeenCalledWith("u1", true);
 });

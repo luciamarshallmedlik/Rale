@@ -12,6 +12,13 @@ export const MAX_RULE_LENGTH = 80;
 const LOAD_ERROR = "We couldn't load your rules. Check your connection and try again.";
 const SAVE_ERROR = "We couldn't save that. Check your connection and try again.";
 
+type RuleRow = { id: string; category: string; body: string; swatch: string | null; status: string };
+
+function toRule(row: RuleRow): StyleRule[] {
+  const group = RULE_GROUPS.find((name) => name === row.category);
+  return group ? [{ id: row.id, group, body: row.body, swatch: row.swatch, suggested: row.status === "suggested" }] : [];
+}
+
 export async function getRules(): Promise<Result<StyleRule[]>> {
   const { data, error } = await supabase.from("style_rules").select("id, category, body, swatch, status").order("created_at");
   if (error) {
@@ -20,10 +27,7 @@ export async function getRules(): Promise<Result<StyleRule[]>> {
   }
   return {
     ok: true,
-    value: data.flatMap((row) => {
-      const group = RULE_GROUPS.find((name) => name === row.category);
-      return group ? [{ id: row.id, group, body: row.body, swatch: row.swatch, suggested: row.status === "suggested" }] : [];
-    }),
+    value: data.flatMap(toRule),
   };
 }
 
@@ -49,3 +53,38 @@ export const acceptRule = (id: string) => change("Accepting a rule", () => supab
 export const editRule = (id: string, body: string) => change("Editing a rule", () => supabase.from("style_rules").update({ body: body.trim() }).eq("id", id));
 export const deleteRule = (id: string) => change("Deleting a rule", () => supabase.from("style_rules").delete().eq("id", id));
 export const addRule = (group: RuleGroup, body: string) => change("Adding a rule", () => supabase.from("style_rules").insert({ category: group, body: body.trim() }));
+
+/** W6: whether my accepted rules show on my profile. Off until I choose. */
+export async function getRulesPublic(userId: string): Promise<Result<boolean>> {
+  const { data, error } = await supabase.from("profiles").select("rules_public").eq("id", userId).single();
+  if (error) {
+    console.error("Loading rules privacy failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data.rules_public };
+}
+
+export const setRulesPublic = (userId: string, rulesPublic: boolean) =>
+  change("Changing rules privacy", () => supabase.from("profiles").update({ rules_public: rulesPublic }).eq("id", userId));
+
+/** Someone's accepted rules, if they've published them, for their profile. */
+export async function getPublishedRules(ownerId: string): Promise<Result<StyleRule[]>> {
+  const published = await getRulesPublic(ownerId);
+  if (!published.ok || !published.value) {
+    return published.ok ? { ok: true, value: [] } : published;
+  }
+  const { data, error } = await supabase
+    .from("style_rules")
+    .select("id, category, body, swatch, status")
+    .eq("user_id", ownerId)
+    .eq("status", "accepted")
+    .order("created_at");
+  if (error) {
+    console.error("Loading published rules failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return {
+    ok: true,
+    value: data.flatMap(toRule),
+  };
+}

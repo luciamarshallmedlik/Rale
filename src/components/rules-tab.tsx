@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { colors, fonts, radius } from "@/constants/theme";
 import {
   acceptRule,
@@ -11,6 +12,7 @@ import {
   deleteRule,
   editRule,
   getRules,
+  getRulesPublic,
   MAX_RULE_LENGTH,
   RULE_GROUPS,
   type RuleGroup,
@@ -21,8 +23,10 @@ import {
 type Outcome = { ok: true } | { ok: false; message: string };
 
 /** W4: my rules by group. Suggestions wait for me to accept them; I can edit or delete any rule and add my own. */
-export function RulesTab() {
+export function RulesTab({ userId }: { userId: string }) {
   const [rules, setRules] = useState<StyleRule[] | null>(null);
+  const [rulesPublic, setRulesPublicState] = useState(true);
+  const [asking, setAsking] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,10 +39,20 @@ export function RulesTab() {
   useEffect(() => {
     let current = true;
     getRules().then((result) => current && show(result));
+    getRulesPublic(userId).then((result) => current && result.ok && setRulesPublicState(result.value));
     return () => {
       current = false;
     };
-  }, [show]);
+  }, [show, userId]);
+
+  // W6: each time I accept a rule while my rules are private, I'm asked whether to publish them.
+  async function accept(id: string): Promise<Outcome> {
+    const result = await acceptRule(id);
+    if (result.ok && !rulesPublic) {
+      setAsking(true);
+    }
+    return result;
+  }
 
   async function run(action: () => Promise<Outcome>) {
     setError(null);
@@ -72,14 +86,25 @@ export function RulesTab() {
         </View>
       </View>
       <FormError message={error} />
+      {asking ? (
+        <PublishRulesPrompt
+          userId={userId}
+          onAnswered={(published) => {
+            setAsking(false);
+            setRulesPublicState(published);
+          }}
+        />
+      ) : null}
       {RULE_GROUPS.map((group) => (
-        <Group key={group} group={group} rules={rules.filter((rule) => rule.group === group)} run={run} />
+        <Group key={group} group={group} rules={rules.filter((rule) => rule.group === group)} run={run} accept={accept} />
       ))}
     </View>
   );
 }
 
-function Group({ group, rules, run }: { group: RuleGroup; rules: StyleRule[]; run: (action: () => Promise<Outcome>) => Promise<boolean> }) {
+type RuleProps = { run: (action: () => Promise<Outcome>) => Promise<boolean>; accept: (id: string) => Promise<Outcome> };
+
+function Group({ group, rules, run, accept }: { group: RuleGroup; rules: StyleRule[] } & RuleProps) {
   const [adding, setAdding] = useState("");
   return (
     <View style={styles.group}>
@@ -87,7 +112,7 @@ function Group({ group, rules, run }: { group: RuleGroup; rules: StyleRule[]; ru
         {group}
       </Text>
       {rules.map((rule) => (
-        <RuleRow key={rule.id} rule={rule} run={run} />
+        <RuleRow key={rule.id} rule={rule} run={run} accept={accept} />
       ))}
       <View style={styles.addRow}>
         <TextInput
@@ -113,7 +138,7 @@ function Group({ group, rules, run }: { group: RuleGroup; rules: StyleRule[]; ru
   );
 }
 
-function RuleRow({ rule, run }: { rule: StyleRule; run: (action: () => Promise<Outcome>) => Promise<boolean> }) {
+function RuleRow({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
   const [editing, setEditing] = useState<string | null>(null);
 
   if (editing !== null) {
@@ -138,7 +163,7 @@ function RuleRow({ rule, run }: { rule: StyleRule; run: (action: () => Promise<O
         <Text style={styles.body}>{rule.body}</Text>
         {rule.suggested ? <Text style={styles.label}>Suggested</Text> : null}
       </View>
-      {rule.suggested ? <Action label="Accept" a11y={`Accept ${rule.body}`} onPress={() => run(() => acceptRule(rule.id))} /> : null}
+      {rule.suggested ? <Action label="Accept" a11y={`Accept ${rule.body}`} onPress={() => run(() => accept(rule.id))} /> : null}
       <Action label="Edit" a11y={`Edit ${rule.body}`} onPress={() => setEditing(rule.body)} />
       <Action label="×" a11y={`Delete ${rule.body}`} onPress={() => run(() => deleteRule(rule.id))} />
     </View>

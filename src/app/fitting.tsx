@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { FilmWardrobe } from "@/components/film-wardrobe";
+import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
 import {
@@ -31,7 +32,7 @@ import {
   toggle,
   WARDROBE_PALETTE,
 } from "@/lib/fitting";
-import { suggestRules } from "@/lib/rules";
+import { getRulesPublic, suggestRules } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, wardrobePalette } from "@/lib/wardrobe";
 
@@ -118,6 +119,7 @@ export default function Fitting() {
         {current ? <StepView step={current} answers={answers} onChange={setAnswers} /> : null}
         {step === SUMMARY ? <Summary answers={answers} /> : null}
         {step === SUMMARY ? <SuggestedRules suggesting={suggesting} onRetry={suggest} /> : null}
+        {step === SUMMARY && suggesting.status === "done" ? <AskToPublish /> : null}
         <FormError message={error} />
       </ScrollView>
       <View style={styles.footer}>
@@ -391,6 +393,25 @@ function Swatches({ colours, empty = 0, onRemove }: { colours: string[]; empty?:
       ))}
     </View>
   );
+}
+
+/** W6: at the end of the Fitting, I'm asked whether to publish my rules, unless they're already published. */
+function AskToPublish() {
+  const userId = useSession().session?.user.id;
+  const [asking, setAsking] = useState(false);
+
+  useEffect(() => {
+    if (!userId) {
+      return;
+    }
+    let current = true;
+    getRulesPublic(userId).then((result) => current && result.ok && setAsking(!result.value));
+    return () => {
+      current = false;
+    };
+  }, [userId]);
+
+  return asking && userId ? <PublishRulesPrompt userId={userId} onAnswered={() => setAsking(false)} /> : null;
 }
 
 function SuggestedRules({ suggesting, onRetry }: { suggesting: Suggesting; onRetry: () => void }) {
