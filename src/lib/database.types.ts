@@ -3127,6 +3127,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      my_wardrobe_value: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          counted: number
+          estimate_pence: number
+          left_out: number
+        }[]
+      }
       notify_media_post_live: {
         Args: { p_post_id: string }
         Returns: undefined

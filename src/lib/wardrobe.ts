@@ -192,3 +192,15 @@ export async function listPieceForSale(userId: string, piece: WardrobePiece): Pr
   requestAiDraft(listingId);
   return { ok: true, value: null };
 }
+
+/** W8: an estimate of what my saved wardrobe could sell for, from prices paid on RALE for similar pieces. */
+export type WardrobeValue = { estimatePence: number; counted: number; leftOut: number };
+
+export async function getWardrobeValue(): Promise<Result<WardrobeValue>> {
+  const { data, error } = await supabase.rpc("my_wardrobe_value").single();
+  if (error) {
+    console.error("Loading wardrobe value failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: { estimatePence: data.estimate_pence, counted: data.counted, leftOut: data.left_out } };
+}

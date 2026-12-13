@@ -7,6 +7,7 @@ import { requestCapturePermissions } from "@/lib/capture-permissions";
 import type { ListingSummary } from "@/lib/listings";
 import { getPayouts } from "@/lib/payouts";
 import { getMyListings, getMyListingViews, getMySales } from "@/lib/seller";
+import { getWardrobeValue } from "@/lib/wardrobe";
 
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
 jest.mock("@/lib/use-capture-uploads", () => ({ useCaptureUploads: () => ({ waiting: 0, error: null }) }));
@@ -19,6 +20,7 @@ jest.mock("react-native-qrcode-svg", () => {
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/components/payouts-card", () => ({ PayoutsCard: () => null }));
 jest.mock("@/components/tax-card", () => ({ TaxCard: () => null }));
+jest.mock("@/lib/wardrobe", () => ({ getWardrobeValue: jest.fn() }));
 jest.mock("@/lib/drafts", () => ({ getDrafts: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
 jest.mock("@/lib/seller", () => ({
   ...jest.requireActual("@/lib/seller"),
@@ -44,6 +46,7 @@ beforeEach(() => {
   jest.mocked(getMyListingViews).mockResolvedValue({ ok: true, value: new Map() });
   jest.mocked(getMySales).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getPayouts).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getWardrobeValue).mockResolvedValue({ ok: true, value: { estimatePence: 0, counted: 0, leftOut: 0 } });
 });
 afterEach(() => {
   Platform.OS = originalOS;
@@ -170,4 +173,31 @@ test("the Sell tab shows what I've made, views on my listings and my sales", asy
   await fireEvent.press(screen.getByRole("link", { name: "Feather trim trousers, To post, £60" }));
   expect(router.push).toHaveBeenCalledWith("/sale/s1");
   expect(screen.getByRole("link", { name: "Red puff sleeve top, Delivered, £38" })).toBeOnTheScreen();
+});
+
+test("the Sell tab estimates my wardrobe value and says how many pieces it left out", async () => {
+  jest.mocked(getWardrobeValue).mockResolvedValue({ ok: true, value: { estimatePence: 10500, counted: 3, leftOut: 1 } });
+  await render(<Sell />);
+
+  expect(await screen.findByText("Wardrobe value, estimated")).toBeOnTheScreen();
+  expect(screen.getByText("About £105")).toBeOnTheScreen();
+  expect(screen.getByText("From what similar pieces sold for on RALE, for 3 pieces. 1 piece left out, with no similar sales yet.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText("See my pieces"));
+  expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Pieces");
+});
+
+test("with no similar sales yet, the card says so instead of showing £0", async () => {
+  jest.mocked(getWardrobeValue).mockResolvedValue({ ok: true, value: { estimatePence: 0, counted: 0, leftOut: 2 } });
+  await render(<Sell />);
+
+  expect(await screen.findByText("Not enough similar pieces have sold on RALE yet to estimate.")).toBeOnTheScreen();
+  expect(screen.getByText("2 pieces left out, with no similar sales yet.")).toBeOnTheScreen();
+  expect(screen.queryByText(/£0/)).toBeNull();
+});
+
+test("with no wardrobe pieces, there's no wardrobe value card", async () => {
+  await render(<Sell />);
+
+  expect(await screen.findByRole("header", { name: "Sell" })).toBeOnTheScreen();
+  expect(screen.queryByText("Wardrobe value, estimated")).toBeNull();
 });

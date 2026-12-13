@@ -11,6 +11,7 @@ import { MySales } from "@/components/my-sales";
 import { PageHeader } from "@/components/page-header";
 import { PayoutsCard } from "@/components/payouts-card";
 import { TaxCard } from "@/components/tax-card";
+import { WardrobeValueCard } from "@/components/wardrobe-value-card";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
@@ -138,6 +139,7 @@ export default function Sell() {
             </Pressable>
           ) : null}
           {session ? <TaxCard style={isWide ? styles.cardWide : undefined} /> : null}
+          {session ? <WardrobeValueCard style={isWide ? styles.cardWide : undefined} /> : null}
           {session && payouts ? <PayoutsCard sellerId={session.user.id} payouts={payouts} style={isWide ? styles.cardWide : undefined} /> : null}
           <Pressable
             accessibilityRole="button"
