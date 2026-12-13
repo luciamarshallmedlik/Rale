@@ -31,7 +31,7 @@ type State = { status: "loading" } | { status: "error"; message: string } | ({ s
 export default function Wardrobe() {
   const userId = useSession().session?.user.id;
   const opened = useLocalSearchParams<{ tab?: string }>().tab;
-  const [tab, setTab] = useState<Tab>(opened === "Rules" ? "Rules" : "Pieces");
+  const [tab, setTab] = useState<Tab>(TABS.find((name) => name === opened && name !== "Purchases") ?? "Pieces");
   const [state, setState] = useState<State>({ status: "loading" });
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
 

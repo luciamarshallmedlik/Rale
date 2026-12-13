@@ -43,6 +43,11 @@ export function SaveToReferences({ myId, postId, onSaved, onClose }: SaveToRefer
     }));
   }
 
+  function open(tab: "References" | "Rules") {
+    onClose();
+    router.push(`/wardrobe?tab=${tab}`);
+  }
+
   async function save() {
     setBusy(true);
     const result = await saveToReferences(myId, postId, answers);
@@ -97,13 +102,13 @@ export function SaveToReferences({ myId, postId, onSaved, onClose }: SaveToRefer
           {step === "saved" ? (
             <>
               <Text style={styles.summary}>{referenceSummary(answers)}</Text>
-              <Button
-                label="See References"
-                onPress={() => {
-                  onClose();
-                  router.push("/wardrobe");
-                }}
-              />
+              {answers.colours.length + answers.textures.length + answers.shapes.length > 0 ? (
+                <>
+                  <Text style={styles.summary}>We&apos;ve added this to your rules as a suggestion.</Text>
+                  <Button label="See my rules" variant="secondary" onPress={() => open("Rules")} />
+                </>
+              ) : null}
+              <Button label="See References" onPress={() => open("References")} />
               <Button label="Done" variant="secondary" onPress={onClose} />
             </>
           ) : null}
