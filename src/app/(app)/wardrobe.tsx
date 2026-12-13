@@ -1,8 +1,7 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { CreatorPosts } from "@/components/creator-posts";
 import { CreatorRow } from "@/components/creator-row";
@@ -10,6 +9,7 @@ import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { ListingGrid } from "@/components/listing-grid";
 import { PageHeader } from "@/components/page-header";
+import { RulesTab } from "@/components/rules-tab";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
@@ -30,7 +30,8 @@ type State = { status: "loading" } | { status: "error"; message: string } | ({ s
 /** W3: the Wardrobe, with the prototype's tabs. Pieces you've saved to buy sit behind a link under Pieces. */
 export default function Wardrobe() {
   const userId = useSession().session?.user.id;
-  const [tab, setTab] = useState<Tab>("Pieces");
+  const opened = useLocalSearchParams<{ tab?: string }>().tab;
+  const [tab, setTab] = useState<Tab>(opened === "Rules" ? "Rules" : "Pieces");
   const [state, setState] = useState<State>({ status: "loading" });
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
 
@@ -84,12 +85,7 @@ export default function Wardrobe() {
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && userId ? (
           <>
-            {tab === "Rules" ? (
-              <>
-                <Text style={styles.empty}>Your style rules will appear here after the Fitting.</Text>
-                <Button label="Your Fitting" variant="secondary" onPress={() => router.push("/fitting")} />
-              </>
-            ) : null}
+            {tab === "Rules" ? <RulesTab /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <Text style={styles.empty}>Outfits you put together will appear here</Text> : null}
             {tab === "References" ? (

@@ -60,6 +60,7 @@ const mockSession = { session: { user: { id: "u1" } }, profile: { seller_kind: "
 jest.mock("@/lib/session", () => ({ useSession: () => mockSession }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
+  useLocalSearchParams: () => ({}),
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 

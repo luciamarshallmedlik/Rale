@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Fitting from "@/app/fitting";
+import { suggestRules } from "@/lib/rules";
 import { getWardrobePieces, type WardrobePiece, wardrobePalette } from "@/lib/wardrobe";
 import { addOwnWord, getMyFitting, NONE, NOT_SURE, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
 
@@ -15,6 +16,7 @@ jest.mock("@/lib/fitting", () => ({
 }));
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
+jest.mock("@/lib/rules", () => ({ suggestRules: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
 
 const savedPiece = (colours: string[]): WardrobePiece => ({
@@ -43,6 +45,7 @@ beforeEach(() => {
   jest.mocked(saveFitting).mockResolvedValue({ ok: true, value: null });
   jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(suggestRules).mockResolvedValue({ ok: true, value: 12 });
 });
 
 test("picking: several at once, one for single questions, and opting out stands alone", () => {
@@ -128,6 +131,10 @@ test("I answer a chapter, my answers save as I go, and finishing shows my summar
   expect(screen.getByText("Cosy")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "See my wardrobe" }));
   expect(router.replace).toHaveBeenCalledWith("/wardrobe");
+
+  expect(suggestRules).toHaveBeenCalledTimes(1);
+  await fireEvent.press(await screen.findByRole("button", { name: "See my rules" }));
+  expect(router.replace).toHaveBeenCalledWith("/wardrobe?tab=Rules");
 });
 
 test("coming back shows my earlier answers", async () => {
@@ -203,4 +210,20 @@ test("once I've filmed my wardrobe, I can pick its colours as a palette", async 
   await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
   expect(saveFitting).toHaveBeenLastCalledWith(expect.objectContaining({ palette_wardrobe: ["#151413", "#F2EBDD"] }), false);
   expect(summarise({ palettes: [], palette_wardrobe: ["#151413"] }).palettes).toEqual([["#151413"]]);
+});
+
+test("if suggesting rules fails at the end, I see why and can try again", async () => {
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: null } });
+  jest.mocked(suggestRules).mockResolvedValueOnce({ ok: false, message: "We couldn't suggest rules. Try again." });
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  for (let step = 1; step < STEPS.length; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+  await fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+
+  expect(await screen.findByText("We couldn't suggest rules. Try again.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("button", { name: "See my rules" })).toBeOnTheScreen();
+  expect(suggestRules).toHaveBeenCalledTimes(2);
 });

@@ -1987,6 +1987,48 @@ export type Database = {
           },
         ]
       }
+      rule_suggestion_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: number
+          input_tokens: number
+          model: string
+          outcome: string
+          output_tokens: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          model: string
+          outcome: string
+          output_tokens?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          model?: string
+          outcome?: string
+          output_tokens?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rule_suggestion_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saved_listings: {
         Row: {
           created_at: string
@@ -2317,6 +2359,48 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: true
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      style_rules: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          id: string
+          source: string
+          status: string
+          swatch: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category: string
+          created_at?: string
+          id?: string
+          source?: string
+          status?: string
+          swatch?: string | null
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          source?: string
+          status?: string
+          swatch?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "style_rules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

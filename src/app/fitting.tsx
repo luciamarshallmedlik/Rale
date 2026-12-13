@@ -31,8 +31,11 @@ import {
   toggle,
   WARDROBE_PALETTE,
 } from "@/lib/fitting";
+import { suggestRules } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, wardrobePalette } from "@/lib/wardrobe";
+
+type Suggesting = { status: "idle" | "working" | "done" } | { status: "failed"; message: string };
 
 const INTRO = 0;
 const SUMMARY = STEPS.length + 1;
@@ -44,6 +47,7 @@ export default function Fitting() {
   const [answers, setAnswers] = useState<FittingAnswers>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [suggesting, setSuggesting] = useState<Suggesting>({ status: "idle" });
 
   useEffect(() => {
     let current = true;
@@ -74,6 +78,16 @@ export default function Fitting() {
     }
     setError(null);
     setStep(next);
+    if (next === SUMMARY) {
+      suggest();
+    }
+  }
+
+  // W4: finishing the Fitting asks the AI for suggested rules, ready under Wardrobe → Rules.
+  async function suggest() {
+    setSuggesting({ status: "working" });
+    const result = await suggestRules();
+    setSuggesting(result.ok ? { status: "done" } : { status: "failed", message: result.message });
   }
 
   async function skip() {
@@ -103,6 +117,7 @@ export default function Fitting() {
         {step === INTRO ? <Intro /> : null}
         {current ? <StepView step={current} answers={answers} onChange={setAnswers} /> : null}
         {step === SUMMARY ? <Summary answers={answers} /> : null}
+        {step === SUMMARY ? <SuggestedRules suggesting={suggesting} onRetry={suggest} /> : null}
         <FormError message={error} />
       </ScrollView>
       <View style={styles.footer}>
@@ -374,6 +389,35 @@ function Swatches({ colours, empty = 0, onRemove }: { colours: string[]; empty?:
       {Array.from({ length: empty }, (_, index) => (
         <View key={`empty-${index}`} style={[styles.swatch, styles.swatchEmpty]} />
       ))}
+    </View>
+  );
+}
+
+function SuggestedRules({ suggesting, onRetry }: { suggesting: Suggesting; onRetry: () => void }) {
+  if (suggesting.status === "idle") {
+    return null;
+  }
+  return (
+    <View style={styles.question}>
+      <Text style={styles.heading}>Your rules</Text>
+      {suggesting.status === "working" ? (
+        <View style={styles.row}>
+          <ActivityIndicator color={colors.ink} />
+          <Text style={styles.text}>Suggesting rules from your answers</Text>
+        </View>
+      ) : null}
+      {suggesting.status === "done" ? (
+        <>
+          <Text style={styles.text}>Your suggested rules are ready. Accept the ones that feel like you.</Text>
+          <Button label="See my rules" onPress={() => router.replace("/wardrobe?tab=Rules")} />
+        </>
+      ) : null}
+      {suggesting.status === "failed" ? (
+        <>
+          <FormError message={suggesting.message} />
+          <Button label="Try again" variant="secondary" onPress={onRetry} />
+        </>
+      ) : null}
     </View>
   );
 }
