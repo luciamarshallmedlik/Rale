@@ -17,6 +17,7 @@ const SECTIONS: Section[] = [
   { label: "Brand verification", href: "/admin/brand-verification" },
   { label: "Trader status", href: "/admin/traders" },
   { label: "For you weights", href: "/admin/feed-weights", adminOnly: true },
+  { label: "Campaigns", href: "/admin/campaigns", adminOnly: true },
   { label: "HMRC report", href: "/admin/hmrc-report", adminOnly: true },
   { label: "Team", href: "/admin/team" },
   { label: "Audit log", href: "/admin/audit-log", adminOnly: true },

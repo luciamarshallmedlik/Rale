@@ -1,8 +1,7 @@
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-
 import type { Database } from "@/lib/database.types";
 import { functionError } from "@/lib/function-error";
 import type { Result } from "@/lib/listings";
+import { uploadJpeg } from "@/lib/photo-upload";
 import { supabase } from "@/lib/supabase";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
@@ -58,22 +57,8 @@ export const POST_KIND_LABELS: Record<PostKind, string> = {
 
 /** P1: resizes a photo and uploads it to my private folder, ready to post. */
 export async function uploadPostPhoto(userId: string, imageUri: string): Promise<Result<string>> {
-  let body: ArrayBuffer;
-  try {
-    const rendered = await ImageManipulator.manipulate(imageUri).resize({ width: PHOTO_WIDTH }).renderAsync();
-    const resized = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
-    body = await (await fetch(resized.uri)).arrayBuffer();
-  } catch (error) {
-    console.error("Preparing post photo failed", error);
-    return { ok: false, message: "We couldn't use one of those photos. Try a different one." };
-  }
   const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
-  const { error } = await supabase.storage.from(UPLOADS).upload(path, body, { contentType: "image/jpeg" });
-  if (error) {
-    console.error("Uploading post photo failed", error);
-    return { ok: false, message: "We couldn't upload your photos. Try again." };
-  }
-  return { ok: true, value: path };
+  return uploadJpeg(UPLOADS, path, imageUri, PHOTO_WIDTH, "post photo");
 }
 
 /** P1 and P3: sends the post for its automated check. It's published straight away, or held for a person to look at. */

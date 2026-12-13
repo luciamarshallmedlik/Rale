@@ -1,8 +1,7 @@
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-
 import type { Database } from "@/lib/database.types";
 import { functionError } from "@/lib/function-error";
 import { formatPrice, type Result } from "@/lib/listings";
+import { uploadJpeg } from "@/lib/photo-upload";
 import { supabase } from "@/lib/supabase";
 
 type DisputeRow = Database["public"]["Tables"]["disputes"]["Row"];
@@ -157,22 +156,7 @@ export async function getDispute(orderId: string): Promise<Result<Dispute | null
 
 /** Resizes and uploads one photo into my folder for this order. Returns its path. */
 export async function uploadDisputePhoto(userId: string, orderId: string, imageUri: string): Promise<Result<string>> {
-  let body: ArrayBuffer;
-  try {
-    const rendered = await ImageManipulator.manipulate(imageUri).resize({ width: PHOTO_WIDTH }).renderAsync();
-    const resized = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
-    body = await (await fetch(resized.uri)).arrayBuffer();
-  } catch (error) {
-    console.error("Preparing dispute photo failed", error);
-    return { ok: false, message: "We couldn't use that photo. Try a different one." };
-  }
-  const path = `${userId}/${orderId}/${Date.now()}.jpg`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: "image/jpeg" });
-  if (error) {
-    console.error("Uploading dispute photo failed", error);
-    return { ok: false, message: "We couldn't upload that photo. Try again." };
-  }
-  return { ok: true, value: path };
+  return uploadJpeg(BUCKET, `${userId}/${orderId}/${Date.now()}.jpg`, imageUri, PHOTO_WIDTH, "dispute photo");
 }
 
 /** Links to the private photos that last an hour. A photo that can't be linked is left out and logged. */

@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { CampaignBanner } from "@/components/campaign-banner";
 import { Chip } from "@/components/chip";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
@@ -54,6 +55,7 @@ export default function Inspiration() {
             </Pressable>
           ) : null}
         </View>
+        <CampaignBanner />
         <View accessibilityRole="tablist" style={styles.tabs}>
           {FEED_TABS.map((option) => (
             <Pressable

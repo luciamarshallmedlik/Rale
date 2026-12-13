@@ -1,6 +1,6 @@
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
 import type { Database } from "@/lib/database.types";
+import { uploadJpeg } from "@/lib/photo-upload";
 import { supabase } from "@/lib/supabase";
 
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
@@ -70,22 +70,11 @@ export async function updateProfile(id: string, changes: ProfileChanges): Promis
 
 /** Resizes the photo, uploads it, points the profile at it, then removes the previous photo. */
 export async function replaceAvatar(profile: Profile, imageUri: string): Promise<Result<string>> {
-  let body: ArrayBuffer;
-  try {
-    const rendered = await ImageManipulator.manipulate(imageUri).resize({ width: AVATAR_WIDTH }).renderAsync();
-    const resized = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
-    body = await (await fetch(resized.uri)).arrayBuffer();
-  } catch (error) {
-    console.error("Preparing profile photo failed", error);
-    return { ok: false, message: "We couldn't use that photo. Try a different one." };
+  const upload = await uploadJpeg(AVATAR_BUCKET, `${profile.id}/${Date.now()}.jpg`, imageUri, AVATAR_WIDTH, "profile photo");
+  if (!upload.ok) {
+    return upload;
   }
-
-  const path = `${profile.id}/${Date.now()}.jpg`;
-  const upload = await supabase.storage.from(AVATAR_BUCKET).upload(path, body, { contentType: "image/jpeg" });
-  if (upload.error) {
-    console.error("Uploading profile photo failed", upload.error);
-    return { ok: false, message: "We couldn't upload that photo. Try again." };
-  }
+  const path = upload.value;
 
   const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", profile.id);
   if (error) {

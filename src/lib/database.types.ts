@@ -302,6 +302,89 @@ export type Database = {
         }
         Relationships: []
       }
+      campaign_items: {
+        Row: {
+          campaign_id: string
+          listing_id: string | null
+          position: number
+          post_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          listing_id?: string | null
+          position: number
+          post_id?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          listing_id?: string | null
+          position?: number
+          post_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_items_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_items_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaigns: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          image_path: string
+          starts_at: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          image_path: string
+          starts_at: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          image_path?: string
+          starts_at?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       change_of_mind_returns: {
         Row: {
           buyer_id: string
@@ -2426,6 +2509,10 @@ export type Database = {
         Returns: undefined
       }
       delete_account_data: { Args: { p_user_id: string }; Returns: boolean }
+      delete_campaign: {
+        Args: { p_id: string; p_reason: string }
+        Returns: undefined
+      }
       delete_listing: { Args: { p_listing_id: string }; Returns: undefined }
       delivery_to_arrange: {
         Args: { p_order_id: string; p_seller_id: string }
@@ -2529,6 +2616,7 @@ export type Database = {
         Args: { p_note: string; p_post_id: string }
         Returns: undefined
       }
+      i_am_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
       kept_sales: {
@@ -2863,6 +2951,19 @@ export type Database = {
           p_moderator_id: string
           p_reason: string
           p_report_id: string
+        }
+        Returns: string
+      }
+      save_campaign: {
+        Args: {
+          p_ends_at: string
+          p_id?: string
+          p_image_path: string
+          p_listing_ids: string[]
+          p_post_ids: string[]
+          p_reason: string
+          p_starts_at: string
+          p_title: string
         }
         Returns: string
       }
