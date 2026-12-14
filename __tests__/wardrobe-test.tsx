@@ -229,14 +229,32 @@ test("a piece's menu favourites it, makes it public and archives it", async () =
   expect(await screen.findByText("★")).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole("button", { name: "More for Knitwear" }));
+  expect(screen.getByText("Private")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Make public" }));
   expect(organisePiece).toHaveBeenCalledWith("p1", { public: true });
-  expect(await screen.findByText("Public")).toBeOnTheScreen();
+  expect(screen.queryByText("Private")).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "More for Knitwear" }));
   await fireEvent.press(screen.getByRole("button", { name: "Archive" }));
   expect(organisePiece).toHaveBeenCalledWith("p1", { archived: true });
   expect(await screen.findByText("No pieces here yet")).toBeOnTheScreen();
+});
+
+test("a piece's star favourites it, and the colour dots filter my pieces", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getWardrobePieces).mockResolvedValue({
+    ok: true,
+    value: [{ ...piece("p1", "saved", "Knitwear"), colours: ["Blue"] }, { ...piece("p2", "saved", "Jeans"), colours: ["Black"] }],
+  });
+  await render(<Wardrobe />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Favourite Knitwear" }));
+  expect(organisePiece).toHaveBeenCalledWith("p1", { favourite: true });
+  expect(await screen.findByRole("button", { name: "Remove from favourites Knitwear" })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Blue" }));
+  expect(screen.getByRole("button", { name: "More for Knitwear" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "More for Jeans" })).toBeNull();
 });
 
 test("deleting a piece can be undone, and otherwise goes for good", async () => {
