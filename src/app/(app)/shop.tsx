@@ -11,7 +11,7 @@ import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, RulesPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   },
   contentWide: {
     gap: 18,
-    paddingHorizontal: 48,
+    paddingHorizontal: WIDE_PAGE_MARGIN,
     paddingTop: 32,
     paddingBottom: 96,
   },

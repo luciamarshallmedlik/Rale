@@ -6,7 +6,7 @@ import { BagButton } from "@/components/bag-button";
 import { Icon } from "@/components/icon";
 import { InboxButton } from "@/components/inbox-button";
 import { Logo } from "@/components/logo";
-import { colors, WIDE_SCREEN } from "@/constants/theme";
+import { colors, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 
 /** The logo bar at the top of each main screen, with the inbox and bag. On phones it also holds Settings, which wide screens keep in the sidebar. */
 export function PageHeader() {
@@ -14,7 +14,7 @@ export function PageHeader() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+    <View style={[styles.header, { paddingTop: insets.top + 16 }, width >= WIDE_SCREEN && styles.headerWide]}>
       <Logo size={18} />
       <View style={styles.actions}>
         <InboxButton />
@@ -42,6 +42,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
     backgroundColor: colors.background,
+  },
+  headerWide: {
+    paddingHorizontal: WIDE_PAGE_MARGIN,
   },
   actions: {
     flexDirection: "row",

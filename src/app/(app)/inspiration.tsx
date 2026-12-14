@@ -12,7 +12,7 @@ import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import {
   type Creator,
   creatorsIn,
@@ -80,7 +80,7 @@ export default function Inspiration() {
   return (
     <ScrollView style={styles.screen}>
       <PageHeader />
-      <View style={styles.content}>
+      <View style={[styles.content, isWide && styles.contentWide]}>
         {userId ? (
           <View style={styles.titleRow}>
             <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={[styles.sell, isWide ? styles.sellWide : styles.sellPhone]}>
@@ -102,20 +102,28 @@ export default function Inspiration() {
             <CreatorRow creators={creators} />
           </View>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
-          {FEED_TABS.map((option) => (
-            <Pressable
-              key={option.tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: !searched && tab === option.tab }}
-              onPress={() => chooseTab(option.tab)}
-              style={[styles.tab, !searched && tab === option.tab && styles.tabSelected]}
-            >
-              <Text style={styles.tabLabel}>{option.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <SearchField label="Search inspiration" value={query} onChangeText={setQuery} onSubmit={() => setSearched(query.trim())} />
+        <View style={isWide && styles.tabsRowWide}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
+            {FEED_TABS.map((option) => (
+              <Pressable
+                key={option.tab}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: !searched && tab === option.tab }}
+                onPress={() => chooseTab(option.tab)}
+                style={[styles.tab, !searched && tab === option.tab && styles.tabSelected]}
+              >
+                <Text style={styles.tabLabel}>{option.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <SearchField
+            label="Search inspiration"
+            value={query}
+            onChangeText={setQuery}
+            onSubmit={() => setSearched(query.trim())}
+            style={isWide ? styles.searchWide : styles.searchPhone}
+          />
+        </View>
         {searched ? (
           <View style={styles.searchedRow}>
             <Text style={styles.searchedText}>Results for “{searched}”</Text>
@@ -170,10 +178,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 32,
+  },  contentWide: {
+    paddingHorizontal: WIDE_PAGE_MARGIN,
   },
+
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 12,
   },
   sell: {
@@ -210,6 +222,18 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 14,
     color: colors.background,
+  },
+  tabsRowWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+  },
+  searchWide: {
+    width: 360,
+  },
+  searchPhone: {
+    marginTop: 14,
   },
   tabs: {
     gap: 8,

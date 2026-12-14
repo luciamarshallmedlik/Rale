@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { SaveButton } from "@/components/save-button";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import { fastestDelivery, formatPrice, type ListingSummary, photoUrl } from "@/lib/listings";
 
 type ListingGridProps = {
@@ -15,12 +15,13 @@ type ListingGridProps = {
 // On wide screens tiles stay about this wide, as in the prototype, rather than stretching.
 const WIDE_TILE_WIDTH = 210;
 const SIDEBAR_WIDTH = 120;
+const PAGE_MARGINS = 2 * WIDE_PAGE_MARGIN;
 
 function columnsFor(windowWidth: number): number {
   if (windowWidth < WIDE_SCREEN) {
     return 2;
   }
-  return Math.min(6, Math.max(3, Math.floor((windowWidth - SIDEBAR_WIDTH) / WIDE_TILE_WIDTH)));
+  return Math.min(6, Math.max(3, Math.floor((windowWidth - SIDEBAR_WIDTH - PAGE_MARGINS) / WIDE_TILE_WIDTH)));
 }
 
 /** Photo tiles with price, size and delivery speed: two across on phones, three to six on wide screens. */
