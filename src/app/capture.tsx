@@ -29,7 +29,7 @@ const RECORDING = "#E8553B";
 export default function Capture() {
   const forWardrobe = useLocalSearchParams<{ for?: string }>().for === "wardrobe";
   if (Platform.OS === "web") {
-    return <Redirect href={forWardrobe ? "/wardrobe" : "/sell"} />;
+    return <Redirect href={forWardrobe ? "/wardrobe?tab=Pieces" : "/sell"} />;
   }
   return <CaptureSession forWardrobe={forWardrobe} />;
 }

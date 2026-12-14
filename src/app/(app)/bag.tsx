@@ -112,7 +112,7 @@ export default function Bag() {
               {savedCount > 0 ? (
                 <Text style={styles.note}>
                   {savedCount} saved for later ·{" "}
-                  <Link href="/wardrobe" style={styles.link}>
+                  <Link href="/wardrobe?tab=Saved" style={styles.link}>
                     see in Saved
                   </Link>
                 </Text>

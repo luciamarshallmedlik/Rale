@@ -16,6 +16,15 @@ jest.mock("@/lib/rules", () => ({
   setRulesPublic: jest.fn(),
 }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: { style_tags: ["Tonal", "Soft", "Relaxed"] } }) }));
+
+async function openGroup(name: string) {
+  await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
+}
+
+async function backToRules() {
+  await fireEvent.press(screen.getByRole("button", { name: "Back to rules" }));
+}
 
 const cobalt: StyleRule = { id: "r1", group: "Colours", body: "Cobalt", swatch: "#2340D9", suggested: true };
 const acrylic: StyleRule = { id: "r2", group: "Nevers", body: "Never buy acrylic knits", swatch: null, suggested: false };
@@ -30,36 +39,55 @@ beforeEach(() => {
   }
 });
 
-test("rules are grouped as in the prototype, with suggestions marked", async () => {
-  await render(<RulesTab userId="u1" />);
+test("rules open on an overview of my look and a card per group, as in the prototype", async () => {
+  await render(<RulesTab userId="u1" photos={[]} />);
 
-  for (const group of ["Colours", "Styles", "Fits", "Materials", "Patterns", "Occasions", "Nevers"]) {
-    expect(await screen.findByRole("header", { name: group })).toBeOnTheScreen();
+  expect(await screen.findByText("Tonal, soft, relaxed.")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Colours, 1 suggested" })).toBeOnTheScreen();
+  for (const group of ["Styles", "Fits", "Materials", "Patterns", "Occasions", "Nevers"]) {
+    expect(screen.getByRole("button", { name: group })).toBeOnTheScreen();
   }
+  expect(screen.getByText("Never buy acrylic knits")).toBeOnTheScreen();
+});
+
+test("a group opens its rules, with suggestions marked, and goes back to the overview", async () => {
+  await render(<RulesTab userId="u1" photos={[]} />);
+
+  await openGroup("Colours");
+  expect(screen.getByRole("header", { name: "Colours" })).toBeOnTheScreen();
   expect(screen.getByText("Suggested")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Accept Cobalt" })).toBeOnTheScreen();
+
+  await backToRules();
+  await openGroup("Nevers");
   expect(screen.queryByRole("button", { name: "Accept Never buy acrylic knits" })).toBeNull();
 });
 
 test("I accept, edit and delete rules", async () => {
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
+  await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
   expect(acceptRule).toHaveBeenCalledWith("r1");
 
+  await backToRules();
+  await openGroup("Nevers");
   await fireEvent.press(screen.getByRole("button", { name: "Edit Never buy acrylic knits" }));
   await fireEvent.changeText(screen.getByLabelText("Edit Never buy acrylic knits"), "Never buy acrylic");
   await fireEvent.press(screen.getByRole("button", { name: "Save" }));
   expect(editRule).toHaveBeenCalledWith("r2", "Never buy acrylic");
 
+  await backToRules();
+  await openGroup("Colours");
   await fireEvent.press(screen.getByRole("button", { name: "Delete Cobalt" }));
   expect(deleteRule).toHaveBeenCalledWith("r1");
   expect(getRules).toHaveBeenCalledTimes(4);
 });
 
 test("I add my own rule to a group", async () => {
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
+  await openGroup("Fits");
   expect(await screen.findByRole("button", { name: "Add to Fits" })).toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText("Add a rule to Fits"), "Relaxed through the waist");
   await fireEvent.press(screen.getByRole("button", { name: "Add to Fits" }));
@@ -69,7 +97,7 @@ test("I add my own rule to a group", async () => {
 
 test("I ask for new suggestions, and see why if it fails", async () => {
   jest.mocked(suggestRules).mockResolvedValue({ ok: false, message: "You can ask for new suggestions 5 times a day. Try again tomorrow." });
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
   await fireEvent.press(await screen.findByRole("button", { name: "Suggest again" }));
   expect(suggestRules).toHaveBeenCalled();
@@ -78,15 +106,16 @@ test("I ask for new suggestions, and see why if it fails", async () => {
 
 test("with no rules yet, I'm pointed to the Fitting", async () => {
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
   expect(await screen.findByText(/Take the Fitting and RALE will suggest rules/)).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Suggest rules" })).toBeOnTheScreen();
 });
 
 test("accepting a rule while my rules are private asks whether to publish them", async () => {
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
+  await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
   expect(await screen.findByRole("header", { name: "Publish your rules?" })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Publish my rules" }));
@@ -96,8 +125,9 @@ test("accepting a rule while my rules are private asks whether to publish them",
 
 test("keeping them private asks again next time I accept a rule", async () => {
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, { ...cobalt, id: "r3", body: "Oat" }] });
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
+  await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
   await fireEvent.press(await screen.findByRole("button", { name: "Keep them private" }));
   expect(setRulesPublic).not.toHaveBeenCalled();
@@ -107,8 +137,9 @@ test("keeping them private asks again next time I accept a rule", async () => {
 
 test("once my rules are published, accepting doesn't ask", async () => {
   jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: true });
-  await render(<RulesTab userId="u1" />);
+  await render(<RulesTab userId="u1" photos={[]} />);
 
+  await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
   expect(acceptRule).toHaveBeenCalled();
   expect(screen.queryByRole("header", { name: "Publish your rules?" })).toBeNull();

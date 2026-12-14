@@ -1,11 +1,10 @@
-import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
-import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
-import { colors, fonts, radius } from "@/constants/theme";
+import { RulesOverview } from "@/components/rules-overview";
+import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   acceptRule,
   addRule,
@@ -14,17 +13,20 @@ import {
   getRules,
   getRulesPublic,
   MAX_RULE_LENGTH,
-  RULE_GROUPS,
   type RuleGroup,
   type StyleRule,
   suggestRules,
 } from "@/lib/rules";
+import { useSession } from "@/lib/session";
 
 type Outcome = { ok: true } | { ok: false; message: string };
 
 /** W4: my rules by group. Suggestions wait for me to accept them; I can edit or delete any rule and add my own. */
-export function RulesTab({ userId }: { userId: string }) {
+export function RulesTab({ userId, photos }: { userId: string; photos: string[] }) {
+  const styleTags = useSession().profile?.style_tags ?? [];
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [rules, setRules] = useState<StyleRule[] | null>(null);
+  const [open, setOpen] = useState<RuleGroup | null>(null);
   const [rulesPublic, setRulesPublicState] = useState(true);
   const [asking, setAsking] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
@@ -76,15 +78,9 @@ export function RulesTab({ userId }: { userId: string }) {
   }
   return (
     <View style={styles.box}>
-      {rules.length === 0 ? <Text style={styles.muted}>Take the Fitting and RALE will suggest rules that suit you. You can add your own too.</Text> : null}
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Button label={rules.some((rule) => rule.suggested) ? "Suggest again" : "Suggest rules"} onPress={suggest} busy={suggesting} />
-        </View>
-        <View style={styles.half}>
-          <Button label="Your Fitting" variant="secondary" onPress={() => router.push("/fitting")} />
-        </View>
-      </View>
+      {open === null && rules.length === 0 ? (
+        <Text style={styles.muted}>Take the Fitting and RALE will suggest rules that suit you. You can add your own too.</Text>
+      ) : null}
       <FormError message={error} />
       {asking ? (
         <PublishRulesPrompt
@@ -95,25 +91,42 @@ export function RulesTab({ userId }: { userId: string }) {
           }}
         />
       ) : null}
-      {RULE_GROUPS.map((group) => (
-        <Group key={group} group={group} rules={rules.filter((rule) => rule.group === group)} run={run} accept={accept} />
-      ))}
+      {open === null ? (
+        <RulesOverview
+          rules={rules}
+          styleTags={styleTags}
+          photos={photos}
+          suggestLabel={rules.some((rule) => rule.suggested) ? "Suggest again" : "Suggest rules"}
+          suggesting={suggesting}
+          onSuggest={suggest}
+          onOpen={setOpen}
+        />
+      ) : (
+        <View style={styles.detail}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to rules" onPress={() => setOpen(null)} style={styles.back}>
+            <Text style={styles.backText}>‹ Rules</Text>
+          </Pressable>
+          <Group group={open} rules={rules.filter((rule) => rule.group === open)} run={run} accept={accept} isWide={isWide} />
+        </View>
+      )}
     </View>
   );
 }
 
 type RuleProps = { run: (action: () => Promise<Outcome>) => Promise<boolean>; accept: (id: string) => Promise<Outcome> };
 
-function Group({ group, rules, run, accept }: { group: RuleGroup; rules: StyleRule[] } & RuleProps) {
+function Group({ group, rules, run, accept, isWide }: { group: RuleGroup; rules: StyleRule[]; isWide: boolean } & RuleProps) {
   const [adding, setAdding] = useState("");
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={styles.heading}>
+      <Text accessibilityRole="header" style={[styles.heading, isWide && styles.headingWide]}>
         {group}
       </Text>
-      {rules.map((rule) => (
-        <RuleRow key={rule.id} rule={rule} run={run} accept={accept} />
-      ))}
+      <View style={styles.list}>
+        {rules.map((rule) => (
+          <RuleRow key={rule.id} rule={rule} run={run} accept={accept} />
+        ))}
+      </View>
       <View style={styles.addRow}>
         <TextInput
           accessibilityLabel={`Add a rule to ${group}`}
@@ -181,23 +194,25 @@ function Action({ label, a11y, onPress }: { label: string; a11y: string; onPress
 const styles = StyleSheet.create({
   box: { gap: 14 },
   muted: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  row: { flexDirection: "row", gap: 10 },
-  half: { flex: 1 },
-  group: { gap: 8 },
-  heading: { fontFamily: fonts.serifItalic, fontSize: 26, color: colors.ink },
+  detail: { gap: 16, maxWidth: 760 },
+  back: { alignSelf: "flex-start", minHeight: 38, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
+  backText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
+  group: { gap: 14 },
+  heading: { fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 52, color: colors.ink },
+  headingWide: { fontSize: 84, lineHeight: 76 },
+  list: { paddingHorizontal: 18, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.surface },
   rule: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
-  suggested: { borderWidth: 1, borderColor: colors.line, borderStyle: "dashed", backgroundColor: colors.background },
-  swatch: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line },
+  suggested: { backgroundColor: colors.surface },
+  swatch: { width: 30, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line },
   ruleText: { flex: 1, gap: 2 },
-  body: { fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  body: { fontFamily: fonts.serifItalic, fontSize: 24, lineHeight: 26, color: colors.ink },
   label: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textTransform: "uppercase", letterSpacing: 1 },
   action: { minHeight: 32, minWidth: 32, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
   actionText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink, textDecorationLine: "underline" },

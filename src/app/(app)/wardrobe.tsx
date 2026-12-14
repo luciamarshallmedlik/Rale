@@ -34,7 +34,7 @@ type State = { status: "loading" } | { status: "error"; message: string } | ({ s
 export default function Wardrobe() {
   const userId = useSession().session?.user.id;
   const opened = useLocalSearchParams<{ tab?: string }>().tab;
-  const [tab, setTab] = useState<Tab>(TABS.find((name) => name === opened) ?? "Pieces");
+  const [tab, setTab] = useState<Tab>(opened === "Saved" ? "Saved" : (TABS.find((name) => name === opened) ?? "Rules"));
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [state, setState] = useState<State>({ status: "loading" });
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
@@ -88,7 +88,7 @@ export default function Wardrobe() {
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && userId ? (
           <>
-            {tab === "Rules" ? <RulesTab userId={userId} /> : null}
+            {tab === "Rules" ? <RulesTab userId={userId} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab /> : null}
             {tab === "References" ? (
