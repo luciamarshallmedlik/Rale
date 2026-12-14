@@ -33,7 +33,7 @@ type Draft = {
 const EMPTY: Draft = { id: null, title: "", imagePath: null, startDate: "", endDate: "", listings: [], postLinks: "" };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** P8: Admins pin campaigns to the top of Home and Inspiration, from a start date to an end date. */
+/** P8: Admins pin campaigns to the top of Inspiration, from a start date to an end date. */
 export default function CampaignsScreen() {
   const userId = useSession().session?.user.id;
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);

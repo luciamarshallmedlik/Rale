@@ -86,16 +86,6 @@ async function searchPosts(query: string): Promise<Result<PostSummary[]>> {
   return { ok: true, value: ids.flatMap((id) => data.filter((post) => post.id === id)) };
 }
 
-/** D2: people who post, most followed first. With no words, the popular creators. */
-export async function findCreators(query: string): Promise<Result<Creator[]>> {
-  const { data, error } = await supabase.rpc("find_creators", { p_query: query.trim() || undefined });
-  if (error) {
-    console.error("Finding creators failed", error);
-    return { ok: false, message: LOAD_ERROR };
-  }
-  return { ok: true, value: data };
-}
-
 /** The authors of the posts For you ranks highest, once each, leaving me out. */
 export function creatorsIn(feed: FeedItem[], myId: string | undefined): Creator[] {
   const creators: Creator[] = [];

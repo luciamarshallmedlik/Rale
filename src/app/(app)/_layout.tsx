@@ -36,7 +36,6 @@ export default function AppLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: tabIcon("home") }} />
       <Tabs.Screen name="inspiration" options={{ title: "Inspiration", tabBarIcon: tabIcon("inspiration") }} />
       <Tabs.Screen name="shop" options={{ title: "Shop", tabBarIcon: tabIcon("shop") }} />
       <Tabs.Screen name="wardrobe" options={{ title: "Wardrobe", tabBarIcon: tabIcon("wardrobe") }} />
@@ -45,6 +44,7 @@ export default function AppLayout() {
         name="settings"
         options={{ title: "Settings", tabBarIcon: tabIcon("settings"), tabBarItemStyle: isWide ? undefined : NO_BUTTON }}
       />
+      <Tabs.Screen name="index" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="profile/[username]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="edit-profile" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="listing/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />

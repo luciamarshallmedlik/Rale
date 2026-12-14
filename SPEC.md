@@ -222,7 +222,7 @@ As a buyer, I want to browse listings.
 **D2 [M0] Search**
 As a buyer, I want to search.
 - I can search listings by title, brand, colour, fabric and category.
-- From M2, search also covers creators and posts. The Shop searches listings; Inspiration searches creators and posts.
+- From M2, search also covers posts. The Shop searches listings; Inspiration searches posts. (Creator search was removed with Popular creators on 14 December 2026.)
 - No results shows "Nothing matches that yet" and a link to clear my filters.
 
 **D3 [M0] Listing page**
@@ -409,6 +409,7 @@ As a user, I want to save what inspires me.
 
 **P7 [M2] Inspiration and For you**
 As a user, I want a feed of content and pieces I'll like.
+- There is no Home screen: the app opens on Inspiration, which starts with the Fitting invitation, the campaign and Creators for you (the authors of the top For you posts). Your occasions sits at the top of the Shop.
 - Inspiration is made only of posts: images, long form videos, short form videos, audio, articles and guides (gifting guides, built from a template). Pieces for sale stay in the Shop.
 - Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (images, long form, shorts, audio, articles, guides).
 - For you ranks posts with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
@@ -420,7 +421,7 @@ As a user, I want a feed of content and pieces I'll like.
 
 **P8 [M2] Campaigns**
 As RALE, we want to feature campaigns.
-- Admins can pin a campaign (title, image and linked listings or posts) to the top of Home and Inspiration, with a start and end date.
+- Admins can pin a campaign (title, image and linked listings or posts) to the top of Inspiration, with a start and end date.
 
 **P9 [M2] Creator pages**
 As a creator, I want my profile to show my style.

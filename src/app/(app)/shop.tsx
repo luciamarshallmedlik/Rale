@@ -6,6 +6,7 @@ import { FormError } from "@/components/form-error";
 import { ListingGrid } from "@/components/listing-grid";
 import { OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { OccasionPills } from "@/components/occasion-pills";
+import { OccasionsBand } from "@/components/occasions-band";
 import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
@@ -25,6 +26,7 @@ import {
 import {
   createOccasion,
   deleteOccasion,
+  getOccasionCovers,
   getOccasions,
   type Occasion,
   renameOccasion,
@@ -46,6 +48,7 @@ export default function Shop() {
   const wide = width >= WIDE_SCREEN;
 
   const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [covers, setCovers] = useState<Record<string, string[]>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [allFilters, setAllFilters] = useState<ShopFilters>(NO_FILTERS);
   const [query, setQuery] = useState("");
@@ -90,6 +93,18 @@ export default function Shop() {
       current = false;
     };
   }, [userId, occasionParam]);
+
+  useEffect(() => {
+    let current = true;
+    getOccasionCovers(occasions).then((result) => {
+      if (current && result.ok) {
+        setCovers(result.value);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [occasions]);
 
   useEffect(() => {
     let current = true;
@@ -182,6 +197,7 @@ export default function Shop() {
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <PageHeader />
       <View style={[styles.content, wide && styles.contentWide]}>
+        {userId ? <OccasionsBand occasions={occasions} covers={covers} onSelect={selectOccasion} /> : null}
         <OccasionPills
           occasions={occasions}
           selectedId={selectedId}

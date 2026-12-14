@@ -8,7 +8,7 @@ import { type Campaign, campaignImageUrl, getRunningCampaign } from "@/lib/campa
 import { photoUrl } from "@/lib/listings";
 import { postPhotoUrl, videoThumbnailUrl } from "@/lib/posts";
 
-/** P8: the running campaign, pinned to the top of Home and Inspiration, as in the prototype. Shows nothing if none is running. */
+/** P8: the running campaign, pinned to the top of Inspiration, as in the prototype. Shows nothing if none is running. */
 export function CampaignBanner() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
 

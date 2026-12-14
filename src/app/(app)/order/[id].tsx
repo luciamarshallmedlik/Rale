@@ -171,7 +171,7 @@ function Cancelled() {
         The seller didn&apos;t confirm your order in time, so we cancelled it and refunded you in full. It can take up to 10 days to
         show on your statement.
       </Text>
-      <Button label="Keep shopping" onPress={() => router.replace("/")} />
+      <Button label="Keep shopping" onPress={() => router.replace("/shop")} />
     </View>
   );
 }

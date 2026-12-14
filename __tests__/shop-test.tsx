@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Shop from "@/app/(app)/shop";
 import { getShopOptions, type ListingSummary, NO_FILTERS, searchShop } from "@/lib/listings";
-import { createOccasion, deleteOccasion, getOccasions, type Occasion, saveOccasionFilters } from "@/lib/occasions";
+import { createOccasion, deleteOccasion, getOccasionCovers,
+  getOccasions, type Occasion, saveOccasionFilters } from "@/lib/occasions";
 import { getMyFitting } from "@/lib/fitting";
 import { getSavedListings } from "@/lib/saved";
 
@@ -29,6 +30,7 @@ jest.mock("@/lib/listings", () => ({
 jest.mock("@/lib/occasions", () => ({
   ...jest.requireActual("@/lib/occasions"),
   getOccasions: jest.fn(),
+  getOccasionCovers: jest.fn(),
   createOccasion: jest.fn(),
   renameOccasion: jest.fn(),
   saveOccasionFilters: jest.fn(),
@@ -53,6 +55,7 @@ beforeEach(() => {
   mockParams = {};
   search.mockResolvedValue({ ok: true, value: [blouse] });
   occasions.mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: {} });
   options.mockResolvedValue({
     ok: true,
     value: { sizes: ["12"], colours: ["Pink"], conditions: ["Excellent"], brands: [{ id: 4, name: "COS" }] },
@@ -134,7 +137,7 @@ test("choosing an occasion shows pieces that match its own filters", async () =>
   expect(search).toHaveBeenLastCalledWith(work.filters);
 });
 
-test("a link to an occasion, from Home, opens it", async () => {
+test("a link to an occasion opens it", async () => {
   mockParams = { occasion: "work-id" };
   occasions.mockResolvedValue({ ok: true, value: [work] });
   await render(<Shop />);
@@ -235,4 +238,23 @@ test("a new occasion starts from my Fitting colours and fabrics, and suggests my
   expect(filters?.colours).toEqual(expect.arrayContaining(["Blue", "Cream"]));
   expect(filters?.colours).not.toContain("Black");
   expect(filters?.fabrics).toEqual(["Knit"]);
+});
+
+test("Your occasions sits at the top of the Shop, each with photos of pieces it matches, and opens the occasion", async () => {
+  occasions.mockResolvedValue({ ok: true, value: [work] });
+  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: { "work-id": ["shirt.jpg"] } });
+  await render(<Shop />);
+
+  expect(await screen.findByRole("header", { name: "Your occasions" })).toBeOnTheScreen();
+  await fireEvent.press(await screen.findByRole("button", { name: "Shop Work" }));
+
+  expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
+  expect(search).toHaveBeenLastCalledWith(work.filters);
+  expect(getOccasionCovers).toHaveBeenLastCalledWith([work]);
+});
+
+test("with no occasions yet, Your occasions says how to make one", async () => {
+  await render(<Shop />);
+
+  expect(await screen.findByText("Make an occasion, like Work or a wedding, with New occasion below and it appears here.")).toBeOnTheScreen();
 });

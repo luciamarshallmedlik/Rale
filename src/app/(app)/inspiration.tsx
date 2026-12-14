@@ -6,6 +6,7 @@ import { CampaignBanner } from "@/components/campaign-banner";
 import { Chip } from "@/components/chip";
 import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
+import { FittingInvite } from "@/components/fitting-invite";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
@@ -14,26 +15,23 @@ import { SectionHeading } from "@/components/section-heading";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   type Creator,
+  creatorsIn,
   FEED_FILTERS,
   FEED_TABS,
   type FeedFilter,
   type FeedItem,
   type FeedTab,
   filterFeed,
-  findCreators,
   getFeed,
   searchInspiration,
 } from "@/lib/feed";
 import { useSession } from "@/lib/session";
 
 type FeedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: FeedItem[] };
-type CreatorsState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; creators: Creator[] };
-const CREATOR_SEARCH_DELAY_MS = 300;
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
 
-
-/** P7: For you, Following, Your uploads and Saved, filtered by type. D2: search for creators, posts and pieces. */
+/** P7: creators for you, then For you, Following, Your uploads and Saved, filtered by type. D2: search posts. W1: the Fitting invitation. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
@@ -42,8 +40,7 @@ export default function Inspiration() {
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState("");
-  const [creatorQuery, setCreatorQuery] = useState("");
-  const [creators, setCreators] = useState<CreatorsState>({ status: "loading" });
+  const [creators, setCreators] = useState<Creator[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -62,18 +59,15 @@ export default function Inspiration() {
 
   useEffect(() => {
     let current = true;
-    const timer = setTimeout(() => {
-      findCreators(creatorQuery).then((result) => {
-        if (current) {
-          setCreators(result.ok ? { status: "loaded", creators: result.value } : { status: "error", message: result.message });
-        }
-      });
-    }, CREATOR_SEARCH_DELAY_MS);
+    getFeed("for_you", userId).then((result) => {
+      if (current && result.ok) {
+        setCreators(creatorsIn(result.value, userId));
+      }
+    });
     return () => {
       current = false;
-      clearTimeout(timer);
     };
-  }, [creatorQuery]);
+  }, [userId]);
 
   function chooseTab(next: FeedTab) {
     setTab(next);
@@ -101,15 +95,13 @@ export default function Inspiration() {
           </View>
         ) : null}
         <CampaignBanner />
-        <View style={styles.creators}>
-          <SectionHeading plain="Popular" italic="creators" />
-          <SearchField label="Search creators" value={creatorQuery} onChangeText={setCreatorQuery} />
-          {creators.status === "error" ? <FormError message={creators.message} /> : null}
-          {creators.status === "loaded" && creators.creators.length > 0 ? <CreatorRow creators={creators.creators} namesOnPhoto /> : null}
-          {creators.status === "loaded" && creators.creators.length === 0 ? (
-            <Text style={styles.empty}>{creatorQuery.trim() ? "No creators with that name yet." : "Creators appear here once they post."}</Text>
-          ) : null}
-        </View>
+        {userId ? <FittingInvite /> : null}
+        {creators.length > 0 ? (
+          <View style={styles.creators}>
+            <SectionHeading plain="Creators" italic="for you" />
+            <CreatorRow creators={creators} />
+          </View>
+        ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
           {FEED_TABS.map((option) => (
             <Pressable
