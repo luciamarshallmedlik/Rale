@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   },
   contentWide: {
     gap: 18,
-    paddingHorizontal: 24,
+    paddingHorizontal: 48,
     paddingTop: 32,
     paddingBottom: 96,
   },

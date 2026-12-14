@@ -12,14 +12,25 @@ type ListingGridProps = {
   onToggleSave: (listingId: string) => void;
 };
 
-/** Photo tiles with price, size and delivery speed: two across on phones, four on wide screens. */
+// On wide screens tiles stay about this wide, as in the prototype, rather than stretching.
+const WIDE_TILE_WIDTH = 210;
+const SIDEBAR_WIDTH = 120;
+
+function columnsFor(windowWidth: number): number {
+  if (windowWidth < WIDE_SCREEN) {
+    return 2;
+  }
+  return Math.min(6, Math.max(3, Math.floor((windowWidth - SIDEBAR_WIDTH) / WIDE_TILE_WIDTH)));
+}
+
+/** Photo tiles with price, size and delivery speed: two across on phones, three to six on wide screens. */
 export function ListingGrid({ listings, savedIds, onToggleSave }: ListingGridProps) {
-  const columns = useWindowDimensions().width >= WIDE_SCREEN ? 4 : 2;
+  const columns = columnsFor(useWindowDimensions().width);
 
   return (
-    <View style={styles.grid}>
+    <View style={[styles.grid, columns > 2 && styles.gridWide]}>
       {listings.map((listing) => (
-        <View key={listing.id} style={[styles.tile, { width: `${100 / columns}%` }]}>
+        <View key={listing.id} style={[styles.tile, columns > 2 && styles.tileWide, { width: `${100 / columns}%` }]}>
           <ListingTile listing={listing} saved={savedIds.has(listing.id)} onToggleSave={() => onToggleSave(listing.id)} />
         </View>
       ))}
@@ -71,8 +82,15 @@ const styles = StyleSheet.create({
     rowGap: 18,
     marginHorizontal: -4,
   },
+  gridWide: {
+    rowGap: 28,
+    marginHorizontal: -7,
+  },
   tile: {
     paddingHorizontal: 4,
+  },
+  tileWide: {
+    paddingHorizontal: 7,
   },
   tileBody: {
     position: "relative",
