@@ -16,7 +16,35 @@ const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+const WEB_ORIGINS = ["http://localhost:8081"];
+
+function corsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get("Origin");
+  if (!origin || !WEB_ORIGINS.includes(origin)) {
+    return {};
+  }
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
+}
+
+// The web app needs these headers on every reply, and an answer to the browser's OPTIONS check first.
 Deno.serve(async (request) => {
+  const cors = corsHeaders(request);
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: cors });
+  }
+  const response = await handle(request);
+  for (const [name, value] of Object.entries(cors)) {
+    response.headers.set(name, value);
+  }
+  return response;
+});
+
+async function handle(request: Request): Promise<Response> {
   const token = request.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
   const { data: auth } = await admin.auth.getUser(token);
   if (!auth.user) {
@@ -115,7 +143,7 @@ Deno.serve(async (request) => {
     await recordRun(userId, "failed", usage, message);
     return json({ error: "Couldn't suggest rules. Try again." }, 500);
   }
-});
+}
 
 async function recordRun(userId: string, outcome: "suggested" | "failed", usage: { input_tokens: number; output_tokens: number }, error: string | null) {
   const { error: insertError } = await admin.from("rule_suggestion_runs").insert({
