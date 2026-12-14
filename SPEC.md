@@ -222,7 +222,7 @@ As a buyer, I want to browse listings.
 **D2 [M0] Search**
 As a buyer, I want to search.
 - I can search listings by title, brand, colour, fabric and category.
-- From M2, search also covers creators and posts.
+- From M2, search also covers creators and posts. The Shop searches listings; Inspiration searches creators and posts.
 - No results shows "Nothing matches that yet" and a link to clear my filters.
 
 **D3 [M0] Listing page**
@@ -409,8 +409,9 @@ As a user, I want to save what inspires me.
 
 **P7 [M2] Inspiration and For you**
 As a user, I want a feed of content and pieces I'll like.
-- Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (pieces, images, long form, shorts, audio, articles, guides).
-- For you ranks posts and listings with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
+- Inspiration is made only of posts: images, long form videos, short form videos, audio, articles and guides (gifting guides, built from a template). Pieces for sale stay in the Shop.
+- Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (images, long form, shorts, audio, articles, guides).
+- For you ranks posts with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
 - Content I skip quickly counts less for me in future.
   - For now, a quick skip is opening a post and leaving within 3 seconds. Matches with accepted rules join the formula with rules (M3), and watched to the end with video posts.
 - Reported content that's under review, hidden content, and content from blocked or suspended users never appears.

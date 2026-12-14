@@ -1,15 +1,13 @@
 import { type Candidate, type FeedWeights, rankForYou, tasteFrom } from "@/lib/for-you";
-import { type ListingSummary, NO_FILTERS, type Result, searchShop } from "@/lib/listings";
+import type { ListingSummary, Result } from "@/lib/listings";
 import { POST_SUMMARY_COLUMNS, type PostKind, type PostSummary } from "@/lib/posts";
 import { getReferences } from "@/lib/references";
-import { getSavedListings } from "@/lib/saved";
-import { getMyListings } from "@/lib/seller";
 import { supabase } from "@/lib/supabase";
 
 export type FeedItem = { type: "post"; post: PostSummary } | { type: "listing"; listing: ListingSummary };
 export type Creator = NonNullable<PostSummary["author"]>;
 export type FeedTab = "for_you" | "following" | "uploads" | "saved";
-export type FeedFilter = "all" | "pieces" | PostKind;
+export type FeedFilter = "all" | PostKind;
 
 export const FEED_TABS: { tab: FeedTab; label: string }[] = [
   { tab: "for_you", label: "For you" },
@@ -20,7 +18,6 @@ export const FEED_TABS: { tab: FeedTab; label: string }[] = [
 
 export const FEED_FILTERS: { filter: FeedFilter; label: string }[] = [
   { filter: "all", label: "All" },
-  { filter: "pieces", label: "Pieces" },
   { filter: "images", label: "Images" },
   { filter: "long_video", label: "Long form" },
   { filter: "short_video", label: "Shorts" },
@@ -31,7 +28,6 @@ export const FEED_FILTERS: { filter: FeedFilter; label: string }[] = [
 
 const FEED_SIZE = 60;
 const MAX_CREATORS = 12;
-const LISTING_COLUMNS = "id, title, price_pence, size, delivery_speeds, front_photo_path, status";
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
 
 export const DEFAULT_WEIGHTS: FeedWeights = { taste: 1, following: 3, popularity: 1, recency: 4, skip: 1, recencyHalfLifeHours: 72 };
@@ -55,7 +51,7 @@ export async function getFeedWeights(): Promise<Result<FeedWeights>> {
   };
 }
 
-/** P7: the Inspiration tabs. Every tab returns posts and pieces; the filter picks between them. */
+/** P7: the Inspiration tabs. Inspiration is posts only: images, videos, audio, articles and guides. Pieces for sale live in the Shop. */
 export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<Result<FeedItem[]>> {
   if (tab === "for_you" || tab === "following") {
     return getRankedFeed(tab, myId);
@@ -63,21 +59,14 @@ export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<R
   if (!myId) {
     return { ok: true, value: [] };
   }
-  const [posts, listings] =
-    tab === "uploads"
-      ? await Promise.all([getMyPosts(myId), getMyListings(myId)])
-      : await Promise.all([getReferences(myId), getSavedListings(myId)]);
-  if (!posts.ok) return posts;
-  if (!listings.ok) return listings;
-  return { ok: true, value: [...posts.value.map(asPost), ...listings.value.map(asListing)] };
+  const posts = tab === "uploads" ? await getMyPosts(myId) : await getReferences(myId);
+  return posts.ok ? { ok: true, value: posts.value.map(asPost) } : posts;
 }
 
-/** D2 and P2: posts and pieces matching what I typed, posts first. */
+/** D2 and P2: posts matching what I typed. */
 export async function searchInspiration(query: string): Promise<Result<FeedItem[]>> {
-  const [posts, listings] = await Promise.all([searchPosts(query), searchShop({ ...NO_FILTERS, query })]);
-  if (!posts.ok) return posts;
-  if (!listings.ok) return listings;
-  return { ok: true, value: [...posts.value.map(asPost), ...listings.value.map(asListing)] };
+  const posts = await searchPosts(query);
+  return posts.ok ? { ok: true, value: posts.value.map(asPost) } : posts;
 }
 
 async function searchPosts(query: string): Promise<Result<PostSummary[]>> {
@@ -119,12 +108,13 @@ export function creatorsIn(feed: FeedItem[], myId: string | undefined): Creator[
   return creators.slice(0, MAX_CREATORS);
 }
 
+export function postsIn(items: FeedItem[]): PostSummary[] {
+  return items.flatMap((item) => (item.type === "post" ? [item.post] : []));
+}
+
 export function filterFeed(items: FeedItem[], filter: FeedFilter): FeedItem[] {
   if (filter === "all") {
     return items;
-  }
-  if (filter === "pieces") {
-    return items.filter((item) => item.type === "listing");
   }
   return items.filter((item) => item.type === "post" && item.post.kind === filter);
 }
@@ -139,8 +129,8 @@ async function getRankedFeed(tab: "for_you" | "following", myId: string | undefi
     console.error("Loading the feed failed", candidates.error ?? taste.error);
     return { ok: false, message: LOAD_ERROR };
   }
-  const all: Candidate[] = candidates.data.map((row) => ({
-    kind: row.kind === "listing" ? "listing" : "post",
+  const all: Candidate[] = candidates.data.filter((row) => row.kind !== "listing").map((row) => ({
+    kind: "post",
     id: row.id,
     tags: row.tags,
     publishedAt: row.published_at,
@@ -155,24 +145,21 @@ async function getRankedFeed(tab: "for_you" | "following", myId: string | undefi
 }
 
 async function summariesInOrder(candidates: Candidate[]): Promise<Result<FeedItem[]>> {
-  const postIds = candidates.filter((candidate) => candidate.kind === "post").map((candidate) => candidate.id);
-  const listingIds = candidates.filter((candidate) => candidate.kind === "listing").map((candidate) => candidate.id);
-  const [posts, listings] = await Promise.all([
-    postIds.length ? supabase.from("posts").select(POST_SUMMARY_COLUMNS).in("id", postIds) : Promise.resolve({ data: [], error: null }),
-    listingIds.length ? supabase.from("listings").select(LISTING_COLUMNS).in("id", listingIds) : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (posts.error || listings.error) {
-    console.error("Loading feed items failed", posts.error ?? listings.error);
+  const ids = candidates.map((candidate) => candidate.id);
+  if (ids.length === 0) {
+    return { ok: true, value: [] };
+  }
+  const { data, error } = await supabase.from("posts").select(POST_SUMMARY_COLUMNS).in("id", ids);
+  if (error) {
+    console.error("Loading feed items failed", error);
     return { ok: false, message: LOAD_ERROR };
   }
-  const postsById = new Map(posts.data.map((post) => [post.id, post]));
-  const listingsById = new Map(listings.data.map((listing) => [listing.id, listing]));
+  const postsById = new Map(data.map((post) => [post.id, post]));
   return {
     ok: true,
-    value: candidates.flatMap((candidate): FeedItem[] => {
-      const post = candidate.kind === "post" ? postsById.get(candidate.id) : undefined;
-      const listing = candidate.kind === "listing" ? listingsById.get(candidate.id) : undefined;
-      return post ? [asPost(post)] : listing ? [asListing(listing)] : [];
+    value: ids.flatMap((id) => {
+      const post = postsById.get(id);
+      return post ? [asPost(post)] : [];
     }),
   };
 }
@@ -201,8 +188,4 @@ export async function recordQuickSkip(myId: string, postId: string): Promise<voi
 
 function asPost(post: PostSummary): FeedItem {
   return { type: "post", post };
-}
-
-function asListing(listing: ListingSummary): FeedItem {
-  return { type: "listing", listing };
 }

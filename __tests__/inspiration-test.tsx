@@ -10,7 +10,6 @@ jest.mock("@/lib/feed", () => ({
   searchInspiration: jest.fn(),
   findCreators: jest.fn().mockResolvedValue({ ok: true, value: [] }),
 }));
-jest.mock("@/lib/saved", () => ({ useSavedIds: () => ({ savedIds: new Set<string>(), toggleSave: jest.fn(), error: null }) }));
 jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}` }));
 jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
 jest.mock("@/lib/campaigns", () => ({ ...jest.requireActual("@/lib/campaigns"), getRunningCampaign: jest.fn().mockResolvedValue({ ok: true, value: null }) }));
@@ -29,26 +28,20 @@ const guide: FeedItem = {
   type: "post",
   post: { id: "g1", kind: "guide", title: "Knitwear gifting guide", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [], post_videos: null },
 };
-const piece: FeedItem = {
-  type: "listing",
-  listing: { id: "l1", title: "Linen shirt", price_pence: 2400, size: "M", delivery_speeds: ["standard"], front_photo_path: null, status: "live" },
-};
-
-test("For you mixes posts and pieces, and filters narrow it down", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, piece, guide] });
+test("For you shows posts, filters narrow them by type, and there's no filter for pieces", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, guide] });
   await render(<Inspiration />);
 
   expect(await screen.findByText("Investment pieces")).toBeOnTheScreen();
-  expect(screen.getByText("Linen shirt")).toBeOnTheScreen();
   expect(getFeed).toHaveBeenCalledWith("for_you", "me");
+  for (const label of ["All", "Images", "Long form", "Shorts", "Audio", "Articles", "Guides"]) {
+    expect(screen.getByRole("button", { name: label })).toBeOnTheScreen();
+  }
+  expect(screen.queryByRole("button", { name: "Pieces" })).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "Guides" }));
   expect(screen.getByText("Knitwear gifting guide")).toBeOnTheScreen();
   expect(screen.queryByText("Investment pieces")).toBeNull();
-
-  await fireEvent.press(screen.getByRole("button", { name: "Pieces" }));
-  expect(screen.getByText("Linen shirt")).toBeOnTheScreen();
-  expect(screen.queryByText("Knitwear gifting guide")).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "Shorts" }));
   expect(screen.getByText("Nothing of this kind here yet.")).toBeOnTheScreen();
@@ -60,7 +53,7 @@ test("each tab loads its own feed", async () => {
 
   await fireEvent.press(await screen.findByRole("tab", { name: "Following" }));
   expect(getFeed).toHaveBeenLastCalledWith("following", "me");
-  expect(await screen.findByText("Follow people to see their posts and pieces here.")).toBeOnTheScreen();
+  expect(await screen.findByText("Follow people to see their posts here.")).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
   expect(getFeed).toHaveBeenLastCalledWith("saved", "me");
@@ -91,9 +84,9 @@ test("popular creators show, and searching narrows them by name", async () => {
   jest.useRealTimers();
 });
 
-test("searching Inspiration finds posts and pieces, and clearing goes back to the feed", async () => {
+test("searching Inspiration finds posts, and clearing goes back to the feed", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
-  jest.mocked(searchInspiration).mockResolvedValue({ ok: true, value: [guide, piece] });
+  jest.mocked(searchInspiration).mockResolvedValue({ ok: true, value: [guide] });
   await render(<Inspiration />);
   expect(await screen.findByText("Investment pieces")).toBeOnTheScreen();
 
@@ -102,7 +95,6 @@ test("searching Inspiration finds posts and pieces, and clearing goes back to th
 
   expect(searchInspiration).toHaveBeenCalledWith("knitwear");
   expect(await screen.findByText("Knitwear gifting guide")).toBeOnTheScreen();
-  expect(screen.getByText("Linen shirt")).toBeOnTheScreen();
   expect(screen.getByText("Results for “knitwear”")).toBeOnTheScreen();
   expect(screen.queryByText("Investment pieces")).toBeNull();
 

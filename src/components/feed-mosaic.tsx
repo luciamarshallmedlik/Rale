@@ -5,14 +5,11 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { SaveButton } from "@/components/save-button";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
-import type { FeedItem } from "@/lib/feed";
-import { formatPrice, photoUrl } from "@/lib/listings";
 import { packMosaic, type Span } from "@/lib/mosaic";
 import { formatDuration, POST_KIND_LABELS, postPhotoUrl, type PostSummary, videoThumbnailUrl } from "@/lib/posts";
 
-type FeedMosaicProps = { items: FeedItem[]; savedIds: Set<string>; onToggleSave: (listingId: string) => void };
+type FeedMosaicProps = { posts: PostSummary[] };
 
 const GAP = 10;
 const CAPTION_HEIGHT = 52;
@@ -20,11 +17,8 @@ const CAPTION_HEIGHT = 52;
 const SIDEBAR_GUESS = 120;
 const PADDING_GUESS = 32;
 
-function spanFor(item: FeedItem): Span {
-  if (item.type === "listing") {
-    return { width: 1, height: 2 };
-  }
-  switch (item.post.kind) {
+function spanFor(post: PostSummary): Span {
+  switch (post.kind) {
     case "long_video":
     case "article":
     case "guide":
@@ -37,15 +31,15 @@ function spanFor(item: FeedItem): Span {
   }
 }
 
-/** Home's taste of Inspiration, as in the prototype: tiles of different sizes fitted together, 3 across on phones and 6 on wide screens. */
-export function FeedMosaic({ items, savedIds, onToggleSave }: FeedMosaicProps) {
+/** Home's taste of Inspiration posts, as in the prototype: tiles of different sizes fitted together, 3 across on phones and 6 on wide screens. */
+export function FeedMosaic({ posts }: FeedMosaicProps) {
   const screenWidth = useWindowDimensions().width;
   const [measured, setMeasured] = useState<number | null>(null);
   const isWide = screenWidth >= WIDE_SCREEN;
   const width = measured ?? screenWidth - PADDING_GUESS - (isWide ? SIDEBAR_GUESS : 0);
   const columns = isWide ? 6 : 3;
   const cell = (width - GAP * (columns - 1)) / columns;
-  const spans = items.map(spanFor);
+  const spans = posts.map(spanFor);
   const places = packMosaic(spans, columns);
   const rows = places.reduce((most, place, index) => Math.max(most, place.row + spans[index].height), 0);
 
@@ -54,35 +48,18 @@ export function FeedMosaic({ items, savedIds, onToggleSave }: FeedMosaicProps) {
       onLayout={(event) => setMeasured(event.nativeEvent.layout.width)}
       style={{ height: rows * cell + Math.max(rows - 1, 0) * GAP }}
     >
-      {items.map((item, index) => {
+      {posts.map((post, index) => {
         const { column, row } = places[index];
-        const span = { width: Math.min(spans[index].width, columns), height: spans[index].height };
+        const width = Math.min(spans[index].width, columns);
         const box = {
           left: column * (cell + GAP),
           top: row * (cell + GAP),
-          width: span.width * cell + (span.width - 1) * GAP,
-          height: span.height * cell + (span.height - 1) * GAP,
+          width: width * cell + (width - 1) * GAP,
+          height: spans[index].height * cell + (spans[index].height - 1) * GAP,
         };
         return (
-          <View key={item.type === "post" ? item.post.id : item.listing.id} style={[styles.tile, box]}>
-            {item.type === "post" ? (
-              <PostTile post={item.post} wide={span.width > 1} />
-            ) : (
-              <>
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`${item.listing.title}, ${item.listing.price_pence === null ? "" : formatPrice(item.listing.price_pence)}`}
-                  onPress={() => router.push(`/listing/${item.listing.id}`)}
-                  style={styles.fill}
-                >
-                  {item.listing.front_photo_path ? (
-                    <Image source={photoUrl(item.listing.front_photo_path)} contentFit="cover" style={StyleSheet.absoluteFill} />
-                  ) : null}
-                  {item.listing.price_pence === null ? null : <Text style={styles.pill}>{formatPrice(item.listing.price_pence)}</Text>}
-                </Pressable>
-                <SaveButton title={item.listing.title} saved={savedIds.has(item.listing.id)} onPress={() => onToggleSave(item.listing.id)} />
-              </>
-            )}
+          <View key={post.id} style={[styles.tile, box]}>
+            <PostTile post={post} wide={width > 1} />
           </View>
         );
       })}
@@ -198,19 +175,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
-  },
-  pill: {
-    position: "absolute",
-    left: 8,
-    bottom: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    overflow: "hidden",
-    backgroundColor: colors.photoPill,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.ink,
   },
   duration: {
     position: "absolute",

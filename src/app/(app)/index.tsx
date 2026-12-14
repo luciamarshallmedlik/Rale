@@ -11,10 +11,9 @@ import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
-import { type Creator, creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
+import { type Creator, creatorsIn, type FeedItem, getFeed, postsIn } from "@/lib/feed";
 import { photoUrl } from "@/lib/listings";
 import { getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
-import { useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
 type HomeState =
@@ -38,7 +37,6 @@ async function loadOccasions(userId: string | undefined) {
 export default function Home() {
   const userId = useSession().session?.user.id;
   const [state, setState] = useState<HomeState>({ status: "loading" });
-  const { savedIds, toggleSave, error: saveError } = useSavedIds();
 
   useFocusEffect(
     useCallback(() => {
@@ -77,9 +75,8 @@ export default function Home() {
             {userId ? <Occasions occasions={state.occasions} covers={state.covers} /> : null}
             <View style={styles.section}>
               <SectionHeading plain="Inspiration" action={<TextLink label="See all" onPress={() => router.push("/inspiration")} />} />
-              <FormError message={saveError} />
-              {state.feed.length > 0 ? (
-                <FeedMosaic items={state.feed.slice(0, PREVIEW_SIZE)} savedIds={savedIds} onToggleSave={toggleSave} />
+              {postsIn(state.feed).length > 0 ? (
+                <FeedMosaic posts={postsIn(state.feed).slice(0, PREVIEW_SIZE)} />
               ) : (
                 <Text style={styles.muted}>Nothing here yet. Check back soon.</Text>
               )}

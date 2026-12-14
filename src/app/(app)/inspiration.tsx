@@ -24,12 +24,13 @@ import {
   getFeed,
   searchInspiration,
 } from "@/lib/feed";
-import { useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
 type FeedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: FeedItem[] };
 type CreatorsState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; creators: Creator[] };
 const CREATOR_SEARCH_DELAY_MS = 300;
+// Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
+const NO_SAVED = new Set<string>();
 
 
 /** P7: For you, Following, Your uploads and Saved, filtered by type. D2: search for creators, posts and pieces. */
@@ -42,7 +43,6 @@ export default function Inspiration() {
   const [searched, setSearched] = useState("");
   const [creatorQuery, setCreatorQuery] = useState("");
   const [creators, setCreators] = useState<CreatorsState>({ status: "loading" });
-  const { savedIds, toggleSave, error: saveError } = useSavedIds();
 
   useFocusEffect(
     useCallback(() => {
@@ -142,11 +142,10 @@ export default function Inspiration() {
             <Chip key={option.filter} label={option.label} selected={filter === option.filter} onPress={() => setFilter(option.filter)} />
           ))}
         </ScrollView>
-        <FormError message={saveError} />
         {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {feed.status === "error" ? <FormError message={feed.message} /> : null}
         {feed.status === "loaded" && items.length === 0 ? <Text style={styles.empty}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text> : null}
-        {items.length > 0 ? <FeedGrid items={items} savedIds={savedIds} onToggleSave={toggleSave} /> : null}
+        {items.length > 0 ? <FeedGrid items={items} savedIds={NO_SAVED} onToggleSave={() => undefined} /> : null}
       </View>
     </ScrollView>
   );
@@ -158,11 +157,11 @@ function emptyMessage(tab: FeedTab, filter: FeedFilter): string {
   }
   switch (tab) {
     case "following":
-      return "Follow people to see their posts and pieces here.";
+      return "Follow people to see their posts here.";
     case "uploads":
-      return "Your posts and listings will appear here.";
+      return "Your posts will appear here.";
     case "saved":
-      return "Posts you save to References and pieces you save appear here.";
+      return "Posts you save to References appear here.";
     case "for_you":
       return "Nothing here yet. Check back soon.";
   }
