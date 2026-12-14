@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
@@ -24,17 +24,36 @@ import { useCaptureUploads } from "@/lib/use-capture-uploads";
 // Opens the Sell camera in the RALE app on a phone. Swap for the store links once RALE is in the app stores.
 const OPEN_ON_PHONE_LINK = "rale://capture";
 
-const STEPS = [
-  "Hold up each piece to the camera, the front and then the back.",
-  "Say its brand, size, condition, colour, fabric and price.",
-  "Say “Next” or tap Next for the next piece, then check everything before it goes live.",
+type CaptureMode = "snaps" | "video";
+
+const WAYS: { mode: CaptureMode; title: string; icon: "camera" | "video"; steps: string[] }[] = [
+  {
+    mode: "snaps",
+    title: "Snaps",
+    icon: "camera",
+    steps: [
+      "Take a photo of each piece, front then back, one after another.",
+      "For each piece, say the details that are highlighted. They clear as you say them.",
+      "Submit to move to the next piece, then check everything before it goes live.",
+    ],
+  },
+  {
+    mode: "video",
+    title: "One video",
+    icon: "video",
+    steps: [
+      "Hold up each piece to the camera, the front and then the back.",
+      "Say its brand, size, condition, colour, fabric and price.",
+      "Say “Next” or tap Next for the next piece, then check everything before it goes live.",
+    ],
+  },
 ];
 
 export default function Sell() {
   const { session, profile } = useSession();
   const uploads = useCaptureUploads(session?.user.id);
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
-  const [showPhoneCode, setShowPhoneCode] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [refused, setRefused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftCount, setDraftCount] = useState(0);
@@ -85,21 +104,22 @@ export default function Sell() {
     }, [userId]),
   );
 
-  async function startCapture() {
+  function chooseWay() {
     if (profile && !profile.seller_kind) {
       router.push("/seller-kind");
       return;
     }
-    if (Platform.OS === "web") {
-      setShowPhoneCode(true);
-      return;
-    }
+    setChoosing(true);
+  }
+
+  async function startCapture(mode: CaptureMode) {
     setError(null);
     try {
       const allowed = await requestCapturePermissions();
       setRefused(!allowed);
       if (allowed) {
-        router.push("/capture");
+        setChoosing(false);
+        router.push(mode === "snaps" ? "/capture?mode=snaps" : "/capture");
       }
     } catch (cause) {
       console.error("Asking for camera and microphone permission failed", cause);
@@ -107,8 +127,10 @@ export default function Sell() {
     }
   }
 
-  if (showPhoneCode) {
-    return <OpenOnPhone isWide={isWide} onClose={() => setShowPhoneCode(false)} />;
+  if (choosing) {
+    return (
+      <ListItAllAtOnce isWide={isWide} onClose={() => setChoosing(false)} onStart={startCapture} refused={refused} error={error} />
+    );
   }
 
   return (
@@ -139,7 +161,7 @@ export default function Sell() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Sell in one upload"
-            onPress={startCapture}
+            onPress={chooseWay}
             style={[styles.uploadCard, isWide && styles.uploadCardWide, isWide && styles.cardWide]}
           >
             <View style={[styles.iconCircle, isWide && styles.iconCircleWide]}>
@@ -164,16 +186,6 @@ export default function Sell() {
           </Text>
         ) : null}
 
-        {refused ? (
-          <View style={styles.notice}>
-            <Text style={styles.text}>
-              RALE needs your camera, microphone and speech recognition to film your pieces. You can turn them on in
-              your phone&apos;s settings.
-            </Text>
-            <Button label="Open settings" variant="secondary" onPress={() => Linking.openSettings()} />
-          </View>
-        ) : null}
-
         <FormError message={listingsError} />
         {listings.length > 0 ? <MyListings listings={listings} views={views} isWide={isWide} /> : null}
         {sales.length > 0 ? <MySales sales={sales} /> : null}
@@ -182,8 +194,20 @@ export default function Sell() {
   );
 }
 
-/** On the web there's no camera capture, so the Sell button explains the steps and links to the phone app. */
-function OpenOnPhone({ isWide, onClose }: { isWide: boolean; onClose: () => void }) {
+type ListItAllAtOnceProps = {
+  isWide: boolean;
+  onClose: () => void;
+  onStart: (mode: CaptureMode) => void;
+  refused: boolean;
+  error: string | null;
+};
+
+/**
+ * S1, as in the prototype: two ways to list, Snaps or one video. On a phone each starts the camera.
+ * On the web there's no camera capture, so it links to the phone app instead.
+ */
+function ListItAllAtOnce({ isWide, onClose, onStart, refused, error }: ListItAllAtOnceProps) {
+  const onPhone = Platform.OS !== "web";
   return (
     <ScrollView style={styles.screen}>
       <View style={[styles.content, styles.phoneContent, isWide && styles.contentWide]}>
@@ -199,29 +223,56 @@ function OpenOnPhone({ isWide, onClose }: { isWide: boolean; onClose: () => void
           </Pressable>
         </View>
 
+        <Text style={styles.chooseLabel}>Choose one way</Text>
+        <FormError message={error} />
+        {refused ? (
+          <View style={styles.notice}>
+            <Text style={styles.text}>
+              RALE needs your camera, microphone and speech recognition to film your pieces. You can turn them on in
+              your phone&apos;s settings.
+            </Text>
+            <Button label="Open settings" variant="secondary" onPress={() => Linking.openSettings()} />
+          </View>
+        ) : null}
         <View style={[styles.phoneColumns, isWide && styles.phoneColumnsWide]}>
-          <View style={[styles.stepsCard, isWide && styles.stepsCardWide]}>
-            <View style={styles.stepsHeading}>
-              <View style={styles.iconCircle}>
-                <Icon name="video" size={24} color={colors.surface} />
+          {WAYS.map((way, index) => (
+            <Fragment key={way.mode}>
+              {index > 0 ? (
+                <View style={styles.or}>
+                  <Text style={styles.orText}>or</Text>
+                </View>
+              ) : null}
+              <View style={[styles.stepsCard, way.mode === "snaps" && styles.snapsCard, isWide && styles.stepsCardWide]}>
+                <View style={styles.stepsHeading}>
+                  <View style={styles.iconCircle}>
+                    <Icon name={way.icon} size={24} color={colors.surface} />
+                  </View>
+                  <Text style={styles.stepsTitle}>{way.title}</Text>
+                </View>
+                {way.steps.map((step, number) => (
+                  <View key={step} style={styles.step}>
+                    <Text style={styles.stepNumber}>{number + 1}</Text>
+                    <Text style={styles.stepText}>{step}</Text>
+                  </View>
+                ))}
+                {onPhone ? (
+                  <Pressable accessibilityRole="button" onPress={() => onStart(way.mode)} style={styles.startPill}>
+                    <Text style={styles.startText}>{way.mode === "snaps" ? "Start with Snaps" : "Start one video"}</Text>
+                  </Pressable>
+                ) : null}
               </View>
-              <Text style={styles.stepsTitle}>Sell in one upload</Text>
-            </View>
-            {STEPS.map((step, index) => (
-              <View key={step} style={styles.step}>
-                <Text style={styles.stepNumber}>{index + 1}</Text>
-                <Text style={styles.stepText}>{step}</Text>
-              </View>
-            ))}
-          </View>
+            </Fragment>
+          ))}
 
-          <View style={[styles.codeCard, isWide && styles.codeCardWide]}>
-            <Text style={styles.codeTitle}>Do it on your phone</Text>
-            <View style={styles.code}>
-              <QRCode value={OPEN_ON_PHONE_LINK} size={160} color={colors.ink} backgroundColor={colors.surface} />
+          {onPhone ? null : (
+            <View style={[styles.codeCard, isWide && styles.codeCardWide]}>
+              <Text style={styles.codeTitle}>Do it on your phone</Text>
+              <View style={styles.code}>
+                <QRCode value={OPEN_ON_PHONE_LINK} size={160} color={colors.ink} backgroundColor={colors.surface} />
+              </View>
+              <Text style={styles.codeText}>Open the app on your phone to film your pieces.</Text>
             </View>
-            <Text style={styles.codeText}>Open the app on your phone to film your pieces.</Text>
-          </View>
+          )}
         </View>
       </View>
     </ScrollView>
@@ -406,7 +457,7 @@ const styles = StyleSheet.create({
   },
   phoneColumnsWide: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "stretch",
   },
   stepsCard: {
     gap: 12,
@@ -416,6 +467,44 @@ const styles = StyleSheet.create({
   },
   stepsCardWide: {
     flex: 1,
+  },
+  snapsCard: {
+    backgroundColor: colors.ink,
+  },
+  chooseLabel: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    letterSpacing: 1.4,
+    textTransform: "uppercase",
+    color: colors.muted,
+  },
+  or: {
+    width: 52,
+    height: 52,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+  },
+  orText: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 24,
+    color: colors.ink,
+  },
+  startPill: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    justifyContent: "center",
+    marginTop: 8,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+  },
+  startText: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
   },
   stepsHeading: {
     flexDirection: "row",
@@ -461,6 +550,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   codeCardWide: {
+    alignSelf: "flex-start",
     width: 320,
   },
   codeTitle: {

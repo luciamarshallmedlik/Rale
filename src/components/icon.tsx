@@ -49,6 +49,12 @@ const ICONS = {
   chevronDown: <Path d="M6 9l6 6 6-6" />,
   chevronUp: <Path d="M6 15l6-6 6 6" />,
   arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
+  camera: (
+    <>
+      <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <Circle cx={12} cy={13} r={3.5} />
+    </>
+  ),
   upload: (
     <>
       <Path d="M12 16V4M7 9l5-5 5 5" />

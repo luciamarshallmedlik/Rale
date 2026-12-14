@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DetailChips } from "@/components/detail-chips";
 import { Icon } from "@/components/icon";
+import { SnapsSession } from "@/components/snaps-session";
 import { colors, fonts, radius } from "@/constants/theme";
 import { compressPhoto, newPieceKey } from "@/lib/capture-queue";
 import { DETAILS, mentionedDetails, missingDetailsMessage, type SpokenCommand, WARDROBE_DETAILS } from "@/lib/dictation";
@@ -25,13 +27,15 @@ const RECORDING = "#E8553B";
 /**
  * S2: the guided camera. Each piece gets a front photo, a back photo and what the seller says about it.
  * W2: opened with ?for=wardrobe, the same camera adds pieces to my own wardrobe instead of drafting listings.
+ * Opened with ?mode=snaps, sellers photograph every piece first and say the details afterwards.
  */
 export default function Capture() {
-  const forWardrobe = useLocalSearchParams<{ for?: string }>().for === "wardrobe";
+  const params = useLocalSearchParams<{ for?: string; mode?: string }>();
+  const forWardrobe = params.for === "wardrobe";
   if (Platform.OS === "web") {
     return <Redirect href={forWardrobe ? "/wardrobe?tab=Pieces" : "/sell"} />;
   }
-  return <CaptureSession forWardrobe={forWardrobe} />;
+  return params.mode === "snaps" && !forWardrobe ? <SnapsSession /> : <CaptureSession forWardrobe={forWardrobe} />;
 }
 
 function CaptureSession({ forWardrobe }: { forWardrobe: boolean }) {
@@ -200,23 +204,7 @@ function CaptureSession({ forWardrobe }: { forWardrobe: boolean }) {
               </>
             ) : (
               <>
-                <View style={styles.chips}>
-                  {details.map((detail) => (
-                    <Text key={detail} style={[styles.chip, mentioned.has(detail) && styles.chipDone]}>
-                      {detail}
-                    </Text>
-                  ))}
-                </View>
-                {flaggedMissing && missingMessage ? (
-                  <Text accessibilityRole="alert" style={styles.message}>
-                    {missingMessage}
-                  </Text>
-                ) : null}
-                {dictation.text ? (
-                  <Text style={styles.heard} numberOfLines={3}>
-                    {dictation.text}
-                  </Text>
-                ) : null}
+                <DetailChips details={details} mentioned={mentioned} missingMessage={flaggedMissing ? missingMessage : null} heard={dictation.text} />
                 <View style={styles.speakRow}>
                   <Thumbnail label="front" uri={photos.front} onRetake={() => setPhotos((current) => ({ ...current, front: null }))} />
                   <View accessibilityLabel="Listening" style={styles.mic}>
@@ -370,34 +358,6 @@ const styles = StyleSheet.create({
   },
   faded: {
     opacity: 0.6,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 6,
-  },
-  chip: {
-    overflow: "hidden",
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.ink,
-    backgroundColor: colors.highlight,
-  },
-  chipDone: {
-    color: "rgba(245, 242, 236, 0.7)",
-    backgroundColor: "rgba(245, 242, 236, 0.25)",
-    textDecorationLine: "line-through",
-  },
-  heard: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 22,
-    lineHeight: 24,
-    color: LIGHT,
-    textAlign: "center",
   },
   speakRow: {
     flexDirection: "row",

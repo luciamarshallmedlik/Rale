@@ -52,15 +52,29 @@ afterEach(() => {
   Platform.OS = originalOS;
 });
 
-test("on a phone, Sell in one upload asks for permission and opens the camera", async () => {
+test("on a phone, Sell in one upload offers Snaps or one video, asks for permission and opens the camera", async () => {
   Platform.OS = "ios";
   jest.mocked(requestCapturePermissions).mockResolvedValue(true);
   await render(<Sell />);
 
   await fireEvent.press(screen.getByRole("button", { name: "Sell in one upload" }));
+  expect(screen.getByRole("header", { name: "List it all at once" })).toBeOnTheScreen();
+  expect(requestCapturePermissions).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "Start one video" }));
 
   expect(requestCapturePermissions).toHaveBeenCalled();
   expect(router.push).toHaveBeenCalledWith("/capture");
+});
+
+test("on a phone, Snaps opens the camera in Snaps mode", async () => {
+  Platform.OS = "android";
+  jest.mocked(requestCapturePermissions).mockResolvedValue(true);
+  await render(<Sell />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Sell in one upload" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Start with Snaps" }));
+
+  expect(router.push).toHaveBeenCalledWith("/capture?mode=snaps");
 });
 
 test("if I refuse permission, I see how to turn it on in my phone settings", async () => {
@@ -70,6 +84,7 @@ test("if I refuse permission, I see how to turn it on in my phone settings", asy
   await render(<Sell />);
 
   await fireEvent.press(screen.getByRole("button", { name: "Sell in one upload" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Start one video" }));
 
   expect(await screen.findByText(/You can turn them on in your phone's settings/)).toBeOnTheScreen();
   expect(router.push).not.toHaveBeenCalledWith("/capture");
@@ -85,6 +100,9 @@ test("on the web, Sell in one upload shows a QR code to open the phone app", asy
 
   expect(screen.getByText("Open the app on your phone to film your pieces.")).toBeOnTheScreen();
   expect(screen.getByText("QR code for rale://capture")).toBeOnTheScreen();
+  expect(screen.getByText("Snaps")).toBeOnTheScreen();
+  expect(screen.getByText("One video")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Start with Snaps" })).toBeNull();
   expect(requestCapturePermissions).not.toHaveBeenCalled();
 });
 
