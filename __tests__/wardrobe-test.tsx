@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Wardrobe from "@/app/(app)/wardrobe";
+import { getPostsBy } from "@/lib/posts";
 import { getReferences } from "@/lib/references";
 import { getSavedListings } from "@/lib/saved";
 import { getFollowing } from "@/lib/follows";
@@ -55,7 +56,7 @@ jest.mock("@/lib/listings", () => ({
   photoUrl: (path: string) => `https://photos.test/${path}`,
 }));
 jest.mock("@/lib/references", () => ({ getReferences: jest.fn() }));
-jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
+jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), getPostsBy: jest.fn(), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
 const mockSession = { session: { user: { id: "u1" } }, profile: { seller_kind: "individual" } };
 jest.mock("@/lib/session", () => ({ useSession: () => mockSession }));
 jest.mock("expo-router", () => ({
@@ -276,4 +277,15 @@ test("from a saved piece in my wardrobe I can create an outfit", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "More for Knitwear" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create an outfit" }));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { piece: "p1" } });
+});
+
+test("Uploads has a New post button that opens the post screen", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getPostsBy).mockResolvedValue({ ok: true, value: [] });
+  await render(<Wardrobe />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Uploads" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
+
+  expect(router.push).toHaveBeenCalledWith("/new-post");
 });

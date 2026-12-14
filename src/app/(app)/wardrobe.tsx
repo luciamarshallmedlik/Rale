@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { CreatorPosts } from "@/components/creator-posts";
 import { CreatorRow } from "@/components/creator-row";
@@ -96,7 +97,12 @@ export default function Wardrobe() {
                 <FeedGrid items={state.references.map((post) => ({ type: "post", post }))} savedIds={savedIds} onToggleSave={toggleSave} />
               )
             ) : null}
-            {tab === "Uploads" ? <CreatorPosts authorId={userId} isOwn /> : null}
+            {tab === "Uploads" ? (
+              <>
+                <Button label="New post" onPress={() => router.push("/new-post")} />
+                <CreatorPosts authorId={userId} isOwn />
+              </>
+            ) : null}
             {tab === "Creators" ? (
               state.creators.length === 0 ? (
                 <Text style={styles.empty}>Creators you follow will appear here</Text>
