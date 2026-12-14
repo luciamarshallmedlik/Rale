@@ -1727,6 +1727,87 @@ export type Database = {
           },
         ]
       }
+      outfit_suggestion_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: number
+          input_tokens: number
+          model: string
+          outcome: string
+          output_tokens: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          model: string
+          outcome: string
+          output_tokens?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          model?: string
+          outcome?: string
+          output_tokens?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfit_suggestion_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outfit_suggestions: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          position: number
+          title: string
+          user_id: string
+          wardrobe_piece_ids: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          position: number
+          title: string
+          user_id: string
+          wardrobe_piece_ids: string[]
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          position?: number
+          title?: string
+          user_id?: string
+          wardrobe_piece_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfit_suggestions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       outfits: {
         Row: {
           created_at: string

@@ -1,3 +1,4 @@
+import { functionError } from "@/lib/function-error";
 import { photoUrl, type Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 import { signedPhotoUrls } from "@/lib/wardrobe";
@@ -79,4 +80,61 @@ export async function deleteOutfit(id: string): Promise<Result<null>> {
 export function forSale(pieces: OutfitPiece[]): { ids: string[]; totalPence: number } {
   const listings = pieces.flatMap((piece) => (piece.kind === "listing" && piece.forSale ? [piece] : []));
   return { ids: listings.map((piece) => piece.id), totalPence: listings.reduce((sum, piece) => sum + (piece.pricePence ?? 0), 0) };
+}
+
+/** W9: an outfit the AI put together from my own pieces, with a weekday title like "Monday". */
+export type OutfitSuggestion = { id: string; title: string; description: string; pieces: OutfitPiece[] };
+
+/** My suggested outfits, leaving out pieces I've since removed, and any suggestion with fewer than 2 pieces left. */
+export async function getOutfitSuggestions(): Promise<Result<OutfitSuggestion[]>> {
+  const { data, error } = await supabase.from("outfit_suggestions").select("id, title, description, wardrobe_piece_ids").order("position");
+  if (error) {
+    console.error("Loading outfit suggestions failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  const ids = [...new Set(data.flatMap((suggestion) => suggestion.wardrobe_piece_ids))];
+  if (ids.length === 0) {
+    return { ok: true, value: [] };
+  }
+  const pieces = await supabase.from("wardrobe_pieces").select("id, category, front_photo_path").in("id", ids).eq("status", "saved").is("archived_at", null);
+  if (pieces.error) {
+    console.error("Loading suggested outfit pieces failed", pieces.error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  const urls = await signedPhotoUrls(pieces.data.map((piece) => piece.front_photo_path));
+  const byId = new Map(
+    pieces.data.map((piece, index): [string, OutfitPiece] => [piece.id, { kind: "mine", id: piece.id, name: piece.category ?? "Your piece", photoUrl: urls[index] ?? null }]),
+  );
+  return {
+    ok: true,
+    value: data.flatMap((suggestion) => {
+      const found = suggestion.wardrobe_piece_ids.flatMap((id) => byId.get(id) ?? []);
+      return found.length < 2 ? [] : [{ id: suggestion.id, title: suggestion.title, description: suggestion.description, pieces: found }];
+    }),
+  };
+}
+
+/** Asks the server for new suggestions if mine are over a week old. Resolves to how many new ones there are. */
+export async function suggestOutfits(): Promise<Result<number>> {
+  const { data, error } = await supabase.functions.invoke("suggest-outfits", { body: {} });
+  if (error || typeof data?.suggested !== "number") {
+    return functionError(error, data, "Suggesting outfits", "We couldn't suggest outfits. Try again.");
+  }
+  return { ok: true, value: data.suggested };
+}
+
+/** Saves a suggestion as one of my outfits, then removes the suggestion. */
+export async function keepSuggestion(suggestion: OutfitSuggestion): Promise<Result<null>> {
+  const saved = await saveOutfit(
+    suggestion.pieces.map((piece) => piece.id),
+    [],
+  );
+  if (!saved.ok) {
+    return saved;
+  }
+  const { error } = await supabase.from("outfit_suggestions").delete().eq("id", suggestion.id);
+  if (error) {
+    console.error("Removing a kept outfit suggestion failed", error);
+  }
+  return { ok: true, value: null };
 }

@@ -5,8 +5,9 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, Vi
 
 import { AddOutfitToBag } from "@/components/add-outfit-to-bag";
 import { FormError } from "@/components/form-error";
+import { OutfitSuggestions } from "@/components/outfit-suggestions";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
-import { formatPrice } from "@/lib/listings";
+import { formatPrice, type Result } from "@/lib/listings";
 import { deleteOutfit, forSale, getOutfits, type Outfit, type OutfitPiece } from "@/lib/outfits";
 
 /** W9: Wardrobe → Outfits. Only I can see them. Pieces still for sale can go straight into my bag. */
@@ -20,8 +21,7 @@ export function OutfitsTab({ onChoosePiece }: { onChoosePiece?: () => void }) {
       let current = true;
       getOutfits().then((result) => {
         if (current) {
-          setOutfits(result.ok ? result.value : []);
-          setError(result.ok ? null : result.message);
+          show(result);
         }
       });
       return () => {
@@ -29,6 +29,11 @@ export function OutfitsTab({ onChoosePiece }: { onChoosePiece?: () => void }) {
       };
     }, []),
   );
+
+  function show(result: Result<Outfit[]>) {
+    setOutfits(result.ok ? result.value : []);
+    setError(result.ok ? null : result.message);
+  }
 
   async function remove(id: string) {
     setError(null);
@@ -45,6 +50,7 @@ export function OutfitsTab({ onChoosePiece }: { onChoosePiece?: () => void }) {
   }
   return (
     <View style={styles.tab}>
+      <OutfitSuggestions onKept={() => getOutfits().then(show)} />
       <Text accessibilityRole="header" style={styles.heading}>
         Your outfits
       </Text>
