@@ -171,6 +171,13 @@ export function postPhotoUrl(path: string): string {
   return supabase.storage.from(PUBLISHED).getPublicUrl(path).data.publicUrl;
 }
 
+/** A post's first photo, or its video's thumbnail, for cards that show one picture. */
+export function postCoverUrl(post: Pick<PostSummary, "post_media" | "post_videos">): string | null {
+  const first = [...post.post_media].sort((a, b) => a.position - b.position)[0];
+  const playbackId = post.post_videos?.kind === "video" ? post.post_videos.playback_id : null;
+  return first ? postPhotoUrl(first.path) : playbackId ? videoThumbnailUrl(playbackId) : null;
+}
+
 /** P1: a linked listing that sold, or isn't for sale any more, shows as Sold. */
 export function isLinkedListingSold(listing: LinkedListing | null): boolean {
   return listing === null || listing.status !== "live";

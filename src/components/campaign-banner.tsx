@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, fonts, radius } from "@/constants/theme";
 import { type Campaign, campaignImageUrl, getRunningCampaign } from "@/lib/campaigns";
 import { photoUrl } from "@/lib/listings";
-import { postPhotoUrl, videoThumbnailUrl } from "@/lib/posts";
+import { postCoverUrl } from "@/lib/posts";
 
 /** P8: the running campaign, pinned to the top of Inspiration, as in the prototype. Shows nothing if none is running. */
 export function CampaignBanner() {
@@ -59,9 +59,8 @@ function itemImage(item: Campaign["items"][number]): string[] {
   if (item.type === "listing") {
     return item.listing.front_photo_path ? [photoUrl(item.listing.front_photo_path)] : [];
   }
-  const first = [...item.post.post_media].sort((a, b) => a.position - b.position)[0];
-  const playbackId = item.post.post_videos?.kind === "video" ? item.post.post_videos.playback_id : null;
-  return first ? [postPhotoUrl(first.path)] : playbackId ? [videoThumbnailUrl(playbackId)] : [];
+  const cover = postCoverUrl(item.post);
+  return cover ? [cover] : [];
 }
 
 const styles = StyleSheet.create({

@@ -3,13 +3,14 @@ import { router } from "expo-router";
 
 import Wardrobe from "@/app/(app)/wardrobe";
 import { getPostsBy } from "@/lib/posts";
-import { getReferences } from "@/lib/references";
+import { getReferenceCards } from "@/lib/references";
+import { addRule } from "@/lib/rules";
 import { getSavedListings } from "@/lib/saved";
 import { getFollowers, getFollowing, setFollowing } from "@/lib/follows";
 import { deleteWardrobePiece, getWardrobePieces, listPieceForSale, organisePiece, pieceDetails, type WardrobePiece } from "@/lib/wardrobe";
 
 beforeEach(() => {
-  jest.mocked(getReferences).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getReferenceCards).mockResolvedValue({ ok: true, value: [] });
   jest.clearAllMocks();
   jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getFollowing).mockResolvedValue({ ok: true, value: [] });
@@ -55,9 +56,10 @@ jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   photoUrl: (path: string) => `https://photos.test/${path}`,
 }));
-jest.mock("@/lib/references", () => ({ getReferences: jest.fn() }));
+jest.mock("@/lib/references", () => ({ ...jest.requireActual("@/lib/references"), getReferenceCards: jest.fn() }));
 jest.mock("@/lib/rules", () => ({
   ...jest.requireActual("@/lib/rules"),
+  addRule: jest.fn(),
   getRules: () => Promise.resolve({ ok: true, value: [] }),
   getRulesPublic: () => Promise.resolve({ ok: true, value: true }),
 }));
@@ -115,22 +117,25 @@ test("Wardrobe has a Purchases button that opens my purchases", async () => {
   expect(router.push).toHaveBeenCalledWith("/purchases");
 });
 
-test("Wardrobe → References shows the posts I saved", async () => {
+test("Wardrobe → References shows the posts I saved and what I like about them", async () => {
   jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
-  jest.mocked(getReferences).mockResolvedValue({
+  jest.mocked(getReferenceCards).mockResolvedValue({
     ok: true,
     value: [
       {
-        id: "post-id",
-        kind: "article",
-        title: "How to buy investment pieces",
-        caption: "",
-        body: "The pieces that last are the ones that already have.",
-        style_tags: [],
-        published_at: "2026-12-12T10:00:00Z",
-        author: { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] },
-        post_media: [],
-    post_videos: null,
+        post: {
+          id: "post-id",
+          kind: "article",
+          title: "How to buy investment pieces",
+          caption: "",
+          body: "The pieces that last are the ones that already have.",
+          style_tags: [],
+          published_at: "2026-12-12T10:00:00Z",
+          author: { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] },
+          post_media: [],
+          post_videos: null,
+        },
+        answers: { likesColour: true, colours: ["Red"], likesTexture: false, textures: [], likesShape: false, shapes: [] },
       },
     ],
   });
@@ -139,8 +144,44 @@ test("Wardrobe → References shows the posts I saved", async () => {
 
   expect(await screen.findByText("How to buy investment pieces")).toBeOnTheScreen();
   expect(screen.getByText("Hattie Blake")).toBeOnTheScreen();
+  expect(screen.getByText("Colour")).toBeOnTheScreen();
+  expect(screen.getByText("You like red.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("link", { name: "How to buy investment pieces" }));
   expect(router.push).toHaveBeenCalledWith("/post/post-id");
+});
+
+test("a reference can become one of my rules", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(addRule).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(getReferenceCards).mockResolvedValue({
+    ok: true,
+    value: [
+      {
+        post: {
+          id: "post-id",
+          kind: "images",
+          title: null,
+          caption: "Red and cream",
+          body: null,
+          style_tags: [],
+          published_at: "2026-12-12T10:00:00Z",
+          author: null,
+          post_media: [],
+          post_videos: null,
+        },
+        answers: { likesColour: true, colours: [], likesTexture: false, textures: [], likesShape: false, shapes: [] },
+      },
+    ],
+  });
+  await render(<Wardrobe />);
+  await fireEvent.press(await screen.findByRole("button", { name: "References" }));
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Make it a rule" }));
+  await fireEvent.changeText(screen.getByLabelText("Rule"), "Deep red against cream");
+  await fireEvent.press(screen.getByRole("button", { name: "Add rule" }));
+
+  expect(addRule).toHaveBeenCalledWith("Colours", "Deep red against cream");
+  expect(await screen.findByText("Added to your rules")).toBeOnTheScreen();
 });
 
 test("Wardrobe → Pieces shows my saved pieces and how many are waiting to be checked", async () => {

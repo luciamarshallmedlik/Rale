@@ -53,18 +53,44 @@ export async function isInReferences(myId: string, postId: string): Promise<Resu
   return { ok: true, value: data !== null };
 }
 
-/** Newest first. Posts that were removed or deleted drop out, because the posts policy hides them. */
-export async function getReferences(myId: string): Promise<Result<PostSummary[]>> {
+export type Reference = { post: PostSummary; answers: ReferenceAnswers };
+
+/** Newest first, with what I said I like about each. Posts that were removed or deleted drop out, because the posts policy hides them. */
+export async function getReferenceCards(myId: string): Promise<Result<Reference[]>> {
   const { data, error } = await supabase
     .from("saved_posts")
-    .select(`created_at, post:posts (${POST_SUMMARY_COLUMNS})`)
+    .select(`created_at, likes_colour, colours, likes_texture, textures, likes_shape, shapes, post:posts (${POST_SUMMARY_COLUMNS})`)
     .eq("user_id", myId)
     .order("created_at", { ascending: false });
   if (error) {
     console.error("Loading References failed", error);
     return { ok: false, message: LOAD_ERROR };
   }
-  return { ok: true, value: data.flatMap((row) => (row.post ? [row.post] : [])) };
+  return {
+    ok: true,
+    value: data.flatMap((row) =>
+      row.post
+        ? [
+            {
+              post: row.post,
+              answers: {
+                likesColour: row.likes_colour,
+                colours: row.colours,
+                likesTexture: row.likes_texture,
+                textures: row.textures,
+                likesShape: row.likes_shape,
+                shapes: row.shapes,
+              },
+            },
+          ]
+        : [],
+    ),
+  };
+}
+
+export async function getReferences(myId: string): Promise<Result<PostSummary[]>> {
+  const cards = await getReferenceCards(myId);
+  return cards.ok ? { ok: true, value: cards.value.map((card) => card.post) } : cards;
 }
 
 /** "You like these colours and knit, soft texture." */

@@ -4,13 +4,13 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 
 import { CreatorPosts } from "@/components/creator-posts";
 import { CreatorsTab } from "@/components/creators-tab";
-import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
 import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { PillTab } from "@/components/pill-tab";
+import { ReferencesTab } from "@/components/references-tab";
 import { RulesTab } from "@/components/rules-tab";
 import { UploadActions } from "@/components/upload-actions";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
@@ -18,8 +18,7 @@ import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constant
 import type { Creator } from "@/lib/feed";
 import { getFollowing } from "@/lib/follows";
 import type { ListingSummary } from "@/lib/listings";
-import type { PostSummary } from "@/lib/posts";
-import { getReferences } from "@/lib/references";
+import { getReferenceCards, type Reference } from "@/lib/references";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
@@ -27,7 +26,7 @@ import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 const TABS = ["Rules", "Pieces", "Outfits", "References", "Uploads", "Creators"] as const;
 type Tab = (typeof TABS)[number] | "Saved";
 
-type Loaded = { listings: ListingSummary[]; references: PostSummary[]; pieces: WardrobePiece[]; creators: Creator[] };
+type Loaded = { listings: ListingSummary[]; references: Reference[]; pieces: WardrobePiece[]; creators: Creator[] };
 type State = { status: "loading" } | { status: "error"; message: string } | ({ status: "loaded" } & Loaded);
 
 /** W3: the Wardrobe, with the prototype's tabs. Pieces you've saved to buy sit behind a link under Pieces. */
@@ -45,7 +44,7 @@ export default function Wardrobe() {
         return;
       }
       let current = true;
-      Promise.all([getSavedListings(userId), getReferences(userId), getWardrobePieces(userId), getFollowing(userId)]).then(
+      Promise.all([getSavedListings(userId), getReferenceCards(userId), getWardrobePieces(userId), getFollowing(userId)]).then(
         ([listings, references, pieces, creators]) => {
           if (!current) {
             return;
@@ -90,14 +89,8 @@ export default function Wardrobe() {
           <>
             {tab === "Rules" ? <RulesTab userId={userId} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
-            {tab === "Outfits" ? <OutfitsTab /> : null}
-            {tab === "References" ? (
-              state.references.length === 0 ? (
-                <Text style={styles.empty}>Save posts that inspire you and they&apos;ll appear here</Text>
-              ) : (
-                <FeedGrid items={state.references.map((post) => ({ type: "post", post }))} savedIds={savedIds} onToggleSave={toggleSave} />
-              )
-            ) : null}
+            {tab === "Outfits" ? <OutfitsTab onChoosePiece={() => setTab("Pieces")} /> : null}
+            {tab === "References" ? <ReferencesTab references={state.references} /> : null}
             {tab === "Uploads" ? (
               <>
                 <UploadActions />

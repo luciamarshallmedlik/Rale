@@ -51,6 +51,17 @@ test("I can delete an outfit", async () => {
   expect(screen.queryByLabelText("Outfit 2")).toBeNull();
 });
 
+test("each outfit shows its pieces as Yours or their price, and Make your own opens my pieces", async () => {
+  const choosePiece = jest.fn();
+  await render(<OutfitsTab onChoosePiece={choosePiece} />);
+
+  expect(await screen.findByText("Jeans with Linen shirt with Leather bag with Skirt")).toBeOnTheScreen();
+  expect(screen.getAllByText("Yours")).toHaveLength(3);
+  expect(screen.getByText("£18")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Choose a piece" }));
+  expect(choosePiece).toHaveBeenCalled();
+});
+
 test("with no outfits, it says how to make one", async () => {
   jest.mocked(getOutfits).mockResolvedValue({ ok: true, value: [] });
   await render(<OutfitsTab />);
