@@ -16,9 +16,10 @@ jest.mock("@/lib/checkout", () => ({
   startCheckout: jest.fn(),
 }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "buyer-id" } } }) }));
+let mockParams: { sellerId: string; speed?: string } = { sellerId: "hattie-id" };
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: () => ({ sellerId: "hattie-id" }),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock("expo-linking", () => ({ createURL: () => "rale://" }));
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
@@ -50,9 +51,17 @@ const address = { name: "Maya Okafor", address: "12 Mare Street", town: "London"
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = { sellerId: "hattie-id" };
   jest.mocked(getBag).mockResolvedValue({ ok: true, value: [beanie, scarf, sold, otherSeller] });
   jest.mocked(getPostagePrices).mockResolvedValue({ ok: true, value: { same_day: 799, next_day: 499, standard: 350 } });
   jest.mocked(getLastAddress).mockResolvedValue(address);
+});
+
+test("checkout opens on the delivery speed I chose in my bag", async () => {
+  mockParams = { sellerId: "hattie-id", speed: "standard" };
+  await render(<Checkout />);
+
+  expect(await screen.findByRole("button", { name: "Standard · £3.50" })).toBeSelected();
 });
 
 test("checkout offers only the speeds every piece from this seller offers, and fills in my last address", async () => {

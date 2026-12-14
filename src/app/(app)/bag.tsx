@@ -18,10 +18,11 @@ import {
   removeFromBag,
   saveForLater,
 } from "@/lib/bag";
-import { formatPrice, photoUrl } from "@/lib/listings";
+import { sharedSpeeds } from "@/lib/checkout";
+import { type DeliverySpeed, deliveryLabel, formatPrice, getPostagePrices, photoUrl, type PostagePrices } from "@/lib/listings";
 import { useSession } from "@/lib/session";
 
-type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: BagItem[] };
+type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: BagItem[]; postage: PostagePrices };
 
 export default function Bag() {
   const { session } = useSession();
@@ -35,10 +36,15 @@ export default function Bag() {
   useFocusEffect(
     useCallback(() => {
       let current = true;
-      getBag().then((result) => {
-        if (current) {
-          setState(result.ok ? { status: "loaded", items: result.value } : { status: "error", message: result.message });
+      Promise.all([getBag(), getPostagePrices()]).then(([bag, postage]) => {
+        if (!current) {
+          return;
         }
+        if (!bag.ok) {
+          return setState({ status: "error", message: bag.message });
+        }
+        // Postage prices only help pick a speed here; checkout loads them again, so the bag still works without them.
+        setState({ status: "loaded", items: bag.value, postage: postage.ok ? postage.value : {} });
       });
       return () => {
         current = false;
@@ -48,7 +54,7 @@ export default function Bag() {
 
   function dropFromList(listingId: string) {
     setState((now) =>
-      now.status === "loaded" ? { status: "loaded", items: now.items.filter((item) => item.listing_id !== listingId) } : now,
+      now.status === "loaded" ? { ...now, items: now.items.filter((item) => item.listing_id !== listingId) } : now,
     );
   }
 
@@ -118,7 +124,7 @@ export default function Bag() {
                 </Text>
               ) : null}
             </View>
-            {chosen ? <Summary group={chosen} wide={wide} /> : null}
+            {chosen && state.status === "loaded" ? <Summary key={chosen.sellerId} group={chosen} postage={state.postage} wide={wide} /> : null}
           </View>
         ) : null}
       </View>
@@ -188,9 +194,12 @@ function BagRow({ item, onRemove, onSaveForLater }: { item: BagItem; onRemove: (
   );
 }
 
-function Summary({ group, wide }: { group: BagGroup; wide: boolean }) {
+function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePrices; wide: boolean }) {
   const items = availableItems(group);
   const subtotal = items.reduce((sum, item) => sum + (item.price_pence ?? 0), 0);
+  const speeds = sharedSpeeds(items, new Date());
+  const [speed, setSpeed] = useState<DeliverySpeed | null>(speeds.includes("standard") ? "standard" : (speeds[0] ?? null));
+  const delivery = speed === null ? undefined : postage[speed];
   return (
     <View style={[styles.card, styles.summary, wide && styles.summaryWide]}>
       <Text style={styles.small}>From {group.sellerName}</Text>
@@ -206,15 +215,52 @@ function Summary({ group, wide }: { group: BagGroup; wide: boolean }) {
         </View>
       ))}
       <View style={styles.divider} />
+      <Text style={styles.summaryPrice}>Delivery</Text>
+      {speeds.length === 0 ? (
+        <Text style={styles.small}>These pieces don&apos;t share a delivery speed. Check them out separately.</Text>
+      ) : (
+        <View style={styles.speeds}>
+          {speeds.map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: speed === option }}
+              onPress={() => setSpeed(option)}
+              style={[styles.speed, speed === option && styles.speedChosen]}
+            >
+              <Text style={[styles.speedLabel, speed === option && styles.speedLabelChosen]}>
+                {postage[option] === undefined ? deliveryLabel(option) : `${deliveryLabel(option)} · ${formatPrice(postage[option] ?? 0)}`}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {speed === "same_day" || speed === "next_day" ? (
+        <Text style={styles.small}>{group.sellerName.split(" ")[0]} accepts {deliveryLabel(speed).toLowerCase()} first, then you pay.</Text>
+      ) : null}
+      <View style={styles.divider} />
       <View style={styles.totalRow}>
         <Text style={styles.summaryPrice}>{items.length === 1 ? "1 piece" : `${items.length} pieces`}</Text>
         <Text style={styles.summaryPrice}>{formatPrice(subtotal)}</Text>
       </View>
-      <Text style={styles.small}>Postage and the buyer protection fee are added at checkout.</Text>
+      {delivery !== undefined ? (
+        <View style={styles.totalRow}>
+          <Text style={styles.summaryPrice}>Delivery</Text>
+          <Text style={styles.summaryPrice}>{formatPrice(delivery)}</Text>
+        </View>
+      ) : null}
+      {delivery !== undefined ? (
+        <View style={[styles.totalRow, styles.grandTotal]}>
+          <Text style={styles.total}>Total</Text>
+          <Text style={styles.total}>{formatPrice(subtotal + delivery)}</Text>
+        </View>
+      ) : null}
+      <Text style={styles.small}>The buyer protection fee is added at checkout.</Text>
       <View style={styles.checkout}>
         <Button
           label={`Check out ${group.sellerName.split(" ")[0]}’s ${items.length === 1 ? "piece" : "pieces"}`}
-          onPress={() => router.push(`/checkout/${group.sellerId}`)}
+          disabled={speed === null}
+          onPress={() => router.push(speed ? `/checkout/${group.sellerId}?speed=${speed}` : `/checkout/${group.sellerId}`)}
         />
       </View>
     </View>
@@ -430,5 +476,40 @@ const styles = StyleSheet.create({
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+  },
+  grandTotal: {
+    marginTop: 4,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  total: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    color: colors.ink,
+  },
+  speeds: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  speed: {
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
+  },
+  speedChosen: {
+    backgroundColor: colors.ink,
+  },
+  speedLabel: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.ink,
+  },
+  speedLabelChosen: {
+    color: colors.background,
   },
 });

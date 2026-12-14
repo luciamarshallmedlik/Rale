@@ -17,7 +17,7 @@ import {
   formatArrival,
   getLastAddress,
   openPaymentPage,
-  sameDayOpen,
+  sharedSpeeds,
   sendRequest,
   startCheckout,
 } from "@/lib/checkout";
@@ -91,11 +91,11 @@ type StepsProps = { group: BagGroup; postage: PostagePrices; lastAddress: Delive
 
 function CheckoutSteps({ group, postage, lastAddress }: StepsProps) {
   const wide = useWindowDimensions().width >= WIDE_SCREEN;
-  // Only speeds every piece offers, and same day only before 2pm. Same day also needs a London address, which the server checks.
-  const speeds = DELIVERY_SPEEDS.filter(
-    ({ speed }) => group.items.every((item) => item.delivery_speeds.includes(speed)) && (speed !== "same_day" || sameDayOpen(new Date())),
+  const chosenInBag = useLocalSearchParams<{ speed?: string }>().speed;
+  const speeds = DELIVERY_SPEEDS.filter(({ speed }) => sharedSpeeds(group.items, new Date()).includes(speed));
+  const [speed, setSpeed] = useState<DeliverySpeed | null>(
+    speeds.find(({ speed: s }) => s === chosenInBag)?.speed ?? speeds.find(({ speed: s }) => s === "next_day")?.speed ?? speeds[0]?.speed ?? null,
   );
-  const [speed, setSpeed] = useState<DeliverySpeed | null>(speeds.find(({ speed: s }) => s === "next_day")?.speed ?? speeds[0]?.speed ?? null);
   const [address, setAddress] = useState<DeliveryAddress>(lastAddress ?? EMPTY_ADDRESS);
   const [started, setStarted] = useState<CheckoutStarted | null>(null);
   const [problem, setProblem] = useState<CheckoutProblem | null>(null);

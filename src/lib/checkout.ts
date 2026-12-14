@@ -5,7 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 
 import type { Database } from "@/lib/database.types";
-import type { DeliverySpeed, Result } from "@/lib/listings";
+import { DELIVERY_SPEEDS, type DeliverySpeed, type Result } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 export type DeliveryAddress = { name: string; address: string; town: string; postcode: string };
@@ -159,6 +159,13 @@ export function formatArrival(date: string): string {
     month: "long",
     timeZone: "UTC",
   });
+}
+
+/** The speeds every piece in this checkout offers, fastest first. Same day only before 2pm; it also needs a London address, which the server checks. */
+export function sharedSpeeds(items: { delivery_speeds: DeliverySpeed[] }[], now: Date): DeliverySpeed[] {
+  return DELIVERY_SPEEDS.map(({ speed }) => speed).filter(
+    (speed) => items.every((item) => item.delivery_speeds.includes(speed)) && (speed !== "same_day" || sameDayOpen(now)),
+  );
 }
 
 /** Same day can be ordered until 2pm London time. The server checks this too; this just hides the option. */

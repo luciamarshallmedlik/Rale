@@ -8,6 +8,7 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   photoUrl: (path: string) => `https://photos.test/${path}`,
+  getPostagePrices: () => Promise.resolve({ ok: true, value: { same_day: 799, next_day: 499, standard: 350 } }),
 }));
 jest.mock("@/lib/profiles", () => ({ avatarUrl: jest.fn() }));
 jest.mock("@/lib/bag", () => ({
@@ -92,7 +93,23 @@ test("the bag groups pieces by seller and totals the seller I'm checking out", a
   expect(screen.getByText("1 piece")).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole("button", { name: "Check out Rosa’s piece" }));
-  expect(router.push).toHaveBeenCalledWith("/checkout/rosa-id");
+  expect(router.push).toHaveBeenCalledWith("/checkout/rosa-id?speed=standard");
+});
+
+test("I choose delivery in the bag and see the total, then check out with that speed", async () => {
+  jest.mocked(getBag).mockResolvedValue({ ok: true, value: [beanie, stripes] });
+  await render(<Bag />);
+
+  expect(await screen.findByRole("radio", { name: "Standard · £3.50" })).toBeChecked();
+  expect(screen.getByText("£43.50")).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("radio", { name: "Next day · £4.99" }));
+  expect(screen.getByText("£44.99")).toBeOnTheScreen();
+  expect(screen.getByText("Hattie accepts next day first, then you pay.")).toBeOnTheScreen();
+  expect(screen.queryByRole("radio", { name: /Same day/ })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Check out Hattie’s pieces" }));
+  expect(router.push).toHaveBeenCalledWith("/checkout/hattie-id?speed=next_day");
 });
 
 test("a piece that sold while in my bag is marked and can't be checked out", async () => {
