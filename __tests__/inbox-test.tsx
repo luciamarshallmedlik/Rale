@@ -200,3 +200,15 @@ test("someone new follows me and I can open their profile", async () => {
   await fireEvent.press(await screen.findByText("Hattie Blake started following you."));
   expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });
+
+test("a new piece for one of my occasions opens the listing", async () => {
+  jest.mocked(getNotifications).mockResolvedValue({
+    ok: true,
+    value: [{ ...sale, kind: "occasion_match", order: null, note: "Weddings", listing: { id: "listing-id", title: "Silk slip dress", front_photo_path: null } }],
+  });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  await fireEvent.press(await screen.findByText("A new piece for Weddings: Silk slip dress."));
+  expect(router.push).toHaveBeenCalledWith("/listing/listing-id");
+});

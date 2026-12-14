@@ -5,13 +5,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { NotificationSwitches } from "@/components/notification-switches";
 import { PageHeader } from "@/components/page-header";
 import { RulesPrivacySwitch } from "@/components/rules-privacy-switch";
 import { colors, fonts, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
-// A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6). Rows for notifications, the connected inbox and help are added
+// A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6), and Notifications has a switch for each type I can turn off (N1). Rows for the connected inbox and help are added
 // with their stories.
 const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
   {
@@ -102,6 +103,12 @@ export default function Settings() {
             </View>
           </View>
         ))}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Notifications</Text>
+          <View style={styles.list}>
+            <NotificationSwitches />
+          </View>
+        </View>
         <FormError message={error} />
         <Button label="Log out" variant="secondary" onPress={logOut} />
       </View>

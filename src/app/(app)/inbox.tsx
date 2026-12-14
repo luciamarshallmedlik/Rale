@@ -15,6 +15,7 @@ import {
   isOfferKind,
   isModerationKind,
   isSocialKind,
+  occasionMatchMessage,
   isTaxKind,
   markNotificationsRead,
   type Notification,
@@ -126,6 +127,8 @@ function NotificationRow({ notification, now, userId }: { notification: Notifica
           : null,
       photo: listing?.front_photo_path,
     };
+  } else if (kind === "occasion_match") {
+    content = listing ? { message: occasionMatchMessage(listing.title, notification.note), link: `/listing/${listing.id}`, photo: listing.front_photo_path } : null;
   } else if (kind === "price_drop") {
     content = listing
       ? { message: priceDropMessage(listing.title, notification.price_pence), link: `/listing/${listing.id}`, photo: listing.front_photo_path }

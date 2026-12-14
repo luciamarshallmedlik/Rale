@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Settings from "@/app/(app)/settings";
+import { getMutedKinds, setMuted } from "@/lib/notifications";
 import { getRulesPublic, setRulesPublic } from "@/lib/rules";
 import { supabase } from "@/lib/supabase";
 
@@ -14,9 +15,12 @@ jest.mock("@/lib/session", () => ({
   }),
 }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("@/lib/notifications", () => ({ ...jest.requireActual("@/lib/notifications"), getMutedKinds: jest.fn(), setMuted: jest.fn() }));
 jest.mock("@/lib/rules", () => ({ getRulesPublic: jest.fn(), setRulesPublic: jest.fn() }));
 
 beforeEach(() => {
+  jest.mocked(getMutedKinds).mockResolvedValue({ ok: true, value: new Set(["post_liked"]) });
+  jest.mocked(setMuted).mockResolvedValue({ ok: true, value: null });
   jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: false });
   jest.mocked(setRulesPublic).mockResolvedValue({ ok: true, value: null });
 });
@@ -85,4 +89,30 @@ test("if publishing fails, the switch goes back and says why", async () => {
   await fireEvent(publish, "valueChange", true);
   expect(await screen.findByText("We couldn't save that. Check your connection and try again.")).toBeOnTheScreen();
   expect(publish).toHaveProp("value", false);
+});
+
+test("Settings → Notifications switches social notifications and occasion matches on and off", async () => {
+  await render(<Settings />);
+
+  const likes = await screen.findByLabelText("Likes on my posts");
+  expect(likes).toHaveProp("value", false);
+  const matches = screen.getByLabelText("New pieces for my occasions");
+  expect(matches).toHaveProp("value", true);
+
+  await fireEvent(matches, "valueChange", false);
+  expect(setMuted).toHaveBeenCalledWith("occasion_match", true);
+  expect(matches).toHaveProp("value", false);
+  await fireEvent(likes, "valueChange", true);
+  expect(setMuted).toHaveBeenCalledWith("post_liked", false);
+  expect(screen.getByText("Notifications about orders, payments and disputes always arrive.")).toBeOnTheScreen();
+});
+
+test("if a notification setting can't be saved, the switch goes back and says why", async () => {
+  jest.mocked(setMuted).mockResolvedValue({ ok: false, message: "We couldn't save that. Check your connection and try again." });
+  await render(<Settings />);
+
+  const followers = await screen.findByLabelText("New followers");
+  await fireEvent(followers, "valueChange", false);
+  expect(await screen.findByText("We couldn't save that. Check your connection and try again.")).toBeOnTheScreen();
+  expect(followers).toHaveProp("value", true);
 });

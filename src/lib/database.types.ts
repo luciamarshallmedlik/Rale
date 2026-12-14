@@ -1165,6 +1165,30 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_mutes: {
+        Row: {
+          kind: Database["public"]["Enums"]["notification_kind"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: Database["public"]["Enums"]["notification_kind"]
+          user_id?: string
+        }
+        Update: {
+          kind?: Database["public"]["Enums"]["notification_kind"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_mutes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           actor_id: string | null
@@ -3074,6 +3098,19 @@ export type Database = {
         Args: { p_buyer_id: string; p_except: string; p_listing_id: string }
         Returns: boolean
       }
+      listing_matches_occasion: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["listings"]["Row"],
+            Database["public"]["Tables"]["listings"]["ComputedFields"]
+          >
+          o: Omit<
+            Database["public"]["Tables"]["occasions"]["Row"],
+            Database["public"]["Tables"]["occasions"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       log_admin_action: {
         Args: {
           p_action: string
@@ -3738,6 +3775,7 @@ export type Database = {
         | "comment_replied"
         | "post_published"
         | "post_removed"
+        | "occasion_match"
       offer_status: "pending" | "countered" | "accepted" | "declined"
       order_status:
         | "awaiting_payment"
@@ -3978,6 +4016,7 @@ export const Constants = {
         "comment_replied",
         "post_published",
         "post_removed",
+        "occasion_match",
       ],
       offer_status: ["pending", "countered", "accepted", "declined"],
       order_status: [

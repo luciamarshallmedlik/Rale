@@ -220,6 +220,43 @@ export function priceDropMessage(title: string, pricePence: number | null): stri
   return pricePence === null ? `${title}, which you saved, is cheaper now.` : `${title}, which you saved, is now ${formatPrice(pricePence)}.`;
 }
 
+/** N1: a new piece matches one of my occasions. The notification keeps the occasion's name as it was. */
+export function occasionMatchMessage(title: string, occasion: string | null): string {
+  return occasion ? `A new piece for ${occasion}: ${title}.` : `A new piece for one of your occasions: ${title}.`;
+}
+
+/** N1: the notifications I can switch off in Settings. Orders, payments, disputes and RALE's decisions always arrive. */
+export const MUTABLE_NOTIFICATIONS = [
+  { kind: "new_follower", label: "New followers" },
+  { kind: "followed_post", label: "New posts from people I follow" },
+  { kind: "post_liked", label: "Likes on my posts" },
+  { kind: "post_commented", label: "Comments on my posts" },
+  { kind: "comment_replied", label: "Replies to my comments" },
+  { kind: "occasion_match", label: "New pieces for my occasions" },
+] as const;
+export type MutableKind = (typeof MUTABLE_NOTIFICATIONS)[number]["kind"];
+
+export async function getMutedKinds(): Promise<Result<Set<string>>> {
+  const { data, error } = await supabase.from("notification_mutes").select("kind");
+  if (error) {
+    console.error("Loading notification settings failed", error);
+    return { ok: false, message: "We couldn't load your notification settings. Try again." };
+  }
+  return { ok: true, value: new Set(data.map((row) => row.kind)) };
+}
+
+export async function setMuted(kind: MutableKind, muted: boolean): Promise<Result<null>> {
+  const { error } = muted
+    ? await supabase.from("notification_mutes").insert({ kind })
+    : await supabase.from("notification_mutes").delete().eq("kind", kind);
+  // Muting twice (two taps, two devices) already leaves it muted.
+  if (error && error.code !== "23505") {
+    console.error("Changing notification settings failed", error);
+    return { ok: false, message: "We couldn't save that. Check your connection and try again." };
+  }
+  return { ok: true, value: null };
+}
+
 /** What a tax notification (T6) says in the inbox. */
 export function taxMessage(kind: TaxKind): string {
   return kind === "tax_payouts_held"
@@ -250,7 +287,7 @@ export function offerMessage(kind: OfferKind, offer: NotifiedOffer, isSeller: bo
 }
 
 /** What an order notification says in the inbox. */
-export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind | ModerationKind | SocialKind | "price_drop">, order: NotifiedOrder): string {
+export function notificationMessage(kind: Exclude<Notification["kind"], OfferKind | TaxKind | ModerationKind | SocialKind | "price_drop" | "occasion_match">, order: NotifiedOrder): string {
   const speed = order.delivery_speed === "same_day" ? "same day" : "next day";
   switch (kind) {
     case "sale":
