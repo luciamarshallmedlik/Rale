@@ -5,9 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
+import { CreatorPosts } from "@/components/creator-posts";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { PublicPieces } from "@/components/public-pieces";
+import { PublishedRules } from "@/components/published-rules";
 import { colors, fonts, radius } from "@/constants/theme";
+import { type FollowSummary, getFollowSummary, setFollowing } from "@/lib/follows";
+import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
 import { useSession } from "@/lib/session";
 
@@ -72,12 +77,149 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-      {isOwn ? <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} /> : null}
+      <FollowRow profileId={profile.id} myId={ownProfile?.id} isOwn={isOwn} />
+      {isOwn ? (
+        <>
+          <Button label="New post" onPress={() => router.push("/new-post")} />
+          <Button label="Edit profile" variant="secondary" onPress={() => router.push("/edit-profile")} />
+        </>
+      ) : (
+        <>
+          <BlockButton userId={profile.id} username={profile.username} />
+          <Button
+            label="Report"
+            variant="secondary"
+            onPress={() => router.push({ pathname: "/report", params: { kind: "profile", id: profile.id, name: `@${profile.username}` } })}
+          />
+        </>
+      )}
+      <PublishedRules ownerId={profile.id} />
+      <PublicPieces ownerId={profile.id} />
+      <CreatorPosts authorId={profile.id} isOwn={isOwn} />
     </ScrollView>
   );
 }
 
+/** P4 and P9: follower counts, and a Follow button on other people's profiles. */
+function FollowRow({ profileId, myId, isOwn }: { profileId: string; myId: string | undefined; isOwn: boolean }) {
+  const [summary, setSummary] = useState<FollowSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    getFollowSummary(profileId, myId).then((result) => {
+      if (current) {
+        setError(result.ok ? null : result.message);
+        setSummary(result.ok ? result.value : null);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [profileId, myId]);
+
+  async function toggle() {
+    if (!summary || !myId) {
+      return;
+    }
+    const follow = !summary.followedByMe;
+    setBusy(true);
+    setError(null);
+    const result = await setFollowing(myId, profileId, follow);
+    setBusy(false);
+    if (!result.ok) {
+      return setError(result.message);
+    }
+    setSummary({ ...summary, followedByMe: follow, followers: summary.followers + (follow ? 1 : -1) });
+  }
+
+  if (!summary) {
+    return <FormError message={error} />;
+  }
+  return (
+    <View style={styles.follow}>
+      <Text style={styles.counts}>
+        {summary.followers} {summary.followers === 1 ? "follower" : "followers"} · {summary.following} following
+      </Text>
+      {isOwn || !myId ? null : (
+        <Button label={summary.followedByMe ? "Following" : "Follow"} variant={summary.followedByMe ? "secondary" : "primary"} onPress={toggle} busy={busy} />
+      )}
+      <FormError message={error} />
+    </View>
+  );
+}
+
+/** A7: block or unblock someone from their profile. Blocking asks first and says what it does. */
+function BlockButton({ userId, username }: { userId: string; username: string }) {
+  const [blocked, setBlockedState] = useState<boolean | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    isBlockedByMe(userId).then((result) => {
+      if (current) {
+        setError(result.ok ? null : result.message);
+        setBlockedState(result.ok ? result.value : null);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [userId]);
+
+  async function change(block: boolean) {
+    setBusy(true);
+    setError(null);
+    const result = await setBlocked(userId, block);
+    setBusy(false);
+    setConfirming(false);
+    if (!result.ok) {
+      return setError(result.message);
+    }
+    setBlockedState(block);
+  }
+
+  if (blocked === null) {
+    return <FormError message={error} />;
+  }
+  return (
+    <View style={styles.block}>
+      {confirming ? (
+        <>
+          <Text style={styles.bio}>
+            Block @{username}? They won&apos;t be able to see your profile or listings, message you or make offers. They aren&apos;t told.
+          </Text>
+          <Button label="Block" onPress={() => change(true)} busy={busy} />
+          <Button label="Cancel" variant="secondary" onPress={() => setConfirming(false)} />
+        </>
+      ) : blocked ? (
+        <Button label="Unblock" variant="secondary" onPress={() => change(false)} busy={busy} />
+      ) : (
+        <Button label="Block" variant="secondary" onPress={() => setConfirming(true)} />
+      )}
+      <FormError message={error} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  follow: {
+    alignItems: "center",
+    gap: 10,
+  },
+  counts: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.muted,
+  },
+  block: {
+    alignSelf: "stretch",
+    gap: 10,
+    marginTop: 12,
+  },
   centred: {
     flex: 1,
     alignItems: "center",

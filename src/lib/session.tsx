@@ -28,32 +28,45 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadProfile = useCallback(async (userId: string | undefined) => {
+  /** Loads the profile for a user. Returns false, changing nothing, if a newer sign in change came first. */
+  const loadProfile = useCallback(async (userId: string | undefined, isCurrent: () => boolean = () => true) => {
     if (!userId) {
       setProfile(null);
-      return;
+      return true;
     }
     const result = await getProfileById(userId);
+    if (!isCurrent()) {
+      return false;
+    }
     if (!result.ok) {
       setLoadError("We couldn't load your account. Check your connection and try again.");
-      return;
+      return true;
     }
     setLoadError(null);
     setProfile(result.value);
+    return true;
   }, []);
 
   useEffect(() => {
+    // Counts sign in changes, so a slow profile load can't overwrite a newer one.
+    let latest = 0;
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      // Supabase advises against awaiting other Supabase calls inside this callback.
-      setTimeout(() => {
-        loadProfile(nextSession?.user.id).finally(() => setIsLoading(false));
+      const change = ++latest;
+      // Supabase advises against awaiting other Supabase calls inside this callback. The session and its profile
+      // are shown together, so an account that has a profile never flashes the finish your profile screen.
+      setTimeout(async () => {
+        if (await loadProfile(nextSession?.user.id, () => change === latest)) {
+          setSession(nextSession);
+          setIsLoading(false);
+        }
       }, 0);
     });
     return () => subscription.subscription.unsubscribe();
   }, [loadProfile]);
 
-  const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session]);
+  const refreshProfile = useCallback(async () => {
+    await loadProfile(session?.user.id);
+  }, [loadProfile, session]);
 
   return (
     <SessionContext value={{ session, profile, isLoading, loadError, refreshProfile }}>

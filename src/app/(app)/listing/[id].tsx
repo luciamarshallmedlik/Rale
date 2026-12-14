@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AddToBag } from "@/components/add-to-bag";
 import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { FitCheckPanel } from "@/components/fit-check";
 import { ListingGrid } from "@/components/listing-grid";
+import { MessageButton } from "@/components/message-button";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   deliveryLabel,
@@ -16,12 +19,15 @@ import {
   getListing,
   getMoreLikeThis,
   getPostagePrices,
+  isBusinessSeller,
   type ListingDetail,
   type ListingSummary,
   photoUrl,
   type PostagePrices,
 } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
+import { brandTagLabel, recordListingView } from "@/lib/seller";
+import { useSession } from "@/lib/session";
 
 type LoadState =
   | { status: "loading" }
@@ -35,6 +41,7 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [loaded, setLoaded] = useState<LoadedFor | null>(null);
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
+  const userId = useSession().session?.user.id;
   const insets = useSafeAreaInsets();
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
 
@@ -45,6 +52,7 @@ export default function ListingScreen() {
         setLoaded({ id, state });
       }
     });
+    recordListingView(id);
     return () => {
       current = false;
     };
@@ -95,8 +103,37 @@ export default function ListingScreen() {
             {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
             {listing.status === "sold" ? <Text style={styles.sold}>Sold</Text> : null}
           </View>
+          {listing.status === "live" && listing.seller_id !== userId ? (
+            <>
+              <AddToBag listingId={listing.id} />
+              <View style={styles.links}>
+                <Pressable accessibilityRole="link" onPress={() => router.push(`/make-offer/${listing.id}`)} style={styles.offerLink}>
+                  <Text style={styles.offerLinkText}>Make an offer</Text>
+                </Pressable>
+                <MessageButton about={{ listingId: listing.id }} label="Message" asLink />
+              </View>
+            </>
+          ) : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
+          {listing.seller_id !== userId ? <FitCheckPanel listingId={listing.id} /> : null}
+          {listing.status === "live" && userId ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: "/create-outfit", params: { listing: listing.id } })}
+            >
+              <Text style={styles.reportLink}>Create an outfit</Text>
+            </Pressable>
+          ) : null}
           <FormError message={saveError} />
+          {listing.seller_id !== userId ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: "/report", params: { kind: "listing", id: listing.id, name: listing.title } })}
+            >
+              <Text style={styles.reportLink}>Report this listing</Text>
+            </Pressable>
+          ) : null}
+          {brandTagLabel(listing.brand_tag) ? <Text style={styles.brandTag}>{brandTagLabel(listing.brand_tag)}</Text> : null}
           <View style={styles.facts}>
             <Fact label="Size" value={listing.size} />
             <Fact label="Brand" value={listing.brand?.name} />
@@ -105,6 +142,16 @@ export default function ListingScreen() {
             <Fact label="Fabric" value={listing.fabric} />
           </View>
           {listing.description ? <Text style={styles.text}>{listing.description}</Text> : null}
+          {listing.seller && isBusinessSeller(listing.seller) ? (
+            <View style={styles.postage}>
+              <Text style={styles.sectionTitle}>Returns</Text>
+              <Text style={styles.text}>
+                {listing.no_change_of_mind_return
+                  ? "Sold by a business, but this piece can't be returned for a change of mind, by law. You're still covered if it isn't as described."
+                  : "Sold by a business, so you can return it within 14 days of delivery for any reason. You pay the return postage, taken off your refund."}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.postage}>
             <Text style={styles.sectionTitle}>UK postage</Text>
             {listing.delivery_speeds.map((speed) => (
@@ -150,6 +197,7 @@ function SellerRow({ seller }: { seller: NonNullable<ListingDetail["seller"]> })
       <Avatar path={seller.avatar_path} name={seller.display_name} size={32} />
       <Text style={styles.sellerName}>{seller.display_name}</Text>
       {seller.is_verified_brand ? <Text style={styles.badge}>Brand</Text> : null}
+      {!seller.is_verified_brand && seller.seller_kind === "business" ? <Text style={styles.badge}>Business</Text> : null}
     </Pressable>
   );
 }
@@ -167,6 +215,38 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 const styles = StyleSheet.create({
+  brandTag: {
+    alignSelf: "flex-start",
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.ink,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  reportLink: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.muted,
+    textDecorationLine: "underline",
+  },
+  links: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 18,
+  },
+  offerLink: {
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  offerLinkText: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    textDecorationLine: "underline",
+    color: colors.ink,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

@@ -1,0 +1,112 @@
+import type { Database } from "@/lib/database.types";
+import { NO_FILTERS, PRICE_RANGES, type Result, type ShopFilters, type SoldBy } from "@/lib/listings";
+import { supabase } from "@/lib/supabase";
+
+type OccasionRow = Database["public"]["Tables"]["occasions"]["Row"];
+type OccasionChanges = Database["public"]["Tables"]["occasions"]["Update"];
+
+export type Occasion = { id: string; name: string; filters: ShopFilters };
+
+const OCCASION_COLUMNS =
+  "id, name, query, sold_by, sizes, min_price_pence, max_price_pence, colours, fabrics, brand_ids, conditions, delivery_speeds";
+const SAVE_ERROR = "We couldn't save your occasion. Try again.";
+
+export const MAX_NAME_LENGTH = 40;
+
+function isSoldBy(value: string): value is SoldBy {
+  return value === "everyone" || value === "individuals" || value === "brands";
+}
+
+function toOccasion(row: Omit<OccasionRow, "user_id" | "created_at">): Occasion {
+  return {
+    id: row.id,
+    name: row.name,
+    filters: {
+      query: row.query,
+      soldBy: isSoldBy(row.sold_by) ? row.sold_by : NO_FILTERS.soldBy,
+      sizes: row.sizes,
+      priceRange:
+        PRICE_RANGES.find(
+          (range) => (range.minPence ?? null) === row.min_price_pence && (range.maxPence ?? null) === row.max_price_pence,
+        ) ?? null,
+      colours: row.colours,
+      fabrics: row.fabrics,
+      brandIds: row.brand_ids,
+      conditions: row.conditions,
+      deliverySpeeds: row.delivery_speeds,
+    },
+  };
+}
+
+function toColumns(filters: ShopFilters): OccasionChanges {
+  return {
+    query: filters.query.trim(),
+    sold_by: filters.soldBy,
+    sizes: filters.sizes,
+    min_price_pence: filters.priceRange?.minPence ?? null,
+    max_price_pence: filters.priceRange?.maxPence ?? null,
+    colours: filters.colours,
+    fabrics: filters.fabrics,
+    brand_ids: filters.brandIds,
+    conditions: filters.conditions,
+    delivery_speeds: filters.deliverySpeeds,
+  };
+}
+
+function saveFailure(error: { code: string; message: string }, action: string): Result<never> {
+  if (error.code === "23505") {
+    return { ok: false, message: "You already have an occasion with that name." };
+  }
+  if (error.code === "54000") {
+    return { ok: false, message: error.message };
+  }
+  console.error(`${action} failed`, error);
+  return { ok: false, message: SAVE_ERROR };
+}
+
+export async function getOccasions(): Promise<Result<Occasion[]>> {
+  const { data, error } = await supabase.from("occasions").select(OCCASION_COLUMNS).order("created_at");
+  if (error) {
+    console.error("Loading occasions failed", error);
+    return { ok: false, message: "We couldn't load your occasions. Try again." };
+  }
+  return { ok: true, value: data.map(toOccasion) };
+}
+
+/** A new occasion starts from the filters given: D5 passes the ones from my Fitting. */
+export async function createOccasion(name: string, filters: ShopFilters = NO_FILTERS): Promise<Result<Occasion>> {
+  const { data, error } = await supabase
+    .from("occasions")
+    .insert({ name: name.trim(), ...toColumns(filters) })
+    .select(OCCASION_COLUMNS)
+    .single();
+  if (error) {
+    return saveFailure(error, "Creating occasion");
+  }
+  return { ok: true, value: toOccasion(data) };
+}
+
+async function updateOccasion(id: string, changes: OccasionChanges, action: string): Promise<Result<null>> {
+  const { error } = await supabase.from("occasions").update(changes).eq("id", id);
+  if (error) {
+    return saveFailure(error, action);
+  }
+  return { ok: true, value: null };
+}
+
+export function renameOccasion(id: string, name: string): Promise<Result<null>> {
+  return updateOccasion(id, { name: name.trim() }, "Renaming occasion");
+}
+
+export function saveOccasionFilters(id: string, filters: ShopFilters): Promise<Result<null>> {
+  return updateOccasion(id, toColumns(filters), "Saving occasion filters");
+}
+
+export async function deleteOccasion(id: string): Promise<Result<null>> {
+  const { error } = await supabase.from("occasions").delete().eq("id", id);
+  if (error) {
+    console.error("Removing occasion failed", error);
+    return { ok: false, message: "We couldn't remove that occasion. Try again." };
+  }
+  return { ok: true, value: null };
+}

@@ -36,7 +36,7 @@ Each outside service sits behind one module in the codebase, so going live in M4
 |---|---|---|
 | AI (capture drafts, wardrobe, rules) | Real from the start | No change |
 | Stripe | Test mode: test cards, no real money | Live keys |
-| CitySprint | A simulator in the admin app that moves an order through collection, delivery and failed delivery | Real API and tracking updates |
+| CitySprint | A simulator in the admin app that moves an order through collection, delivery and failed delivery. Until the admin app exists (T2), a script sends the same signed updates (`scripts/courier-update.sh`). | Real API and tracking updates |
 | Email | Not sent. In-app notifications only. Supabase "Confirm email" is off. | Real emails, and "Confirm email" back on |
 | Push notifications | Real on test builds | No change |
 | Automated content checks (P3) | Off. All reported content goes to the manual queue. | Real checks before publishing |
@@ -55,6 +55,7 @@ Everyone signs up with **one type of profile**. Any user can browse, buy, sell, 
 |---|---|---|
 | **Individual seller** | Declared when you first set up selling | Change-of-mind returns don't apply to your sales. |
 | **Business seller** | Declared when you first set up selling | Buyers get the legal 14-day right to cancel. You're labelled "Business" on listings. |
+| **Verified seller** | Requested by any seller, approved by an Admin | Can offer same day delivery. |
 | **Verified brand** | Requested by the user, approved by an Admin | "Brand" badge, appears under the Brands filter, can use the Archive, Sample and Unworn return tags. Always a business seller. |
 | **Moderator** | Given by an Admin | Uses the admin app to review reports and verification requests. |
 | **Admin** | Given by an Admin | Everything a Moderator can do, plus disputes, refunds, bans, the banned-brands list, campaigns, feed weights and team management. |
@@ -77,10 +78,17 @@ These values are stored as server-side settings so they can change without an ap
 | Delivery provider | CitySprint only |
 | Delivery speeds | Same day (London only), next day and standard (all UK) |
 | UK postage | Same day £7.99, next day £4.99, standard £3.50 (*placeholder* until CitySprint confirms rates) |
-| Same-day confirm deadline | 2 hours after the order, and before 2pm (*placeholder*) |
-| Next-day and standard confirm deadline | 48 hours after the order |
-| Missed same-day deadline | Order switches to next day, and the buyer is refunded the postage difference |
-| No seller response | Order cancelled 48 hours after it was placed, and the buyer gets a full refund |
+| Confirm hours | Same-day and next-day response times count only the hours between 8am and 8pm, London time |
+| Same-day ordering | Until 2pm, London time. Only verified sellers and verified brands can offer same day. |
+| Same-day request | The seller has 2 hours (in confirm hours), and no later than 2pm, to accept or decline |
+| Next-day request | The seller has 5 hours (in confirm hours) to accept or decline. Only for pieces the seller has switched next day on for. |
+| Paying for an accepted request | 1 hour after the seller accepts (same day: and before 2pm) |
+| Standard confirm deadline | 72 hours after the order |
+| Collection windows | 2 hours, starting between 8am and 6pm, at least an hour ahead. Same day: today, starting by 4pm. Next day: today or tomorrow. Standard: the next 3 days. (*placeholder* until CitySprint confirms) |
+| Drop off | At a CitySprint service centre, by the end of today for same day, or tomorrow otherwise (*placeholder* until CitySprint confirms) |
+| Arrival date | Counted from the day the parcel is collected or due to be dropped off, and updated when the seller confirms |
+| Unanswered request | The request lapses, the buyer is notified and can check out with standard instead, and it's recorded on the seller's account |
+| No seller response (standard) | Order cancelled 72 hours after it was placed, the buyer gets a full refund and is notified, and it's recorded on the seller's account |
 | Offer expiry | 48 hours |
 | Accepted offer hold | 24 hours |
 | Dispute window | 2 days after delivery |
@@ -132,7 +140,7 @@ As a user, I want to delete my account and my data.
 
 **A6 [M1] Download my data**
 As a user, I want a copy of my data.
-- I can request an export from Settings, and I get a download link by email within 30 days.
+- I can download an export of my data straight from Settings, as one file.
 
 **A7 [M1] Block a user**
 As a user, I want to block someone.
@@ -250,6 +258,8 @@ As a buyer, I want to collect pieces before paying.
 **C2 [M1] Checkout**
 As a buyer, I want to pay quickly and safely.
 - I choose a delivery address and a delivery speed that the seller offers for every piece in this checkout.
+- Standard: I pay straight away.
+- Same day and next day: I send the seller a request instead of paying. The pieces are held for me while they decide. When the seller accepts (and books the collection or drop off at the same time), I'm notified and pay within 1 hour. If they decline or don't answer in time, I'm notified and can check out with standard instead.
 - I see the items total, postage, buyer protection fee and order total before paying.
 - I can pay with Apple Pay, Google Pay or card, through Stripe.
 - The server calculates every price, fee and total. The app never sends the price to charge.
@@ -280,8 +290,9 @@ As RALE, we want payment events handled safely.
 ### 4.5 Delivery and order tracking
 
 **O1 [M1] Seller is told about a sale**
-As a seller, I want to know straight away when something sells.
-- I get a push notification, an in-app notification and an email with the order details and my confirm deadline.
+As a seller, I want to know straight away when something sells, or when a buyer asks for same day or next day.
+- I get a push notification, an in-app notification and an email with the order details and my deadline.
+- For a same-day or next-day request, I accept by booking the collection or choosing drop off (O2), or I decline.
 
 **O2 [M1] Seller arranges collection or drop-off**
 As a seller, I want to choose how my parcel goes.
@@ -292,9 +303,10 @@ As a seller, I want to choose how my parcel goes.
 
 **O3 [M1] Missed deadlines**
 As a buyer, I want RALE to step in if a seller is slow.
-- If a same-day order isn't confirmed by the same-day deadline, it switches to next day. I'm refunded the postage difference and told the new arrival date.
-- If the seller hasn't confirmed 48 hours after the order, it's cancelled automatically. I'm refunded in full (items, postage and fee) and notified.
-- Each missed deadline is recorded on the seller's account and is visible to Admins.
+- If a same-day or next-day request isn't answered in time, it lapses, the pieces go back on sale, and I'm notified so I can check out with standard instead.
+- If an accepted request isn't paid for in time, it lapses and the pieces go back on sale.
+- If a standard order isn't confirmed 72 hours after it was placed, it's cancelled automatically. I'm refunded in full (items, postage and fee) and notified.
+- Each unanswered request and missed deadline is recorded on the seller's account and is visible to Admins. Declined requests aren't.
 
 **O4 [M1] Tracking**
 As a buyer and seller, I want to see where the order is.
@@ -318,6 +330,9 @@ As a buyer, I want to offer a lower price.
 - The seller can accept, counter or decline. I can accept or decline a counter.
 - An offer or counter expires after 48 hours.
 - An accepted offer holds the piece at that price for me for 24 hours. After that, the hold ends and the listing returns to its normal price.
+- I can have one open offer on a piece at a time. The seller can counter once, between my offer and the price.
+- The seller's lowest offer is never shown to buyers.
+- While a piece is held for someone else, no one else's offer on it can be accepted.
 
 **M2 [M1] Messages**
 As a buyer or seller, I want to ask and answer questions.
@@ -325,6 +340,7 @@ As a buyer or seller, I want to ask and answer questions.
 - When a message seems to include a phone number, email or payment link, the sender sees a warning that paying outside RALE isn't protected.
 - I can report a message or block the sender.
 - Admins can read a conversation when it's linked to a report or dispute.
+- Blocking someone from a conversation stops messages both ways and stops their offers on my pieces. The rest of blocking comes with A7.
 
 ### 4.7 Returns and disputes
 
@@ -345,6 +361,7 @@ As a buyer, I want help when a piece isn't as described.
 As a seller, I want to resolve a dispute myself.
 - I have 2 days to accept a return, offer a partial refund, or reply with my side and photos.
 - If I don't respond in 2 days, the buyer wins automatically, and the buyer can return the piece for a full refund.
+- A return after a dispute goes by a courier the buyer books in the app, collected from the buyer and taken to the seller's address. Once it's delivered back, the buyer gets the item price and the original postage back. The buyer protection fee (5% + 70p) is never refunded and stays with RALE. The seller isn't paid for the piece and is charged the original postage, taken off their next payouts. Until RALE decides otherwise, RALE pays the return postage. If the buyer doesn't book the return within 10 days, the dispute closes and the seller is paid.
 
 **R4 [M1] Escalate to RALE**
 As a buyer or seller, I want a person to decide when we disagree.
@@ -395,6 +412,7 @@ As a user, I want a feed of content and pieces I'll like.
 - Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (pieces, images, long form, shorts, audio, articles, guides).
 - For you ranks posts and listings with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
 - Content I skip quickly counts less for me in future.
+  - For now, a quick skip is opening a post and leaving within 3 seconds. Matches with accepted rules join the formula with rules (M3), and watched to the end with video posts.
 - Reported content that's under review, hidden content, and content from blocked or suspended users never appears.
 - Admins can change the weights in the formula without an app release.
 - Behaviour tests cover the formula, for example "a user who saved two linen pieces sees more linen".
@@ -510,7 +528,10 @@ As RALE, we want sellers to declare their status correctly.
 
 **T6 [M1] HMRC reporting data**
 As RALE, we want to meet HMRC's reporting rules for platforms.
-- RALE collects the tax details required from sellers, through Stripe payout setup or a form.
+- When a seller reaches HMRC's reporting threshold in a calendar year (30 sales or £1,700 in sales, London time), they're told in the app and asked for their legal first and last name, National Insurance number or UTR and home address. Date of birth comes from sign up.
+- Sales count at what the seller kept: a sale refunded in full doesn't count, and partial refunds and change-of-mind returns come off the total.
+- Reminders follow a week apart, twice. A week after the second, their payouts are held until they give their details.
+- Tax details are private: only the seller and RALE can see them.
 - Admins can export the annual report of sellers above HMRC's thresholds.
 
 ### 4.12 Platforms

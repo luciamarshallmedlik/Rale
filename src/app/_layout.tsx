@@ -1,4 +1,3 @@
-import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque";
 import { InstrumentSerif_400Regular_Italic } from "@expo-google-fonts/instrument-serif";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -10,7 +9,6 @@ import { SessionProvider, useSession } from "@/lib/session";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    BricolageGrotesque_700Bold,
     InstrumentSerif_400Regular_Italic,
     [fonts.body]: require("../../assets/fonts/ClashDisplay-Medium.ttf"),
   });
@@ -53,7 +51,11 @@ function RootNavigator() {
         <Stack.Screen name="(app)" />
         <Stack.Screen name="capture" options={{ gestureEnabled: false }} />
         <Stack.Screen name="drafts" />
+        <Stack.Screen name="fitting" />
+        <Stack.Screen name="wardrobe-drafts" />
+        <Stack.Screen name="wardrobe-piece/[id]" />
         <Stack.Screen name="edit-listing/[id]" />
+        <Stack.Screen name="admin" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasProfile}>
         <Stack.Screen name="finish-profile" />
@@ -61,6 +63,7 @@ function RootNavigator() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      <Stack.Screen name="reset-password" />
     </Stack>
   );
 }

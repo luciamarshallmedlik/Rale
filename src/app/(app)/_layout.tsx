@@ -48,6 +48,33 @@ export default function AppLayout() {
       <Tabs.Screen name="profile/[username]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="edit-profile" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="listing/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="bag" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="checkout/[sellerId]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="order/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="payouts" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="inbox" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="sale/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="purchases" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="make-offer/[listingId]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="offer/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="conversation/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="report-problem/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="dispute/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="seller-kind" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="tax-details" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="blocked-accounts" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="account" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="addresses" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="payment-methods" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="delete-account" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="report" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="new-post" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="post/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="campaign/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="brand-verification" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="my-data" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="return/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="create-outfit" options={{ tabBarItemStyle: NO_BUTTON }} />
     </Tabs>
   );
 }

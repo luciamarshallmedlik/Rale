@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 export type Draft = {
   id: string;
   status: Database["public"]["Enums"]["listing_status"];
+  ai_status: string | null;
   title: string;
   brand_id: number | null;
   category: string | null;
@@ -18,10 +19,12 @@ export type Draft = {
   delivery_speeds: DeliverySpeed[];
   front_photo_path: string | null;
   back_photo_path: string | null;
+  no_change_of_mind_return: boolean;
+  brand_tag: string | null;
   brand: { name: string; is_banned: boolean } | null;
 };
 
-export type DraftChanges = Omit<Draft, "id" | "status" | "front_photo_path" | "back_photo_path" | "brand">;
+export type DraftChanges = Omit<Draft, "id" | "status" | "ai_status" | "front_photo_path" | "back_photo_path" | "brand" | "no_change_of_mind_return" | "brand_tag">;
 
 export type Brand = { id: number; name: string; is_banned: boolean };
 
@@ -34,7 +37,7 @@ export type DraftOptions = {
 };
 
 const DRAFT_COLUMNS =
-  "id, status, title, brand_id, category, size, colours, fabric, condition, description, price_pence, delivery_speeds, front_photo_path, back_photo_path, brand:brands(name, is_banned)";
+  "id, status, ai_status, title, brand_id, category, size, colours, fabric, condition, description, price_pence, delivery_speeds, front_photo_path, back_photo_path, no_change_of_mind_return, brand_tag, brand:brands(name, is_banned)";
 const LOAD_ERROR = "We couldn't load your drafts. Check your connection and try again.";
 const SAVE_ERROR = "We couldn't save that. Check your connection and try again.";
 

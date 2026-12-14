@@ -14,9 +14,11 @@ type Props = {
   onChangeSettings: (settings: SellerSettings) => void;
 };
 
+const NOT_VERIFIED = "Same day is only for verified sellers. You can offer next day and standard.";
+const LONDON_NOTE = "Same day is for pieces collected in London. Add the address couriers collect from.";
 const NOT_LONDON = "That address isn't in London, so same day isn't available. You can still offer next day and standard.";
 
-/** S5: next day and standard for everyone; same day once the seller's collection address is in London. */
+/** S5: next day and standard for everyone; same day for verified sellers whose collection address is in London. */
 export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSettings }: Props) {
   const [editingAddress, setEditingAddress] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -24,6 +26,8 @@ export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSetti
   function toggle(speed: DeliverySpeed) {
     if (speeds.includes(speed)) {
       onChangeSpeeds(speeds.filter((value) => value !== speed));
+    } else if (speed === "same_day" && !settings.can_offer_same_day) {
+      setNotice(NOT_VERIFIED);
     } else if (speed === "same_day" && !settings.collection_in_london) {
       setNotice(null);
       setEditingAddress(true);
@@ -40,7 +44,7 @@ export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSetti
       collection_postcode: formatPostcode(address.postcode),
       collection_in_london: inLondon,
     });
-    if (inLondon && !speeds.includes("same_day")) {
+    if (inLondon && settings.can_offer_same_day && !speeds.includes("same_day")) {
       onChangeSpeeds([...speeds, "same_day"]);
     } else if (!inLondon) {
       onChangeSpeeds(speeds.filter((value) => value !== "same_day"));
@@ -77,11 +81,13 @@ export function DeliverySpeeds({ speeds, onChangeSpeeds, settings, onChangeSetti
 
 type AddressFormProps = {
   settings: SellerSettings;
+  note?: string;
   onSaved: (address: CollectionAddress, inLondon: boolean) => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 };
 
-function AddressForm({ settings, onSaved, onCancel }: AddressFormProps) {
+/** The address couriers collect from. Saving it says whether it's in London. */
+export function AddressForm({ settings, note = LONDON_NOTE, onSaved, onCancel }: AddressFormProps) {
   const [address, setAddress] = useState<CollectionAddress>({
     address: settings.collection_address ?? "",
     town: settings.collection_town ?? "",
@@ -105,7 +111,7 @@ function AddressForm({ settings, onSaved, onCancel }: AddressFormProps) {
   return (
     <View style={styles.form}>
       <Text style={styles.formLabel}>Collection address</Text>
-      <Text style={styles.note}>Same day is for pieces collected in London. Add the address couriers collect from.</Text>
+      <Text style={styles.note}>{note}</Text>
       <TextInput
         accessibilityLabel="Address"
         placeholder="Address"
@@ -140,9 +146,11 @@ function AddressForm({ settings, onSaved, onCancel }: AddressFormProps) {
       </View>
       <FormError message={error} />
       <View style={styles.formButtons}>
-        <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
+        {onCancel ? (
+          <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
+            <Text style={styles.cancelText}>Cancel</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: busy, busy }}

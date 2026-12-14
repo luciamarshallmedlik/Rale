@@ -10,11 +10,12 @@ export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 export type ListingSummary = Pick<
   ListingRow,
   "id" | "title" | "price_pence" | "size" | "delivery_speeds" | "front_photo_path" | "status"
->;
+> &
+  Partial<Pick<ListingRow, "removed_at">>;
 
-export type ListingDetail = Omit<ListingRow, "ai_status"> & {
+export type ListingDetail = Omit<ListingRow, "ai_status" | "ai_started_at"> & {
   brand: { name: string } | null;
-  seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean } | null;
+  seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean; seller_kind: SellerKind | null } | null;
 };
 
 export type PriceRange = { label: string; minPence?: number; maxPence?: number };
@@ -38,10 +39,14 @@ export type ShopFilters = {
   sizes: string[];
   priceRange: PriceRange | null;
   colours: string[];
+  fabrics: string[];
   brandIds: number[];
   conditions: string[];
   deliverySpeeds: DeliverySpeed[];
 };
+
+/** D5: fabrics to filter by. A listing matches when its fabric mentions one, like "80% wool" for Wool. */
+export const FABRICS = ["Cotton", "Linen", "Denim", "Wool", "Cashmere", "Silk", "Satin", "Leather", "Suede", "Velvet", "Lace", "Knit", "Jersey", "Polyester"];
 
 export const NO_FILTERS: ShopFilters = {
   query: "",
@@ -49,6 +54,7 @@ export const NO_FILTERS: ShopFilters = {
   sizes: [],
   priceRange: null,
   colours: [],
+  fabrics: [],
   brandIds: [],
   conditions: [],
   deliverySpeeds: [],
@@ -76,6 +82,7 @@ export async function searchShop(filters: ShopFilters): Promise<Result<ListingSu
       p_min_price_pence: filters.priceRange?.minPence,
       p_max_price_pence: filters.priceRange?.maxPence,
       p_colours: filters.colours,
+      p_fabrics: filters.fabrics,
       p_brand_ids: filters.brandIds,
       p_conditions: filters.conditions,
       p_delivery_speeds: filters.deliverySpeeds,
@@ -91,7 +98,7 @@ export async function searchShop(filters: ShopFilters): Promise<Result<ListingSu
 export async function getListing(id: string): Promise<Result<ListingDetail | null>> {
   const { data, error } = await supabase
     .from("listings")
-    .select("*, brand:brands(name), seller:profiles!listings_seller_id_fkey(username, display_name, avatar_path, is_verified_brand)")
+    .select("*, brand:brands(name), seller:profiles!listings_seller_id_fkey(username, display_name, avatar_path, is_verified_brand, seller_kind)")
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -172,12 +179,18 @@ export function fastestDelivery(speeds: DeliverySpeed[]): string | null {
   return fastest?.label ?? null;
 }
 
+/** How many kinds of filter are set in the Filters panel. Search and delivery speed have their own controls. */
 export function activeFilterCount(filters: ShopFilters): number {
   return [
     filters.soldBy !== "everyone",
     filters.priceRange !== null,
-    ...[filters.sizes, filters.colours, filters.brandIds, filters.conditions, filters.deliverySpeeds].map(
-      (list) => list.length > 0,
-    ),
+    ...[filters.sizes, filters.colours, filters.fabrics, filters.brandIds, filters.conditions].map((list) => list.length > 0),
   ].filter(Boolean).length;
+}
+
+type SellerKind = Database["public"]["Enums"]["seller_kind"];
+
+/** S7: business sellers, and verified brands (always businesses), give buyers 14 days to return for a change of mind. */
+export function isBusinessSeller(seller: { is_verified_brand: boolean; seller_kind: SellerKind | null }): boolean {
+  return seller.is_verified_brand || seller.seller_kind === "business";
 }

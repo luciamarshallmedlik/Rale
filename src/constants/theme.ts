@@ -1,18 +1,19 @@
-// The prototype's design tokens. Every screen takes its colours, fonts and corner sizes from here.
+// The prototype's design tokens, with the brand palette (cream, black, white, cobalt, olive). Every screen takes its colours, fonts and corner sizes from here.
 
 export const colors = {
-  background: "#F5F2EC",
-  ink: "#151413",
+  background: "#F4F0EA",
+  ink: "#000000",
   muted: "#6B665F",
   navInactive: "#6A655E",
   line: "#DDD7CD",
   chipLine: "#CFC8BD",
+  toolLine: "#E4DED4",
   divider: "#EEE9E1",
   surface: "#FFFFFF",
   placeholder: "#ECE7DF",
   selected: "#E9E3D8",
-  highlight: "#D7E04A",
-  cobalt: "#2340D9",
+  highlight: "#BFC26B",
+  cobalt: "#0E39CF",
   error: "#B3261E",
 } as const;
 
@@ -20,7 +21,6 @@ export const colors = {
 export const fonts = {
   body: "ClashDisplay-Medium",
   serifItalic: "InstrumentSerif_400Regular_Italic",
-  logo: "BricolageGrotesque_700Bold",
 } as const;
 
 export const radius = {

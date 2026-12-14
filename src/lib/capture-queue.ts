@@ -1,14 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
+import { requestAiDraft, requestWardrobeDraft } from "@/lib/ai-drafts";
 import { supabase } from "@/lib/supabase";
 
-/** One captured piece, kept on the phone until its draft listing exists. */
+/** One captured piece, kept on the phone until its draft listing (or, for W2, draft wardrobe piece) exists. */
 export type CapturedPiece = {
   key: string;
   frontUri: string;
   backUri: string;
   transcript: string;
+  forWardrobe?: boolean;
 };
 
 export type UploadOutcome =
@@ -16,6 +18,7 @@ export type UploadOutcome =
   | { ok: false; message: string; retryable: boolean };
 
 const BUCKET = "listing-photos";
+const WARDROBE_BUCKET = "wardrobe-photos";
 const PHOTO_WIDTH = 1600;
 const PHOTO_QUALITY = 0.7;
 const GENERIC_ERROR = "We couldn't upload your last piece. It's saved on your phone and we'll try again.";
@@ -58,9 +61,9 @@ export function addToQueue(userId: string, piece: CapturedPiece): Promise<void> 
   return changeQueue(userId, (pieces) => [...pieces, piece]);
 }
 
-async function uploadPhoto(path: string, uri: string): Promise<boolean> {
+async function uploadPhoto(bucket: string, path: string, uri: string): Promise<boolean> {
   const body = await (await fetch(uri)).arrayBuffer();
-  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: "image/jpeg" });
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: "image/jpeg" });
   // A retry after losing signal finds the photo already there, which is fine.
   if (error && !/already exists|Duplicate/i.test(error.message)) {
     console.error("Uploading capture photo failed", error);
@@ -73,7 +76,8 @@ async function uploadPiece(userId: string, piece: CapturedPiece): Promise<Upload
   const frontPath = `${userId}/${piece.key}_front.jpg`;
   const backPath = `${userId}/${piece.key}_back.jpg`;
   try {
-    if (!(await uploadPhoto(frontPath, piece.frontUri)) || !(await uploadPhoto(backPath, piece.backUri))) {
+    const bucket = piece.forWardrobe ? WARDROBE_BUCKET : BUCKET;
+    if (!(await uploadPhoto(bucket, frontPath, piece.frontUri)) || !(await uploadPhoto(bucket, backPath, piece.backUri))) {
       return { ok: false, message: GENERIC_ERROR, retryable: true };
     }
   } catch (error) {
@@ -81,17 +85,21 @@ async function uploadPiece(userId: string, piece: CapturedPiece): Promise<Upload
     return { ok: false, message: GENERIC_ERROR, retryable: true };
   }
 
-  const { error } = await supabase.rpc("capture_piece", {
-    p_front_photo_path: frontPath,
-    p_back_photo_path: backPath,
-    p_transcript: piece.transcript,
-  });
+  const args = { p_front_photo_path: frontPath, p_back_photo_path: backPath, p_transcript: piece.transcript };
+  const { data: draftId, error } = piece.forWardrobe
+    ? await supabase.rpc("capture_wardrobe_piece", args)
+    : await supabase.rpc("capture_piece", args);
   if (error) {
     if (FINAL_ERROR_CODES.has(error.code)) {
       return { ok: false, message: error.message, retryable: false };
     }
     console.error("Creating draft from capture failed", error);
     return { ok: false, message: GENERIC_ERROR, retryable: true };
+  }
+  if (piece.forWardrobe) {
+    requestWardrobeDraft(draftId);
+  } else {
+    requestAiDraft(draftId);
   }
   return { ok: true };
 }

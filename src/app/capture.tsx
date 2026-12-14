@@ -1,7 +1,7 @@
 import { CameraView } from "expo-camera";
 import { Image } from "expo-image";
 import { useKeepAwake } from "expo-keep-awake";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 import { compressPhoto, newPieceKey } from "@/lib/capture-queue";
-import { DETAILS, mentionedDetails, missingDetailsMessage, type SpokenCommand } from "@/lib/dictation";
+import { DETAILS, mentionedDetails, missingDetailsMessage, type SpokenCommand, WARDROBE_DETAILS } from "@/lib/dictation";
 import { getDraftOptions } from "@/lib/drafts";
 import { useSession } from "@/lib/session";
 import { useCaptureUploads } from "@/lib/use-capture-uploads";
@@ -22,15 +22,21 @@ const NO_PHOTOS: Photos = { front: null, back: null };
 const LIGHT = colors.background;
 const RECORDING = "#E8553B";
 
-/** S2: the guided camera. Each piece gets a front photo, a back photo and what the seller says about it. */
+/**
+ * S2: the guided camera. Each piece gets a front photo, a back photo and what the seller says about it.
+ * W2: opened with ?for=wardrobe, the same camera adds pieces to my own wardrobe instead of drafting listings.
+ */
 export default function Capture() {
+  const forWardrobe = useLocalSearchParams<{ for?: string }>().for === "wardrobe";
   if (Platform.OS === "web") {
-    return <Redirect href="/sell" />;
+    return <Redirect href={forWardrobe ? "/wardrobe" : "/sell"} />;
   }
-  return <CaptureSession />;
+  return <CaptureSession forWardrobe={forWardrobe} />;
 }
 
-function CaptureSession() {
+function CaptureSession({ forWardrobe }: { forWardrobe: boolean }) {
+  const details = forWardrobe ? WARDROBE_DETAILS : DETAILS;
+  const draftsPage = forWardrobe ? "/wardrobe-drafts" : "/drafts";
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const { session } = useSession();
@@ -48,8 +54,8 @@ function CaptureSession() {
 
   const sideToTake: Side | null = !photos.front ? "front" : !photos.back ? "back" : null;
   const mentioned = mentionedDetails(dictation.text, brandNames);
-  const allMentioned = DETAILS.every((detail) => mentioned.has(detail));
-  const missingMessage = missingDetailsMessage(mentioned);
+  const allMentioned = details.every((detail) => mentioned.has(detail));
+  const missingMessage = missingDetailsMessage(mentioned, details);
 
   useEffect(() => {
     startDictation();
@@ -97,7 +103,7 @@ function CaptureSession() {
     if (!photos.front || !photos.back) {
       return false;
     }
-    const piece = { key: newPieceKey(), frontUri: photos.front, backUri: photos.back, transcript: dictation.transcript() };
+    const piece = { key: newPieceKey(), frontUri: photos.front, backUri: photos.back, transcript: dictation.transcript(), forWardrobe };
     setPhotos(NO_PHOTOS);
     uploads.add(piece).catch((error: unknown) => console.error("Saving captured piece failed", error));
     return true;
@@ -134,7 +140,7 @@ function CaptureSession() {
   function finish() {
     savePiece();
     stopDictation();
-    router.replace("/drafts");
+    router.replace(draftsPage);
   }
 
   if (uploads.stopped) {
@@ -195,7 +201,7 @@ function CaptureSession() {
             ) : (
               <>
                 <View style={styles.chips}>
-                  {DETAILS.map((detail) => (
+                  {details.map((detail) => (
                     <Text key={detail} style={[styles.chip, mentioned.has(detail) && styles.chipDone]}>
                       {detail}
                     </Text>

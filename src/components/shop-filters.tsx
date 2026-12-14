@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
-import { colors, fonts, radius } from "@/constants/theme";
-import { DELIVERY_SPEEDS, PRICE_RANGES, type ShopFilters, type ShopOptions, type SoldBy } from "@/lib/listings";
+import { panelStyle } from "@/components/shop-toolbar";
+import { colors, fonts } from "@/constants/theme";
+import { FABRICS, NO_FILTERS, PRICE_RANGES, type ShopFilters, type ShopOptions, type SoldBy } from "@/lib/listings";
 
 const SOLD_BY: { value: SoldBy; label: string; hint?: string }[] = [
   { value: "everyone", label: "Everyone" },
@@ -16,16 +16,16 @@ type ShopFiltersPanelProps = {
   options: ShopOptions;
   filters: ShopFilters;
   onChange: (filters: ShopFilters) => void;
-  onApply: () => void;
-  onClear: () => void;
 };
 
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-export function ShopFiltersPanel({ options, filters, onChange, onApply, onClear }: ShopFiltersPanelProps) {
+/** Each choice applies at once, as in the prototype. Delivery speed has its own panel. */
+export function ShopFiltersPanel({ options, filters, onChange }: ShopFiltersPanelProps) {
   const set = (changes: Partial<ShopFilters>) => onChange({ ...filters, ...changes });
+  const onClear = () => onChange({ ...NO_FILTERS, query: filters.query, deliverySpeeds: filters.deliverySpeeds });
 
   return (
     <View style={styles.panel}>
@@ -69,6 +69,16 @@ export function ShopFiltersPanel({ options, filters, onChange, onApply, onClear 
           />
         ))}
       </Section>
+      <Section title="Fabric">
+        {FABRICS.map((fabric) => (
+          <Chip
+            key={fabric}
+            label={fabric}
+            selected={filters.fabrics.includes(fabric)}
+            onPress={() => set({ fabrics: toggle(filters.fabrics, fabric) })}
+          />
+        ))}
+      </Section>
       <Section title="Brand">
         {options.brands.map((brand) => (
           <Chip
@@ -89,24 +99,9 @@ export function ShopFiltersPanel({ options, filters, onChange, onApply, onClear 
           />
         ))}
       </Section>
-      <Section title="Delivery">
-        {DELIVERY_SPEEDS.map(({ speed, label }) => (
-          <Chip
-            key={speed}
-            label={label}
-            selected={filters.deliverySpeeds.includes(speed)}
-            onPress={() => set({ deliverySpeeds: toggle(filters.deliverySpeeds, speed) })}
-          />
-        ))}
-      </Section>
-      <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={onClear} style={styles.clear}>
-          <Text style={styles.clearLabel}>Clear</Text>
-        </Pressable>
-        <View style={styles.apply}>
-          <Button label="Show results" onPress={onApply} />
-        </View>
-      </View>
+      <Pressable accessibilityRole="button" onPress={onClear} style={styles.clear}>
+        <Text style={styles.clearLabel}>Clear filters</Text>
+      </Pressable>
     </View>
   );
 }
@@ -122,12 +117,8 @@ function Section({ title, stacked = false, children }: { title: string; stacked?
 
 const styles = StyleSheet.create({
   panel: {
+    ...panelStyle,
     gap: 18,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
   },
   section: {
     gap: 8,
@@ -138,6 +129,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   stack: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   wrap: {
@@ -146,6 +139,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   card: {
+    flexGrow: 1,
+    flexBasis: 180,
     gap: 3,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -169,13 +164,8 @@ const styles = StyleSheet.create({
   selectedText: {
     color: colors.background,
   },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
   clear: {
+    alignSelf: "flex-start",
     minHeight: 40,
     justifyContent: "center",
     paddingHorizontal: 8,
@@ -185,8 +175,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.ink,
     textDecorationLine: "underline",
-  },
-  apply: {
-    flex: 1,
   },
 });

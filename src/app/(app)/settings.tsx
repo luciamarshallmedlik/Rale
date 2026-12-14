@@ -1,14 +1,48 @@
-import { router } from "expo-router";
+import { type Href, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
+import { NotificationSwitches } from "@/components/notification-switches";
 import { PageHeader } from "@/components/page-header";
+import { RulesPrivacySwitch } from "@/components/rules-privacy-switch";
 import { colors, fonts, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+
+// A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6), and Notifications has a switch for each type I can turn off (N1). Rows for the connected inbox and help are added
+// with their stories.
+const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
+  {
+    title: "Account",
+    rows: [
+      { label: "Name, email and password", href: "/account" },
+      { label: "Addresses", href: "/addresses" },
+      { label: "Brand verification", href: "/brand-verification" },
+      { label: "Delete account", href: "/delete-account" },
+    ],
+  },
+  {
+    title: "Style",
+    rows: [{ label: "Your Fitting", href: "/fitting" }],
+  },
+  {
+    title: "Money",
+    rows: [
+      { label: "Payouts", href: "/payouts" },
+      { label: "Payment methods", href: "/payment-methods" },
+    ],
+  },
+  {
+    title: "Privacy",
+    rows: [
+      { label: "Blocked accounts", href: "/blocked-accounts" },
+      { label: "Download my data", href: "/my-data" },
+    ],
+  },
+];
 
 export default function Settings() {
   const { profile } = useSession();
@@ -55,6 +89,26 @@ export default function Settings() {
             <Text style={styles.editLabel}>Edit</Text>
           </Pressable>
         </View>
+        {SECTIONS.map((section) => (
+          <View key={section.title} style={styles.section}>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <View style={styles.list}>
+              {section.rows.map((row) => (
+                <Pressable key={row.label} accessibilityRole="link" accessibilityLabel={row.label} onPress={() => router.push(row.href)} style={styles.listRow}>
+                  <Text style={styles.listLabel}>{row.label}</Text>
+                  <Text style={styles.listLabel}>›</Text>
+                </Pressable>
+              ))}
+              {section.title === "Privacy" ? <RulesPrivacySwitch userId={profile.id} /> : null}
+            </View>
+          </View>
+        ))}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Notifications</Text>
+          <View style={styles.list}>
+            <NotificationSwitches />
+          </View>
+        </View>
         <FormError message={error} />
         <Button label="Log out" variant="secondary" onPress={logOut} />
       </View>
@@ -63,6 +117,14 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.muted,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -119,6 +181,23 @@ const styles = StyleSheet.create({
   editLabel: {
     fontFamily: fonts.body,
     fontSize: 13,
+    color: colors.ink,
+  },
+  list: {
+    overflow: "hidden",
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  listRow: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+  },
+  listLabel: {
+    fontFamily: fonts.body,
+    fontSize: 15,
     color: colors.ink,
   },
 });

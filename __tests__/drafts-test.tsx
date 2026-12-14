@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import Drafts from "@/app/drafts";
+import { requestAiDraft } from "@/lib/ai-drafts";
 import { confirmDraft, deleteListing, type Draft, getDrafts } from "@/lib/drafts";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -10,6 +11,7 @@ jest.mock("@/lib/drafts", () => ({
   confirmDraft: jest.fn(),
   deleteListing: jest.fn(),
 }));
+jest.mock("@/lib/ai-drafts", () => ({ ...jest.requireActual("@/lib/ai-drafts"), requestAiDraft: jest.fn() }));
 jest.mock("@/lib/listings", () => ({
   ...jest.requireActual("@/lib/listings"),
   photoUrl: (path: string) => `https://photos.test/${path}`,
@@ -23,6 +25,7 @@ jest.mock("expo-router", () => ({
 const ready: Draft = {
   id: "ready-id",
   status: "draft",
+  ai_status: "drafted",
   title: "Green silk wrap dress",
   brand_id: 5,
   category: "Dresses",
@@ -35,6 +38,8 @@ const ready: Draft = {
   delivery_speeds: ["standard"],
   front_photo_path: "u1/a_front.jpg",
   back_photo_path: "u1/a_back.jpg",
+  no_change_of_mind_return: false,
+  brand_tag: null,
   brand: { name: "Ganni", is_banned: false },
 };
 const empty: Draft = {
@@ -87,4 +92,21 @@ test("removing a draft asks first, then deletes it", async () => {
 
   expect(deleteListing).toHaveBeenCalledWith("ready-id");
   expect(await screen.findByText("2 drafts left to check")).toBeOnTheScreen();
+});
+
+test("while the AI is still filling in a piece, I see that, and it's asked to carry on", async () => {
+  jest.useFakeTimers();
+  const drafting: Draft = { ...empty, id: "drafting-id", ai_status: "pending" };
+  jest.mocked(getDrafts).mockResolvedValue({ ok: true, value: [drafting] });
+  await render(<Drafts />);
+
+  expect(await screen.findByText("Filling in the details")).toBeOnTheScreen();
+  expect(requestAiDraft).toHaveBeenCalledWith("drafting-id");
+
+  jest.mocked(getDrafts).mockResolvedValue({ ok: true, value: [{ ...drafting, ai_status: "drafted", title: "Green silk wrap dress" }] });
+  await act(() => jest.advanceTimersByTimeAsync(4000));
+
+  expect(screen.getByText("Green silk wrap dress")).toBeOnTheScreen();
+  expect(screen.queryByText("Filling in the details")).toBeNull();
+  jest.useRealTimers();
 });

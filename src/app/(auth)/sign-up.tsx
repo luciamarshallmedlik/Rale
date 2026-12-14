@@ -7,6 +7,7 @@ import { FormError } from "@/components/form-error";
 import { FormScreen } from "@/components/form-screen";
 import { TextField } from "@/components/text-field";
 import { colors, fonts } from "@/constants/theme";
+import { PASSWORD_HINT } from "@/lib/password-reset";
 import { supabase } from "@/lib/supabase";
 
 export default function SignUp() {
@@ -67,6 +68,7 @@ export default function SignUp() {
         autoComplete="new-password"
         textContentType="newPassword"
       />
+      <Text style={styles.hint}>{PASSWORD_HINT}</Text>
       <FormError message={error} />
       {emailTaken ? (
         <Text accessibilityRole="alert" style={styles.text}>
@@ -88,6 +90,12 @@ export default function SignUp() {
 }
 
 const styles = StyleSheet.create({
+  hint: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+  },
   text: {
     fontFamily: fonts.body,
     fontSize: 15,
