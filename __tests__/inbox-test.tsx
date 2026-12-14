@@ -2,10 +2,17 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Inbox from "@/app/(app)/inbox";
+import { ConversationPanel } from "@/components/conversation-thread";
 import { type Conversation, getConversations } from "@/lib/messages";
 import { getNotifications, markNotificationsRead, type Notification } from "@/lib/notifications";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+let mockWindowWidth = 390;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => ({ width: mockWindowWidth, height: 900, scale: 1, fontScale: 1 }),
+}));
+jest.mock("@/components/conversation-thread", () => ({ ConversationPanel: jest.fn(() => null) }));
 jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}` }));
 jest.mock("@/lib/notifications", () => ({
   ...jest.requireActual("@/lib/notifications"),
@@ -46,6 +53,7 @@ const sale: Notification = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockWindowWidth = 390;
   jest.mocked(getConversations).mockResolvedValue({ ok: true, value: [] });
 });
 
@@ -112,8 +120,7 @@ test("an offer shows in the seller's inbox and opens the offer", async () => {
   expect(router.push).toHaveBeenCalledWith("/offer/offer-id");
 });
 
-test("the inbox opens on my messages, with unread conversations marked", async () => {
-  const conversation: Conversation = {
+const conversation: Conversation = {
     id: "conversation-id",
     listing_id: "scarf-id",
     order_id: null,
@@ -125,7 +132,9 @@ test("the inbox opens on my messages, with unread conversations marked", async (
     listing: { title: "Silk scarf", price_pence: 4000, front_photo_path: null },
     order: null,
     messages: [{ body: "Is it still available?", sender_id: "buyer-id", read_at: null, created_at: new Date().toISOString() }],
-  };
+};
+
+test("the inbox opens on my messages, with unread conversations marked", async () => {
   jest.mocked(getConversations).mockResolvedValue({ ok: true, value: [conversation] });
   jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
   await render(<Inbox />);
@@ -134,6 +143,20 @@ test("the inbox opens on my messages, with unread conversations marked", async (
   await fireEvent.press(screen.getByRole("link", { name: "Maya Okafor, Silk scarf, unread" }));
 
   expect(router.push).toHaveBeenCalledWith("/conversation/conversation-id");
+});
+
+test("on a wide screen a conversation opens beside the list", async () => {
+  mockWindowWidth = 1440;
+  jest.mocked(getConversations).mockResolvedValue({ ok: true, value: [conversation] });
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
+  await render(<Inbox />);
+
+  expect(await screen.findByText("Choose a conversation to read it here.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Maya Okafor, Silk scarf, unread" }));
+
+  expect(router.push).not.toHaveBeenCalled();
+  expect(screen.queryByText("Choose a conversation to read it here.")).toBeNull();
+  expect(ConversationPanel).toHaveBeenCalledWith(expect.objectContaining({ id: "conversation-id" }), undefined);
 });
 
 test("a request for tax details opens the tax details screen", async () => {

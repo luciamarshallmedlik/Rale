@@ -13,7 +13,9 @@ import { timeAgo } from "@/lib/notifications";
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; conversations: Conversation[] };
 
 /** M2: my conversations, newest first, as in the prototype's Inbox → Messages. */
-export function ConversationList({ myId }: { myId: string | undefined }) {
+type ConversationListProps = { myId: string | undefined; selectedId?: string | null; onOpen?: (conversationId: string) => void };
+
+export function ConversationList({ myId, selectedId, onOpen }: ConversationListProps) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useFocusEffect(
@@ -53,8 +55,9 @@ export function ConversationList({ myId }: { myId: string | undefined }) {
             key={conversation.id}
             accessibilityRole="link"
             accessibilityLabel={`${name}, ${subject.title}${unread ? ", unread" : ""}`}
-            onPress={() => router.push(`/conversation/${conversation.id}`)}
-            style={[styles.row, unread && styles.rowUnread]}
+            accessibilityState={{ selected: conversation.id === selectedId }}
+            onPress={() => (onOpen ? onOpen(conversation.id) : router.push(`/conversation/${conversation.id}`))}
+            style={[styles.row, unread && styles.rowUnread, conversation.id === selectedId && styles.rowSelected]}
           >
             <View>
               <Avatar path={person?.avatar_path ?? null} name={name} size={44} />
@@ -80,6 +83,9 @@ export function ConversationList({ myId }: { myId: string | undefined }) {
 }
 
 const styles = StyleSheet.create({
+  rowSelected: {
+    backgroundColor: colors.surface,
+  },
   list: {
     gap: 4,
   },

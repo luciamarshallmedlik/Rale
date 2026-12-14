@@ -1,14 +1,15 @@
 import { Image } from "expo-image";
 import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { BackButton } from "@/components/back-button";
 import { ConversationList } from "@/components/conversation-list";
+import { ConversationPanel } from "@/components/conversation-thread";
 import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
 import {
   getNotifications,
@@ -43,6 +44,8 @@ export default function Inbox() {
   const userId = session?.user.id;
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tab, setTab] = useState<Tab>("messages");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
 
   useFocusEffect(
     useCallback(() => {
@@ -71,7 +74,8 @@ export default function Inbox() {
   return (
     <ScrollView style={styles.screen}>
       <PageHeader />
-      <View style={styles.content}>
+      <View style={[styles.page, isWide && styles.pageWide]}>
+      <View style={[styles.content, isWide && styles.contentWide]}>
         <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Inbox
@@ -89,7 +93,9 @@ export default function Inbox() {
             </Pressable>
           ))}
         </View>
-        {tab === "messages" ? <ConversationList myId={userId} /> : null}
+        {tab === "messages" ? (
+          <ConversationList myId={userId} selectedId={isWide ? openId : null} onOpen={isWide ? setOpenId : undefined} />
+        ) : null}
         {tab === "notifications" && state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {tab === "notifications" && state.status === "error" ? <FormError message={state.message} /> : null}
         {tab === "notifications" && state.status === "loaded" && state.notifications.length === 0 ? (
@@ -100,6 +106,12 @@ export default function Inbox() {
               <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />
             ))
           : null}
+      </View>
+      {isWide ? (
+        <View style={styles.thread}>
+          {openId ? <ConversationPanel id={openId} /> : <Text style={styles.muted}>Choose a conversation to read it here.</Text>}
+        </View>
+      ) : null}
       </View>
     </ScrollView>
   );
@@ -195,6 +207,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  page: {
+    width: "100%",
+  },
+  pageWide: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 24,
+    paddingHorizontal: WIDE_PAGE_MARGIN,
+  },
   content: {
     gap: 2,
     width: "100%",
@@ -203,6 +224,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 48,
+  },
+  contentWide: {
+    width: 380,
+    alignSelf: "flex-start",
+    paddingHorizontal: 0,
+  },
+  thread: {
+    flex: 1,
+    minHeight: 560,
+    gap: 14,
+    marginTop: 8,
+    padding: 24,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
   },
   title: {
     marginBottom: 12,
