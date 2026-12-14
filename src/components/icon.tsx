@@ -49,6 +49,14 @@ const ICONS = {
   chevronDown: <Path d="M6 9l6 6 6-6" />,
   chevronUp: <Path d="M6 15l6-6 6 6" />,
   arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
+  hanger: <Path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1.2 1.2 0 0 1-.7 2.2H3.7a1.2 1.2 0 0 1-.7-2.2L12 9" />,
+  truck: (
+    <>
+      <Path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
+      <Circle cx={7} cy={17.5} r={1.6} />
+      <Circle cx={17} cy={17.5} r={1.6} />
+    </>
+  ),
   sliders: (
     <>
       <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" />

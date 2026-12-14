@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { FormError } from "@/components/form-error";
+import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 import { checkFit, type FitCheck } from "@/lib/fit-check";
 import { getOccasions, type Occasion } from "@/lib/occasions";
@@ -63,7 +64,11 @@ export function FitCheckPanel({ listingId }: { listingId: string }) {
   if (stage.name === "closed") {
     return (
       <>
-        <Button label="Does this fit my wardrobe?" variant="secondary" onPress={open} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Does this fit my wardrobe?" onPress={open} style={styles.opener}>
+          <Icon name="hanger" size={20} color={colors.ink} />
+          <Text style={styles.openerLabel}>Does this fit my wardrobe?</Text>
+          <Icon name="arrowRight" size={18} color={colors.ink} />
+        </Pressable>
         <FormError message={error} />
       </>
     );
@@ -131,6 +136,8 @@ export function FitCheckPanel({ listingId }: { listingId: string }) {
 }
 
 const styles = StyleSheet.create({
+  opener: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 58, paddingHorizontal: 20, borderRadius: radius.card, backgroundColor: colors.surface },
+  openerLabel: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
   card: { gap: 12, padding: 16, borderRadius: radius.card, backgroundColor: colors.surface },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   question: { fontFamily: fonts.serifItalic, fontSize: 24, color: colors.ink },

@@ -12,6 +12,7 @@ export const colors = {
   surface: "#FFFFFF",
   placeholder: "#ECE7DF",
   selected: "#E9E3D8",
+  chip: "#E9E4DB",
   highlight: "#BFC26B",
   sage: "#D5DBCB",
   lilac: "#DCD7EA",

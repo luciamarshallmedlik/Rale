@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -7,14 +6,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddToBag } from "@/components/add-to-bag";
 import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
-import { Button } from "@/components/button";
-import { FormError } from "@/components/form-error";
 import { FitCheckPanel } from "@/components/fit-check";
-import { ListingGrid } from "@/components/listing-grid";
+import { FormError } from "@/components/form-error";
+import { Icon } from "@/components/icon";
+import { ListingFacts } from "@/components/listing-facts";
+import { ListingGallery } from "@/components/listing-gallery";
 import { MessageButton } from "@/components/message-button";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { MoreLikeThis } from "@/components/more-like-this";
+import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import {
   deliveryLabel,
+  fastestDelivery,
   formatPrice,
   getListing,
   getMoreLikeThis,
@@ -22,7 +24,6 @@ import {
   isBusinessSeller,
   type ListingDetail,
   type ListingSummary,
-  photoUrl,
   type PostagePrices,
 } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
@@ -77,55 +78,102 @@ export default function ListingScreen() {
 
   const { listing, postage, similar } = state;
   const saved = savedIds.has(listing.id);
-  const photos = [listing.front_photo_path, listing.back_photo_path].filter((path) => path !== null);
+  const isBuyer = listing.seller_id !== userId;
+  const canBuy = listing.status === "live" && isBuyer;
+  const photos = [
+    listing.front_photo_path ? { path: listing.front_photo_path, side: "Front" as const } : null,
+    listing.back_photo_path ? { path: listing.back_photo_path, side: "Back" as const } : null,
+  ].filter((photo) => photo !== null);
+  const fastest = fastestDelivery(listing.delivery_speeds);
+  const sellerFirstName = listing.seller?.display_name.split(" ")[0];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
-      <BackButton />
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, isWide && styles.contentWide, { paddingTop: insets.top + (isWide ? 24 : 8) }]}
+    >
+      <Text style={styles.breadcrumb}>
+        <Text accessibilityRole="link" onPress={() => router.push("/shop")}>
+          Shop
+        </Text>
+        {listing.category ? ` / ${listing.category}` : ""} / {listing.title}
+      </Text>
       <View style={isWide ? styles.columns : styles.stack}>
-        <View style={isWide ? styles.photosWide : styles.photos}>
-          {photos.map((path, index) => (
-            <Image
-              key={path}
-              accessibilityLabel={index === 0 ? `Front of ${listing.title}` : `Back of ${listing.title}`}
-              source={photoUrl(path)}
-              contentFit="cover"
-              style={styles.photo}
-            />
-          ))}
+        <View style={isWide ? styles.galleryWide : undefined}>
+          <ListingGallery
+            listingId={listing.id}
+            title={listing.title}
+            photos={photos}
+            canCreateOutfit={listing.status === "live" && userId !== undefined}
+            wide={isWide}
+          />
         </View>
-        <View style={styles.details}>
-          {listing.seller ? <SellerRow seller={listing.seller} /> : null}
-          <Text accessibilityRole="header" style={styles.title}>
-            {listing.title}
-          </Text>
-          <View style={styles.priceRow}>
-            {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
-            {listing.status === "sold" ? <Text style={styles.sold}>Sold</Text> : null}
+        <View style={[styles.details, isWide && styles.detailsWide]}>
+          <View>
+            {listing.seller ? <SellerRow seller={listing.seller} /> : null}
+            <Text accessibilityRole="header" style={styles.title}>
+              {listing.title}
+            </Text>
+            <View style={styles.priceRow}>
+              {listing.price_pence === null ? null : <Text style={styles.price}>{formatPrice(listing.price_pence)}</Text>}
+              {listing.status === "sold" ? <Text style={styles.sold}>Sold</Text> : null}
+            </View>
+            <View style={[styles.delivery, fastest ? styles.deliveryFast : null]}>
+              <Icon name="truck" size={15} color={colors.ink} />
+              <Text style={styles.deliveryText}>{fastest ?? "Standard delivery"}</Text>
+            </View>
           </View>
-          {listing.status === "live" && listing.seller_id !== userId ? (
-            <>
-              <AddToBag listingId={listing.id} />
-              <View style={styles.links}>
-                <Pressable accessibilityRole="link" onPress={() => router.push(`/make-offer/${listing.id}`)} style={styles.offerLink}>
-                  <Text style={styles.offerLinkText}>Make an offer</Text>
-                </Pressable>
-                <MessageButton about={{ listingId: listing.id }} label="Message" asLink />
+          <View style={styles.buyRow}>
+            {canBuy ? (
+              <View style={styles.bag}>
+                <AddToBag listingId={listing.id} />
               </View>
-            </>
-          ) : null}
-          <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
-          {listing.seller_id !== userId ? <FitCheckPanel listingId={listing.id} /> : null}
-          {listing.status === "live" && userId ? (
+            ) : null}
             <Pressable
-              accessibilityRole="link"
-              onPress={() => router.push({ pathname: "/create-outfit", params: { listing: listing.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={saved ? "Saved" : "Save"}
+              accessibilityState={{ selected: saved }}
+              onPress={() => toggleSave(listing.id)}
+              style={styles.save}
             >
-              <Text style={styles.reportLink}>Create an outfit</Text>
+              <Icon name="bookmark" size={22} color={colors.ink} filled={saved} />
             </Pressable>
-          ) : null}
+          </View>
           <FormError message={saveError} />
-          {listing.seller_id !== userId ? (
+          {isBuyer ? <FitCheckPanel listingId={listing.id} /> : null}
+          {canBuy ? (
+            <View style={styles.links}>
+              <Pressable accessibilityRole="link" onPress={() => router.push(`/make-offer/${listing.id}`)} style={styles.offerLink}>
+                <Text style={styles.offerLinkText}>Make an offer</Text>
+              </Pressable>
+              <MessageButton about={{ listingId: listing.id }} label={sellerFirstName ? `Message ${sellerFirstName}` : "Message"} asLink />
+            </View>
+          ) : null}
+          <ListingFacts listing={listing} />
+          {listing.description ? <Text style={styles.text}>{listing.description}</Text> : null}
+          <View style={styles.pills}>
+            {listing.delivery_speeds.map((speed) =>
+              postage[speed] === undefined ? null : (
+                <View key={speed} style={styles.pill}>
+                  <Text style={styles.pillText}>{speed === "standard" ? "UK postage" : deliveryLabel(speed)}</Text>
+                  <Text style={styles.pillText}>{formatPrice(postage[speed])}</Text>
+                </View>
+              ),
+            )}
+            {brandTagLabel(listing.brand_tag) ? (
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{brandTagLabel(listing.brand_tag)}</Text>
+              </View>
+            ) : null}
+          </View>
+          {listing.seller && isBusinessSeller(listing.seller) ? (
+            <Text style={styles.note}>
+              {listing.no_change_of_mind_return
+                ? "Sold by a business, but this piece can't be returned for a change of mind, by law. You're still covered if it isn't as described."
+                : "Sold by a business, so you can return it within 14 days of delivery for any reason. You pay the return postage, taken off your refund."}
+            </Text>
+          ) : null}
+          {isBuyer ? (
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push({ pathname: "/report", params: { kind: "listing", id: listing.id, name: listing.title } })}
@@ -133,39 +181,9 @@ export default function ListingScreen() {
               <Text style={styles.reportLink}>Report this listing</Text>
             </Pressable>
           ) : null}
-          {brandTagLabel(listing.brand_tag) ? <Text style={styles.brandTag}>{brandTagLabel(listing.brand_tag)}</Text> : null}
-          <View style={styles.facts}>
-            <Fact label="Size" value={listing.size} />
-            <Fact label="Brand" value={listing.brand?.name} />
-            <Fact label="Condition" value={listing.condition} />
-            <Fact label="Colour" value={listing.colours.join(", ")} />
-            <Fact label="Fabric" value={listing.fabric} />
-          </View>
-          {listing.description ? <Text style={styles.text}>{listing.description}</Text> : null}
-          {listing.seller && isBusinessSeller(listing.seller) ? (
-            <View style={styles.postage}>
-              <Text style={styles.sectionTitle}>Returns</Text>
-              <Text style={styles.text}>
-                {listing.no_change_of_mind_return
-                  ? "Sold by a business, but this piece can't be returned for a change of mind, by law. You're still covered if it isn't as described."
-                  : "Sold by a business, so you can return it within 14 days of delivery for any reason. You pay the return postage, taken off your refund."}
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.postage}>
-            <Text style={styles.sectionTitle}>UK postage</Text>
-            {listing.delivery_speeds.map((speed) => (
-              <Fact key={speed} label={deliveryLabel(speed)} value={postage[speed] === undefined ? null : formatPrice(postage[speed])} />
-            ))}
-          </View>
         </View>
       </View>
-      {similar.length > 0 ? (
-        <View style={styles.similar}>
-          <Text style={styles.similarTitle}>More like this</Text>
-          <ListingGrid listings={similar} savedIds={savedIds} onToggleSave={toggleSave} />
-        </View>
-      ) : null}
+      {similar.length > 0 ? <MoreLikeThis listings={similar} wide={isWide} /> : null}
     </ScrollView>
   );
 }
@@ -194,7 +212,7 @@ function SellerRow({ seller }: { seller: NonNullable<ListingDetail["seller"]> })
       onPress={() => router.push(`/profile/${seller.username}`)}
       style={styles.seller}
     >
-      <Avatar path={seller.avatar_path} name={seller.display_name} size={32} />
+      <Avatar path={seller.avatar_path} name={seller.display_name} size={28} />
       <Text style={styles.sellerName}>{seller.display_name}</Text>
       {seller.is_verified_brand ? <Text style={styles.badge}>Brand</Text> : null}
       {!seller.is_verified_brand && seller.seller_kind === "business" ? <Text style={styles.badge}>Business</Text> : null}
@@ -202,51 +220,7 @@ function SellerRow({ seller }: { seller: NonNullable<ListingDetail["seller"]> })
   );
 }
 
-function Fact({ label, value }: { label: string; value: string | null | undefined }) {
-  if (!value) {
-    return null;
-  }
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  brandTag: {
-    alignSelf: "flex-start",
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.ink,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  reportLink: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.muted,
-    textDecorationLine: "underline",
-  },
-  links: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 18,
-  },
-  offerLink: {
-    minHeight: 32,
-    justifyContent: "center",
-  },
-  offerLinkText: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    textDecorationLine: "underline",
-    color: colors.ink,
-  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -260,41 +234,45 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    gap: 16,
     paddingHorizontal: 16,
-    paddingBottom: 32,
+    paddingBottom: 96,
     width: "100%",
-    maxWidth: 1100,
+    maxWidth: 1360,
     alignSelf: "center",
+  },
+  contentWide: {
+    paddingHorizontal: WIDE_PAGE_MARGIN,
+  },
+  breadcrumb: {
+    paddingBottom: 18,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.muted,
   },
   columns: {
     flexDirection: "row",
-    gap: 32,
+    alignItems: "flex-start",
+    gap: 48,
   },
   stack: {
-    gap: 16,
+    gap: 18,
   },
-  photos: {
-    gap: 8,
-  },
-  photosWide: {
-    flex: 1,
-    gap: 8,
-  },
-  photo: {
-    width: "100%",
-    aspectRatio: 3 / 4,
-    borderRadius: radius.photo,
-    backgroundColor: colors.placeholder,
+  galleryWide: {
+    flex: 1.25,
+    minWidth: 0,
   },
   details: {
+    gap: 18,
+  },
+  detailsWide: {
     flex: 1,
-    gap: 14,
+    minWidth: 0,
   },
   seller: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    alignSelf: "flex-start",
+    gap: 8,
   },
   sellerName: {
     fontFamily: fonts.body,
@@ -312,19 +290,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
   },
   title: {
-    fontFamily: fonts.serifItalic,
+    marginTop: 12,
+    fontFamily: fonts.body,
     fontSize: 34,
-    lineHeight: 38,
+    lineHeight: 36,
+    textTransform: "uppercase",
     color: colors.ink,
   },
   priceRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    marginTop: 10,
   },
   price: {
     fontFamily: fonts.body,
-    fontSize: 22,
+    fontSize: 24,
     color: colors.ink,
   },
   sold: {
@@ -337,56 +318,93 @@ const styles = StyleSheet.create({
     color: colors.background,
     backgroundColor: colors.ink,
   },
-  facts: {
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-  },
-  fact: {
+  delivery: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.chip,
   },
-  factLabel: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.muted,
+  deliveryFast: {
+    backgroundColor: colors.highlight,
   },
-  factValue: {
-    flexShrink: 1,
+  deliveryText: {
     fontFamily: fonts.body,
     fontSize: 14,
     color: colors.ink,
-    textAlign: "right",
+  },
+  buyRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  bag: {
+    flex: 1,
+  },
+  save: {
+    width: 54,
+    height: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: "auto",
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: 27,
+  },
+  links: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 18,
+    marginTop: -6,
+  },
+  offerLink: {
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  offerLinkText: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    textDecorationLine: "underline",
+    color: colors.ink,
   },
   text: {
     fontFamily: fonts.body,
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 23,
     color: colors.ink,
   },
-  postage: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
+  pills: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
-  sectionTitle: {
-    paddingBottom: 4,
+  pill: {
+    flexDirection: "row",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.chip,
+  },
+  pillText: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.ink,
+  },
+  note: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.muted,
+  },
+  reportLink: {
     fontFamily: fonts.body,
     fontSize: 13,
     color: colors.muted,
-  },
-  similar: {
-    gap: 12,
-    marginTop: 16,
-  },
-  similarTitle: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 28,
-    color: colors.ink,
+    textDecorationLine: "underline",
   },
 });

@@ -76,6 +76,7 @@ test("the listing page shows the photos, details, seller and UK postage for the 
 
   expect(await screen.findByRole("header", { name: "Frill collar pink blouse" })).toBeOnTheScreen();
   expect(screen.getByLabelText("Front of Frill collar pink blouse")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Show back" }));
   expect(screen.getByLabelText("Back of Frill collar pink blouse")).toBeOnTheScreen();
   expect(screen.getByText("£10.50")).toBeOnTheScreen();
   for (const detail of ["12", "Arket", "Very good", "Pink", "Cotton", "Worn twice."]) {
@@ -184,7 +185,7 @@ test("a buyer can message the seller about the piece", async () => {
   jest.mocked(startConversation).mockResolvedValue({ ok: true, value: "conversation-id" });
   await render(<ListingScreen />);
 
-  await fireEvent.press(await screen.findByRole("link", { name: "Message" }));
+  await fireEvent.press(await screen.findByRole("link", { name: "Message Maya" }));
 
   expect(startConversation).toHaveBeenCalledWith({ listingId: "blouse-id" });
   expect(router.push).toHaveBeenCalledWith("/conversation/conversation-id");

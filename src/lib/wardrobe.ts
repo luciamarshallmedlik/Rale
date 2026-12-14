@@ -47,6 +47,11 @@ const COLOUR_SWATCHES: Record<string, string> = {
   Metallic: "#C9B37E",
 };
 
+/** The swatch for one of RALE's colour names, if it has a single colour (Multi doesn't). */
+export function colourSwatch(name: string): string | undefined {
+  return COLOUR_SWATCHES[name];
+}
+
 /** D5: the RALE colour name closest to a swatch. Metallic is a finish, so a swatch is never matched to it. */
 export function nearestColourName(hex: string): string | null {
   const rgb = (value: string) => [1, 3, 5].map((start) => parseInt(value.slice(start, start + 2), 16));
