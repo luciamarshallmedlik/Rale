@@ -1,12 +1,10 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
-import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
-import { TextField } from "@/components/text-field";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, radius } from "@/constants/theme";
 import { addComment, deleteComment, getComments, MAX_COMMENT, type PostComment, threaded } from "@/lib/comments";
 
 type PostCommentsProps = { postId: string; postAuthorId: string; myId: string | undefined };
@@ -97,8 +95,27 @@ export function PostComments({ postId, postAuthorId, myId }: PostCommentsProps) 
               <Text style={styles.muted}>Replying to {replyTo.author?.display_name}. Tap to cancel.</Text>
             </Pressable>
           ) : null}
-          <TextField label={replyTo ? "Your reply" : "Add a comment"} value={draft} onChangeText={setDraft} multiline maxLength={MAX_COMMENT} />
-          <Button label={replyTo ? "Reply" : "Comment"} onPress={send} busy={busy} />
+          <View style={styles.compose}>
+            <TextInput
+              accessibilityLabel={replyTo ? "Your reply" : "Add a comment"}
+              placeholder={replyTo ? "Your reply" : "Add a comment"}
+              placeholderTextColor={colors.muted}
+              value={draft}
+              onChangeText={setDraft}
+              maxLength={MAX_COMMENT}
+              style={styles.input}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={replyTo ? "Reply" : "Post"}
+              accessibilityState={{ busy, disabled: busy || draft.trim() === "" }}
+              disabled={busy || draft.trim() === ""}
+              onPress={send}
+              style={[styles.post, draft.trim() === "" && styles.postEmpty]}
+            >
+              <Text style={styles.postLabel}>{replyTo ? "Reply" : "Post"}</Text>
+            </Pressable>
+          </View>
         </>
       ) : null}
       <FormError message={error} />
@@ -117,12 +134,47 @@ function Action({ label, name, onPress }: { label: string; name: string; onPress
 const styles = StyleSheet.create({
   section: {
     gap: 12,
-    marginTop: 12,
   },
   heading: {
     fontFamily: fonts.body,
-    fontSize: 16,
+    fontSize: 20,
     color: colors.ink,
+  },
+  compose: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 42,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  post: {
+    minHeight: 42,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
+  postEmpty: {
+    backgroundColor: colors.muted,
+  },
+  postLabel: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.background,
   },
   comment: {
     flexDirection: "row",

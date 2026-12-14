@@ -11,7 +11,7 @@ import { LikeButton } from "@/components/like-button";
 import { PageHeader } from "@/components/page-header";
 import { PostComments } from "@/components/post-comments";
 import { SaveToReferences } from "@/components/save-to-references";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { recordQuickSkip } from "@/lib/feed";
 import { getPostCounts, type PostCounts } from "@/lib/comments";
 import { formatPrice, photoUrl } from "@/lib/listings";
@@ -35,6 +35,7 @@ export default function PostScreen() {
   const userId = useSession().session?.user.id;
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [likeError, setLikeError] = useState<string | null>(null);
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
 
   useEffect(() => {
     let current = true;
@@ -75,7 +76,8 @@ export default function PostScreen() {
   return (
     <ScrollView style={styles.screen}>
       <PageHeader />
-      <View style={styles.content}>
+      <View style={[styles.page, isWide && styles.pageWide]}>
+      <View style={[styles.content, isWide && styles.contentWide]}>
         <BackButton />
         {!published ? (
           <Text style={styles.notice}>
@@ -88,7 +90,7 @@ export default function PostScreen() {
         ) : null}
         {post.kind !== "images" ? <Text style={styles.kind}>{POST_KIND_LABELS[post.kind]}</Text> : null}
         {post.title ? (
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text accessibilityRole="header" style={[styles.title, isWide && styles.titleWide]}>
             {post.title}
           </Text>
         ) : null}
@@ -134,7 +136,11 @@ export default function PostScreen() {
             <LinkedPieces listings={looseListings.map((link) => link.listing)} />
           </>
         ) : null}
-        {published ? <PostComments postId={post.id} postAuthorId={post.author_id} myId={userId} /> : null}
+        {published && !isWide ? (
+          <View style={styles.commentsCard}>
+            <PostComments postId={post.id} postAuthorId={post.author_id} myId={userId} />
+          </View>
+        ) : null}
         {isOwn ? <DeleteButton postId={post.id} /> : null}
         {!isOwn && published ? (
           <Pressable
@@ -144,6 +150,12 @@ export default function PostScreen() {
             <Text style={styles.reportLink}>Report this post</Text>
           </Pressable>
         ) : null}
+      </View>
+      {published && isWide ? (
+        <View style={[styles.commentsCard, styles.commentsAside]}>
+          <PostComments postId={post.id} postAuthorId={post.author_id} myId={userId} />
+        </View>
+      ) : null}
       </View>
     </ScrollView>
   );
@@ -286,6 +298,19 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.background,
   },
+  page: {
+    width: "100%",
+    maxWidth: 1240,
+    alignSelf: "center",
+  },
+  pageWide: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 48,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
   content: {
     gap: 14,
     width: "100%",
@@ -294,6 +319,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 48,
+  },
+  contentWide: {
+    flex: 1,
+    maxWidth: 720,
+    alignSelf: "flex-start",
+    paddingHorizontal: 0,
+    paddingBottom: 96,
+  },
+  commentsCard: {
+    padding: 20,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+  },
+  commentsAside: {
+    width: 380,
+    marginTop: 16,
   },
   notice: {
     padding: 12,
@@ -314,10 +355,14 @@ const styles = StyleSheet.create({
     lineHeight: 40,
     color: colors.ink,
   },
+  titleWide: {
+    fontSize: 60,
+    lineHeight: 60,
+  },
   intro: {
     fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 23,
+    fontSize: 19,
+    lineHeight: 27,
     color: colors.muted,
   },
   author: {
@@ -346,8 +391,8 @@ const styles = StyleSheet.create({
   },
   article: {
     fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 25,
+    fontSize: 18,
+    lineHeight: 29,
     color: colors.ink,
   },
   muted: {
