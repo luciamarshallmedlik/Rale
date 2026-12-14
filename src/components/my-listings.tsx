@@ -63,13 +63,15 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontFamily: fonts.body,
-    fontSize: 20,
-    lineHeight: 24,
+    fontSize: 22,
+    lineHeight: 28,
+    textTransform: "uppercase",
     color: colors.ink,
   },
   headingSerif: {
     fontFamily: fonts.serifItalic,
-    fontSize: 25,
+    fontSize: 28,
+    textTransform: "none",
   },
   row: {
     gap: 8,

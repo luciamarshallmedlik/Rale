@@ -142,11 +142,13 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 32,
     width: "100%",
-    maxWidth: 560,
+    maxWidth: 600,
+    alignSelf: "center",
   },
   title: {
     fontFamily: fonts.serifItalic,
-    fontSize: 34,
+    fontSize: 44,
+    lineHeight: 50,
     color: colors.ink,
   },
   card: {

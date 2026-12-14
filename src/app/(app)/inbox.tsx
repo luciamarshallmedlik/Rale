@@ -207,8 +207,9 @@ const styles = StyleSheet.create({
   title: {
     marginBottom: 12,
     fontFamily: fonts.body,
-    fontSize: 34,
-    lineHeight: 40,
+    fontSize: 44,
+    lineHeight: 50,
+    textTransform: "uppercase",
     color: colors.ink,
   },
   row: {

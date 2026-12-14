@@ -244,6 +244,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 34,
     lineHeight: 40,
+    textTransform: "uppercase",
     color: colors.ink,
   },
   titleWide: {
@@ -253,6 +254,7 @@ const styles = StyleSheet.create({
   titleItalic: {
     fontFamily: fonts.serifItalic,
     fontSize: 1.2 * 34,
+    textTransform: "none",
   },
   titleItalicWide: {
     fontSize: 1.2 * 44,

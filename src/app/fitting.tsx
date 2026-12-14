@@ -162,7 +162,7 @@ function Intro() {
       <Text accessibilityRole="header" style={styles.introTitle}>
         The Fitting
       </Text>
-      <Text style={styles.text}>Seven short chapters. Your answers set up your first wardrobe rules, and you can change them any time.</Text>
+      <Text style={styles.introText}>Seven short chapters. Your answers set up your first wardrobe rules, and you can change them any time.</Text>
     </View>
   );
 }
@@ -530,14 +530,24 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   intro: {
-    gap: 12,
-    marginTop: 40,
+    alignItems: "center",
+    gap: 14,
+    marginTop: 80,
   },
   introTitle: {
     fontFamily: fonts.serifItalic,
-    fontSize: 44,
-    lineHeight: 48,
+    fontSize: 80,
+    lineHeight: 80,
+    textAlign: "center",
     color: colors.ink,
+  },
+  introText: {
+    maxWidth: 420,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
+    color: colors.muted,
   },
   step: {
     gap: 16,
