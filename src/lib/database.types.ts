@@ -1509,6 +1509,77 @@ export type Database = {
           },
         ]
       }
+      outfit_items: {
+        Row: {
+          listing_id: string | null
+          outfit_id: string
+          position: number
+          wardrobe_piece_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id?: string | null
+          outfit_id: string
+          position: number
+          wardrobe_piece_id?: string | null
+        }
+        Update: {
+          listing_id?: string | null
+          outfit_id?: string
+          position?: number
+          wardrobe_piece_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfit_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outfit_items_outfit_id_fkey"
+            columns: ["outfit_id"]
+            isOneToOne: false
+            referencedRelation: "outfits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outfit_items_wardrobe_piece_id_fkey"
+            columns: ["wardrobe_piece_id"]
+            isOneToOne: false
+            referencedRelation: "wardrobe_pieces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outfits: {
+        Row: {
+          created_at: string
+          id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfits_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payout_accounts: {
         Row: {
           details_submitted: boolean
@@ -3370,6 +3441,10 @@ export type Database = {
           p_title?: string
         }
         Returns: undefined
+      }
+      save_outfit: {
+        Args: { p_listing_ids: string[]; p_wardrobe_piece_ids: string[] }
+        Returns: string
       }
       save_payout_account: {
         Args: { p_seller_id: string; p_stripe_account_id: string }

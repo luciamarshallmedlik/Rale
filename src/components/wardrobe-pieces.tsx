@@ -164,6 +164,9 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
                       onPress={() => organise(piece, { public: !piece.isPublic }, { isPublic: !piece.isPublic })}
                     />
                     <MenuItem label="Edit details" onPress={() => router.push(`/wardrobe-piece/${piece.id}`)} />
+                    {piece.status === "saved" && !piece.archived ? (
+                      <MenuItem label="Create an outfit" onPress={() => router.push({ pathname: "/create-outfit", params: { piece: piece.id } })} />
+                    ) : null}
                     <MenuItem label="List for sale" onPress={() => sell(piece)} />
                     <MenuItem
                       label={piece.archived ? "Unarchive" : "Archive"}

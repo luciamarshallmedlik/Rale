@@ -247,15 +247,26 @@ test("a verified brand's sample shows the Brand badge and the Sample tag", async
   expect(screen.getByText("Sample")).toBeOnTheScreen();
 });
 
-test("buyers can ask whether a piece fits their wardrobe; sellers can't on their own listing", async () => {
-  mockUserId = "buyer-id";
+test("buyers can ask whether a piece fits their wardrobe", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
   await render(<ListingScreen />);
-  expect(await screen.findByRole("button", { name: "Does this fit my wardrobe?" })).toBeOnTheScreen();
-  screen.unmount();
 
+  expect(await screen.findByRole("button", { name: "Does this fit my wardrobe?" })).toBeOnTheScreen();
+});
+
+test("sellers aren't asked whether their own piece fits their wardrobe", async () => {
   mockUserId = "seller-id";
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
   await render(<ListingScreen />);
+
   expect(await screen.findByRole("header", { name: blouse.title })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Does this fit my wardrobe?" })).toBeNull();
-  mockUserId = "buyer-id";
+});
+
+test("from a listing for sale I can create an outfit", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("link", { name: "Create an outfit" }));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { listing: "blouse-id" } });
 });

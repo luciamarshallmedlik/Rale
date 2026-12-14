@@ -9,6 +9,7 @@ import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { ListingGrid } from "@/components/listing-grid";
 import { PageHeader } from "@/components/page-header";
+import { OutfitsTab } from "@/components/outfits-tab";
 import { RulesTab } from "@/components/rules-tab";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts } from "@/constants/theme";
@@ -87,7 +88,7 @@ export default function Wardrobe() {
           <>
             {tab === "Rules" ? <RulesTab userId={userId} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
-            {tab === "Outfits" ? <Text style={styles.empty}>Outfits you put together will appear here</Text> : null}
+            {tab === "Outfits" ? <OutfitsTab /> : null}
             {tab === "References" ? (
               state.references.length === 0 ? (
                 <Text style={styles.empty}>Save posts that inspire you and they&apos;ll appear here</Text>

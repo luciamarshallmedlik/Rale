@@ -268,3 +268,12 @@ test("someone who hasn't chosen a seller type is asked first", async () => {
 test("a piece shows its colours, fabric and brand", () => {
   expect(pieceDetails({ ...piece("p1", "saved", "Knitwear"), colours: ["Blue", "Cream"], fabric: "Wool" })).toBe("Blue and Cream · Wool · Arket");
 });
+
+test("from a saved piece in my wardrobe I can create an outfit", async () => {
+  jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [piece("p1", "saved", "Knitwear")] });
+  await render(<Wardrobe />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "More for Knitwear" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Create an outfit" }));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { piece: "p1" } });
+});

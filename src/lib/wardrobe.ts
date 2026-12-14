@@ -104,7 +104,7 @@ export async function getWardrobePieces(ownerId: string): Promise<Result<Wardrob
 }
 
 // The photos are private, so each is shown through a link that works for an hour.
-async function signedPhotoUrls(paths: string[]): Promise<(string | null)[]> {
+export async function signedPhotoUrls(paths: string[]): Promise<(string | null)[]> {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, PHOTO_SECONDS);
   if (error) {
     console.error("Linking wardrobe photos failed", error);

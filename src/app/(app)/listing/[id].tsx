@@ -116,6 +116,14 @@ export default function ListingScreen() {
           ) : null}
           <Button label={saved ? "Saved" : "Save"} variant="secondary" onPress={() => toggleSave(listing.id)} />
           {listing.seller_id !== userId ? <FitCheckPanel listingId={listing.id} /> : null}
+          {listing.status === "live" && userId ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: "/create-outfit", params: { listing: listing.id } })}
+            >
+              <Text style={styles.reportLink}>Create an outfit</Text>
+            </Pressable>
+          ) : null}
           <FormError message={saveError} />
           {listing.seller_id !== userId ? (
             <Pressable
