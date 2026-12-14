@@ -59,6 +59,20 @@ export function totalPence(payouts: Payout[], status: Payout["status"]): number 
   return payouts.filter((payout) => payout.status === status).reduce((sum, payout) => sum + payout.amount_pence, 0);
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** What I made each week, oldest first, ending with this week. Cancelled payouts don't count. */
+export function weeklyEarnings(payouts: Payout[], now: Date, weeks = 8): number[] {
+  const totals = new Array<number>(weeks).fill(0);
+  for (const payout of payouts) {
+    const weeksAgo = Math.floor((now.getTime() - new Date(payout.created_at).getTime()) / WEEK_MS);
+    if (payout.status !== "cancelled" && weeksAgo >= 0 && weeksAgo < weeks) {
+      totals[weeks - 1 - weeksAgo] += payout.amount_pence;
+    }
+  }
+  return totals;
+}
+
 /** My payout setup as RALE last saved it. Quick, because it doesn't ask Stripe. */
 export async function getSavedPayoutSetup(sellerId: string): Promise<Result<PayoutSetup>> {
   const { data, error } = await supabase.from("payout_accounts").select("payouts_enabled").eq("seller_id", sellerId).maybeSingle();

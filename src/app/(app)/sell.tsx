@@ -15,8 +15,8 @@ import { WardrobeValueCard } from "@/components/wardrobe-value-card";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
-import { formatPrice, type ListingSummary } from "@/lib/listings";
-import { getPayouts, type Payout, totalPence } from "@/lib/payouts";
+import type { ListingSummary } from "@/lib/listings";
+import { getPayouts, type Payout } from "@/lib/payouts";
 import { getMyListings, getMyListingViews, getMySales, type MySale } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 import { useCaptureUploads } from "@/lib/use-capture-uploads";
@@ -118,11 +118,6 @@ export default function Sell() {
         <Text accessibilityRole="header" style={[styles.title, isWide && styles.titleWide]}>
           Sell
         </Text>
-        {payouts && payouts.length > 0 ? (
-          <Text style={styles.earnings}>
-            You&apos;ve made <Text style={styles.earningsAmount}>{formatPrice(totalPence(payouts, "sent") + totalPence(payouts, "pending"))}</Text>
-          </Text>
-        ) : null}
         <View style={[styles.cards, isWide && styles.cardsWide]}>
           {draftCount > 0 ? (
             <Pressable
@@ -154,6 +149,11 @@ export default function Sell() {
               <Text style={[styles.uploadTitle, isWide && styles.uploadTitleWide]}>Sell in one upload</Text>
               <Text style={styles.uploadSubtitle}>Film your pieces, we list them</Text>
             </View>
+            {isWide ? (
+              <View style={styles.uploadPill}>
+                <Text style={styles.uploadPillText}>Upload video</Text>
+              </View>
+            ) : null}
           </Pressable>
         </View>
         <FormError message={error} />
@@ -229,16 +229,6 @@ function OpenOnPhone({ isWide, onClose }: { isWide: boolean; onClose: () => void
 }
 
 const styles = StyleSheet.create({
-  earnings: {
-    fontFamily: fonts.body,
-    fontSize: 16,
-    color: colors.muted,
-  },
-  earningsAmount: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 40,
-    color: colors.ink,
-  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -333,6 +323,18 @@ const styles = StyleSheet.create({
   iconCircleWide: {
     width: 64,
     height: 64,
+  },
+  uploadPill: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+  },
+  uploadPillText: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
   },
   uploadText: {
     flex: 1,

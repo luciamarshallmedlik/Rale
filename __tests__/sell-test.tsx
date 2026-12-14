@@ -134,7 +134,7 @@ test("before selling for the first time, I'm asked whether I'm an individual or 
   expect(requestCapturePermissions).not.toHaveBeenCalled();
 });
 
-test("the Sell tab shows what I've made, views on my listings and my sales", async () => {
+test("the Sell tab shows views on my listings and my sales", async () => {
   jest.mocked(getPayouts).mockResolvedValue({
     ok: true,
     value: [
@@ -166,8 +166,7 @@ test("the Sell tab shows what I've made, views on my listings and my sales", asy
   });
   await render(<Sell />);
 
-  expect(await screen.findByText("£98")).toBeOnTheScreen();
-  expect(screen.getByLabelText("Bow front top, £40, For sale, 31 views")).toBeOnTheScreen();
+  expect(await screen.findByLabelText("Bow front top, £40, For sale, 31 views")).toBeOnTheScreen();
   expect(screen.getByLabelText("Satin mini, £45, Sold")).toBeOnTheScreen();
   expect(screen.getByText("21 Nov")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("link", { name: "Feather trim trousers, To post, £60" }));

@@ -1,14 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
-import { getSavedPayoutSetup, type Payout, totalPence } from "@/lib/payouts";
+import { getSavedPayoutSetup, type Payout, totalPence, weeklyEarnings } from "@/lib/payouts";
 
+const LOWEST_BAR = 0.04;
 
-/** The Sell tab's payouts card: what's pending and paid, and a nudge to set up payouts. Hidden if it can't load. */
+/** The Sell tab's earnings card, as in the prototype: what I've made, a bar per week, and what's pending. */
 export function PayoutsCard({ sellerId, payouts, style }: { sellerId: string; payouts: Payout[]; style?: object }) {
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [ready, setReady] = useState<boolean | null>(null);
 
   useFocusEffect(
@@ -25,23 +27,37 @@ export function PayoutsCard({ sellerId, payouts, style }: { sellerId: string; pa
     }, [sellerId]),
   );
 
-  if (ready === null) {
-    return null;
-  }
   const pendingPence = totalPence(payouts, "pending");
+  const madePence = totalPence(payouts, "sent") + pendingPence;
+  const weeks = weeklyEarnings(payouts, new Date());
+  const highest = Math.max(...weeks);
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Payouts, ${formatPrice(pendingPence)} pending`}
+      accessibilityLabel={`You've made ${formatPrice(madePence)}, ${formatPrice(pendingPence)} pending`}
       onPress={() => router.push("/payouts")}
       style={[styles.card, style]}
     >
       <View>
-        <Text style={styles.label}>Payouts pending</Text>
-        <Text style={styles.amount}>{formatPrice(pendingPence)}</Text>
-        <Text style={styles.label}>{formatPrice(totalPence(payouts, "sent"))} paid so far</Text>
+        <Text style={styles.label}>You&apos;ve made</Text>
+        <Text style={[styles.amount, isWide && styles.amountWide]}>{formatPrice(madePence)}</Text>
       </View>
-      <Text style={styles.link}>{ready ? "See payouts" : "Set up payouts to get paid"}</Text>
+      <View style={styles.chart}>
+        {weeks.map((pence, index) => (
+          <View
+            key={index}
+            style={[
+              styles.bar,
+              { height: `${Math.max(highest > 0 ? pence / highest : 0, LOWEST_BAR) * 100}%` },
+              index === weeks.length - 1 && styles.thisWeek,
+            ]}
+          />
+        ))}
+      </View>
+      <View style={styles.foot}>
+        <Text style={styles.label}>{formatPrice(pendingPence)} pending</Text>
+        <Text style={styles.link}>{ready === false ? "Set up payouts to get paid" : "See payouts"}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -50,7 +66,7 @@ const styles = StyleSheet.create({
   card: {
     justifyContent: "space-between",
     gap: 18,
-    padding: 16,
+    padding: 24,
     borderRadius: 18,
     backgroundColor: colors.surface,
   },
@@ -60,11 +76,35 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   amount: {
-    marginVertical: 6,
+    marginTop: 10,
     fontFamily: fonts.serifItalic,
-    fontSize: 48,
-    lineHeight: 52,
+    fontSize: 56,
+    lineHeight: 56,
     color: colors.ink,
+  },
+  amountWide: {
+    fontSize: 84,
+    lineHeight: 80,
+  },
+  chart: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 6,
+    height: 80,
+  },
+  bar: {
+    flex: 1,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    backgroundColor: "#CFC8BD",
+  },
+  thisWeek: {
+    backgroundColor: colors.ink,
+  },
+  foot: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
   },
   link: {
     fontFamily: fonts.body,
