@@ -237,9 +237,10 @@ As a buyer, I want to save pieces for later.
 **D5 [M3] Occasions**
 As a buyer, I want personal feeds for moments in my life, like "Work" or "Bella's 30th".
 - I can create, rename and delete occasions.
+- A new occasion starts with its name and "What are you looking for?" (optional, up to 200 characters, with examples to tap). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
 - A new occasion's filters start from my Fitting answers for that kind of occasion: colours, shapes, fabrics and patterns.
 - I can change the filters, and also set size, price, sold by, condition and delivery speed.
-- The occasion shows live listings that match, newest first.
+- The occasion shows live listings that match, best match first. Each occasion learns only from what I do inside it: opening a piece, saving it, and More like this or Not for this under each piece. Not for this hides that piece. Until it has learned anything, newest first. (Changed 14 December 2026; scrolling past and buying aren't signals yet.)
 - When new pieces match an occasion, I'm notified (see N1).
 
 **D6 [M1] Price drop on saved items**

@@ -13,16 +13,21 @@ type OccasionNameDialogProps = {
   title: string;
   initialName: string;
   submitLabel: string;
-  onSubmit: (name: string) => Promise<Result<unknown>>;
+  onSubmit: (name: string, brief: string) => Promise<Result<unknown>>;
   onClose: () => void;
   /** D5: names to pick with one tap, from my Fitting. */
   suggestions?: string[];
   note?: string;
+  /** D5: when given, also asks what I'm looking for, with these examples to tap. */
+  briefExamples?: string[];
 };
 
+export const MAX_BRIEF_LENGTH = 200;
+
 /** The prototype's "What's the occasion?" dialog, also used to rename one. */
-export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, onClose, suggestions = [], note }: OccasionNameDialogProps) {
+export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, onClose, suggestions = [], note, briefExamples }: OccasionNameDialogProps) {
   const [name, setName] = useState(initialName);
+  const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +38,7 @@ export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, 
     }
     setBusy(true);
     setError(null);
-    const result = await onSubmit(name);
+    const result = await onSubmit(name, brief);
     setBusy(false);
     if (result.ok) {
       onClose();
@@ -71,6 +76,26 @@ export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, 
                 <Chip key={suggestion} label={suggestion} selected={name === suggestion} onPress={() => setName(suggestion)} />
               ))}
             </View>
+          ) : null}
+          {briefExamples ? (
+            <>
+              <Text style={styles.question}>What are you looking for?</Text>
+              <TextInput
+                accessibilityLabel="What are you looking for?"
+                placeholder="For example light layers, nothing white"
+                placeholderTextColor={colors.muted}
+                value={brief}
+                onChangeText={setBrief}
+                maxLength={MAX_BRIEF_LENGTH}
+                multiline
+                style={[styles.input, styles.briefInput]}
+              />
+              <View style={styles.suggestions}>
+                {briefExamples.map((example) => (
+                  <Chip key={example} label={example} selected={brief === example} onPress={() => setBrief(example)} />
+                ))}
+              </View>
+            </>
           ) : null}
           {note ? <Text style={styles.note}>{note}</Text> : null}
           <FormError message={error} />
@@ -123,6 +148,8 @@ const styles = StyleSheet.create({
   },
   suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
+  question: { marginTop: 6, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  briefInput: { minHeight: 76, paddingTop: 14, textAlignVertical: "top" },
   input: {
     minHeight: 54,
     paddingHorizontal: 16,

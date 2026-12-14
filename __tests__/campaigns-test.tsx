@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import CampaignsScreen from "@/app/admin/campaigns";
 import { CampaignBanner } from "@/components/campaign-banner";
 import { type Campaign, getAllCampaigns, getRunningCampaign, postIdsIn, saveCampaign, uploadCampaignImage } from "@/lib/campaigns";
-import { type ListingSummary, searchShop } from "@/lib/listings";
+import { searchShop, type ShopListing } from "@/lib/listings";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/campaigns", () => ({
@@ -26,7 +26,7 @@ jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: 
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
-const shirt: ListingSummary = { id: "l1", title: "Linen shirt", price_pence: 2400, size: "M", delivery_speeds: ["standard"], front_photo_path: "s/shirt.jpg", status: "live" };
+const shirt: ShopListing = { id: "l1", title: "Linen shirt", price_pence: 2400, size: "M", delivery_speeds: ["standard"], front_photo_path: "s/shirt.jpg", status: "live", category: "Tops", colours: [], fabric: "Linen", brand_id: null };
 const spring: Campaign = {
   id: "c1",
   title: "Spring formals",

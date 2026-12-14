@@ -23,7 +23,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [accepted] });
   jest.mocked(checkFit).mockResolvedValue({ ok: true, value: checks });
-  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [{ id: "o1", name: "Wedding guest", filters: {} as never }] });
+  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [{ id: "o1", name: "Wedding guest", filters: {} as never, brief: "", looksFor: [] }] });
 });
 
 async function openPanel() {

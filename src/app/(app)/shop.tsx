@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
-import { ListingGrid } from "@/components/listing-grid";
+import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
 import { OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { SearchField } from "@/components/search-field";
@@ -15,11 +15,11 @@ import {
   activeFilterCount,
   type DeliverySpeed,
   getShopOptions,
-  type ListingSummary,
   NO_FILTERS,
   type Result,
   searchShop,
   type ShopFilters,
+  type ShopListing,
   type ShopOptions,
 } from "@/lib/listings";
 import {
@@ -28,16 +28,24 @@ import {
   getOccasionCovers,
   getOccasions,
   type Occasion,
+  planOccasion,
   renameOccasion,
   saveOccasionFilters,
 } from "@/lib/occasions";
+import { addOccasionSignal, getOccasionSignals } from "@/lib/occasion-signals";
+import { type OccasionSignal, type OccasionSignalKind, rankForOccasion } from "@/lib/occasion-taste";
 import { type FittingAnswers, filtersFromFitting, getMyFitting, suggestedOccasions } from "@/lib/fitting";
 import { useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
-type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ListingSummary[] };
+type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ShopListing[] };
 type Response = Exclude<Results, { status: "loading" }> & { request: string };
 type Dialog = { kind: "new" } | { kind: "rename"; occasion: Occasion } | null;
+
+const BRIEF_EXAMPLES = ["Light layers, nothing white", "Something pink, not too short", "Smart but comfortable", "Warm and waterproof"];
+const NO_TERMS: string[] = [];
+const PLAN_FAILED =
+  "Your occasion is made, but we couldn’t work out what to look for, so it shows everything in your filters. Change them in Filters.";
 
 export default function Shop() {
   const { session } = useSession();
@@ -58,12 +66,15 @@ export default function Shop() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<Response | null>(null);
+  const [loadedSignals, setLoadedSignals] = useState<{ occasionId: string; list: OccasionSignal[] } | null>(null);
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
 
   const selected = occasions.find((occasion) => occasion.id === selectedId) ?? null;
   const filters = selected ? selected.filters : allFilters;
   const title = selected ? selected.name : "All";
-  const request = JSON.stringify(filters);
+  const looksFor = selected ? selected.looksFor : NO_TERMS;
+  const signals = loadedSignals && loadedSignals.occasionId === selectedId ? loadedSignals.list : [];
+  const request = JSON.stringify({ filters, looksFor });
   const results: Results = response?.request === request ? response : { status: "loading" };
 
   useEffect(() => {
@@ -94,7 +105,7 @@ export default function Shop() {
 
   useEffect(() => {
     let current = true;
-    getOccasionCovers([{ id: ALL_COVERS, name: "All", filters: NO_FILTERS }, ...occasions]).then((result) => {
+    getOccasionCovers([{ id: ALL_COVERS, name: "All", filters: NO_FILTERS, brief: "", looksFor: [] }, ...occasions]).then((result) => {
       if (current && result.ok) {
         setCovers(result.value);
       }
@@ -106,7 +117,7 @@ export default function Shop() {
 
   useEffect(() => {
     let current = true;
-    searchShop(filters).then((result) => {
+    searchShop(filters, looksFor).then((result) => {
       if (current) {
         setResponse(
           result.ok
@@ -118,7 +129,27 @@ export default function Shop() {
     return () => {
       current = false;
     };
-  }, [request, filters]);
+  }, [request, filters, looksFor]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      return;
+    }
+    let current = true;
+    getOccasionSignals(selectedId).then((result) => {
+      if (!current) {
+        return;
+      }
+      if (result.ok) {
+        setLoadedSignals({ occasionId: selectedId, list: result.value });
+      } else {
+        setError(result.message);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [selectedId]);
 
   async function applyFilters(next: ShopFilters) {
     setQuery(next.query);
@@ -150,14 +181,37 @@ export default function Shop() {
     }
   }
 
-  async function addOccasion(name: string): Promise<Result<unknown>> {
-    const result = await createOccasion(name, startingFilters);
-    if (result.ok) {
-      setOccasions((list) => [...list, result.value]);
-      setSelectedId(result.value.id);
-      setQuery("");
+  async function addOccasion(name: string, brief: string): Promise<Result<unknown>> {
+    const result = await createOccasion(name, startingFilters, brief);
+    if (!result.ok) {
+      return result;
     }
+    const planned = await planOccasion(result.value.id, brief);
+    const occasion = planned.ok ? { ...result.value, looksFor: planned.value } : result.value;
+    setOccasions((list) => [...list, occasion]);
+    setSelectedId(occasion.id);
+    setQuery("");
+    setError(planned.ok ? null : PLAN_FAILED);
     return result;
+  }
+
+  async function recordSignal(listingId: string, signal: OccasionSignalKind) {
+    const listing = results.status === "loaded" ? results.listings.find((item) => item.id === listingId) : undefined;
+    if (!selectedId || !listing) {
+      return;
+    }
+    setLoadedSignals({ occasionId: selectedId, list: [...signals, { listingId, signal, listing }] });
+    const result = await addOccasionSignal(selectedId, listingId, signal);
+    if (!result.ok) {
+      setError(result.message);
+    }
+  }
+
+  function toggleSaveHere(listingId: string) {
+    if (!savedIds.has(listingId)) {
+      void recordSignal(listingId, "saved");
+    }
+    toggleSave(listingId);
   }
 
   async function rename(occasion: Occasion, name: string): Promise<Result<unknown>> {
@@ -242,9 +296,11 @@ export default function Shop() {
         ) : null}
         <FormError message={error ?? saveError} />
         <ShopResults
-          results={results}
+          results={results.status === "loaded" && selected ? { ...results, listings: rankForOccasion(results.listings, signals) } : results}
           savedIds={savedIds}
-          onToggleSave={toggleSave}
+          onToggleSave={selected ? toggleSaveHere : toggleSave}
+          onOpen={selected ? (listingId) => void recordSignal(listingId, "opened") : undefined}
+          onFeedback={selected ? (listingId: string, feedback: ListingFeedback) => void recordSignal(listingId, feedback) : undefined}
           onClearFilters={() => applyFilters(NO_FILTERS)}
         />
       </View>
@@ -254,6 +310,7 @@ export default function Shop() {
           initialName=""
           submitLabel="Create occasion"
           onSubmit={addOccasion}
+          briefExamples={BRIEF_EXAMPLES}
           suggestions={fitting ? suggestedOccasions(fitting, occasions.map((occasion) => occasion.name)) : []}
           note={startsFromFitting ? "It starts with your Fitting colours and fabrics. Change them in Filters." : undefined}
           onClose={() => setDialog(null)}
@@ -276,10 +333,12 @@ type ShopResultsProps = {
   results: Results;
   savedIds: Set<string>;
   onToggleSave: (listingId: string) => void;
+  onOpen?: (listingId: string) => void;
+  onFeedback?: (listingId: string, feedback: ListingFeedback) => void;
   onClearFilters: () => void;
 };
 
-function ShopResults({ results, savedIds, onToggleSave, onClearFilters }: ShopResultsProps) {
+function ShopResults({ results, savedIds, onToggleSave, onOpen, onFeedback, onClearFilters }: ShopResultsProps) {
   if (results.status === "loading") {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
   }
@@ -296,7 +355,7 @@ function ShopResults({ results, savedIds, onToggleSave, onClearFilters }: ShopRe
       </View>
     );
   }
-  return <ListingGrid listings={results.listings} savedIds={savedIds} onToggleSave={onToggleSave} />;
+  return <ListingGrid listings={results.listings} savedIds={savedIds} onToggleSave={onToggleSave} onOpen={onOpen} onFeedback={onFeedback} />;
 }
 
 const styles = StyleSheet.create({

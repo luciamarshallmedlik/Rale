@@ -13,6 +13,9 @@ export type ListingSummary = Pick<
 > &
   Partial<Pick<ListingRow, "removed_at">>;
 
+/** A Shop result, with what an occasion learns from: category, colours, fabric and brand. */
+export type ShopListing = ListingSummary & Pick<ListingRow, "category" | "colours" | "fabric" | "brand_id">;
+
 export type ListingDetail = Omit<ListingRow, "ai_status" | "ai_started_at"> & {
   brand: { name: string } | null;
   seller: { username: string; display_name: string; avatar_path: string | null; is_verified_brand: boolean; seller_kind: SellerKind | null } | null;
@@ -73,7 +76,10 @@ const SUMMARY_COLUMNS = "id, title, price_pence, size, delivery_speeds, front_ph
 const PHOTO_BUCKET = "listing-photos";
 const GENERIC_ERROR = "We couldn't load this. Check your connection and try again.";
 
-export async function searchShop(filters: ShopFilters): Promise<Result<ListingSummary[]>> {
+const SHOP_COLUMNS = `${SUMMARY_COLUMNS}, category, colours, fabric, brand_id`;
+
+/** `looksFor`: an occasion's search terms from D5; a piece must match one of them. */
+export async function searchShop(filters: ShopFilters, looksFor: string[] = []): Promise<Result<ShopListing[]>> {
   const { data, error } = await supabase
     .rpc("search_shop", {
       p_query: filters.query.trim(),
@@ -86,8 +92,9 @@ export async function searchShop(filters: ShopFilters): Promise<Result<ListingSu
       p_brand_ids: filters.brandIds,
       p_conditions: filters.conditions,
       p_delivery_speeds: filters.deliverySpeeds,
+      p_looks_for: looksFor,
     })
-    .select(SUMMARY_COLUMNS);
+    .select(SHOP_COLUMNS);
   if (error) {
     console.error("Searching the Shop failed", error);
     return { ok: false, message: GENERIC_ERROR };

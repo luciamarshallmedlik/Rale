@@ -1,14 +1,16 @@
 import type { Database } from "@/lib/database.types";
+import { functionError } from "@/lib/function-error";
 import { NO_FILTERS, PRICE_RANGES, type Result, searchShop, type ShopFilters, type SoldBy } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 type OccasionRow = Database["public"]["Tables"]["occasions"]["Row"];
 type OccasionChanges = Database["public"]["Tables"]["occasions"]["Update"];
 
-export type Occasion = { id: string; name: string; filters: ShopFilters };
+/** `looksFor`: search terms Claude made from the name and `brief`, what I said I'm looking for. */
+export type Occasion = { id: string; name: string; filters: ShopFilters; brief: string; looksFor: string[] };
 
 const OCCASION_COLUMNS =
-  "id, name, query, sold_by, sizes, min_price_pence, max_price_pence, colours, fabrics, brand_ids, conditions, delivery_speeds";
+  "id, name, query, sold_by, sizes, min_price_pence, max_price_pence, colours, fabrics, brand_ids, conditions, delivery_speeds, brief, looks_for";
 const SAVE_ERROR = "We couldn't save your occasion. Try again.";
 
 export const MAX_NAME_LENGTH = 40;
@@ -21,6 +23,8 @@ function toOccasion(row: Omit<OccasionRow, "user_id" | "created_at">): Occasion 
   return {
     id: row.id,
     name: row.name,
+    brief: row.brief,
+    looksFor: row.looks_for,
     filters: {
       query: row.query,
       soldBy: isSoldBy(row.sold_by) ? row.sold_by : NO_FILTERS.soldBy,
@@ -74,10 +78,10 @@ export async function getOccasions(): Promise<Result<Occasion[]>> {
 }
 
 /** A new occasion starts from the filters given: D5 passes the ones from my Fitting. */
-export async function createOccasion(name: string, filters: ShopFilters = NO_FILTERS): Promise<Result<Occasion>> {
+export async function createOccasion(name: string, filters: ShopFilters = NO_FILTERS, brief = ""): Promise<Result<Occasion>> {
   const { data, error } = await supabase
     .from("occasions")
-    .insert({ name: name.trim(), ...toColumns(filters) })
+    .insert({ name: name.trim(), brief: brief.trim(), ...toColumns(filters) })
     .select(OCCASION_COLUMNS)
     .single();
   if (error) {
@@ -111,11 +115,25 @@ export async function deleteOccasion(id: string): Promise<Result<null>> {
   return { ok: true, value: null };
 }
 
+/** D5: Claude turns the occasion's name and brief into search terms, saved on the occasion. Returns the terms. */
+export async function planOccasion(occasionId: string, brief: string): Promise<Result<string[]>> {
+  const { data, error } = await supabase.functions.invoke("plan-occasion", { body: { occasionId, brief: brief.trim() } });
+  if (error) {
+    return functionError(error, data, "Planning occasion", "We couldn't plan this occasion. Try again.");
+  }
+  const looksFor: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "looksFor") : null;
+  if (!Array.isArray(looksFor) || !looksFor.every((term) => typeof term === "string")) {
+    console.error("Planning occasion returned an unexpected answer", data);
+    return { ok: false, message: "We couldn't plan this occasion. Try again." };
+  }
+  return { ok: true, value: looksFor };
+}
+
 const COVER_PHOTOS = 3;
 
 /** Home's occasion tiles: up to three photos of pieces each occasion matches right now, by occasion id. */
 export async function getOccasionCovers(occasions: Occasion[]): Promise<Result<Record<string, string[]>>> {
-  const results = await Promise.all(occasions.map((occasion) => searchShop(occasion.filters)));
+  const results = await Promise.all(occasions.map((occasion) => searchShop(occasion.filters, occasion.looksFor)));
   const covers: Record<string, string[]> = {};
   for (const [index, result] of results.entries()) {
     if (!result.ok) {

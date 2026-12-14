@@ -1340,15 +1340,106 @@ export type Database = {
           },
         ]
       }
+      occasion_plan_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: number
+          input_tokens: number
+          model: string
+          outcome: string
+          output_tokens: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          model: string
+          outcome: string
+          output_tokens?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: never
+          input_tokens?: number
+          model?: string
+          outcome?: string
+          output_tokens?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "occasion_plan_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      occasion_signals: {
+        Row: {
+          created_at: string
+          listing_id: string
+          occasion_id: string
+          signal: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          occasion_id: string
+          signal: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          occasion_id?: string
+          signal?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "occasion_signals_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "occasion_signals_occasion_id_fkey"
+            columns: ["occasion_id"]
+            isOneToOne: false
+            referencedRelation: "occasions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "occasion_signals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       occasions: {
         Row: {
           brand_ids: number[]
+          brief: string
           colours: string[]
           conditions: string[]
           created_at: string
           delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
           fabrics: string[]
           id: string
+          looks_for: string[]
           max_price_pence: number | null
           min_price_pence: number | null
           name: string
@@ -1360,12 +1451,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           brand_ids?: number[]
+          brief?: string
           colours?: string[]
           conditions?: string[]
           created_at?: string
           delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
           fabrics?: string[]
           id?: string
+          looks_for?: string[]
           max_price_pence?: number | null
           min_price_pence?: number | null
           name: string
@@ -1376,12 +1469,14 @@ export type Database = {
         }
         Update: {
           brand_ids?: number[]
+          brief?: string
           colours?: string[]
           conditions?: string[]
           created_at?: string
           delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
           fabrics?: string[]
           id?: string
+          looks_for?: string[]
           max_price_pence?: number | null
           min_price_pence?: number | null
           name?: string
@@ -3211,6 +3306,10 @@ export type Database = {
         Args: { p_order_id: string; p_refund_id: string }
         Returns: boolean
       }
+      matches_any_term: {
+        Args: { haystack: string; terms: string[] }
+        Returns: boolean
+      }
       media_failed: {
         Args: { p_asset_id: string; p_message: string; p_upload_id: string }
         Returns: undefined
@@ -3583,6 +3682,7 @@ export type Database = {
           p_delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
           p_fabrics?: string[]
           p_limit?: number
+          p_looks_for?: string[]
           p_max_price_pence?: number
           p_min_price_pence?: number
           p_offset?: number
