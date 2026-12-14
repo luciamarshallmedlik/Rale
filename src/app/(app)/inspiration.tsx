@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { CampaignBanner } from "@/components/campaign-banner";
 import { Chip } from "@/components/chip";
@@ -11,7 +11,7 @@ import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   type Creator,
   FEED_FILTERS,
@@ -36,6 +36,7 @@ const NO_SAVED = new Set<string>();
 /** P7: For you, Following, Your uploads and Saved, filtered by type. D2: search for creators, posts and pieces. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [tab, setTab] = useState<FeedTab>("for_you");
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
@@ -88,9 +89,9 @@ export default function Inspiration() {
       <View style={styles.content}>
         {userId ? (
           <View style={styles.titleRow}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={styles.sell}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={[styles.sell, isWide ? styles.sellWide : styles.sellPhone]}>
               <Icon name="video" size={18} color={colors.surface} />
-              <Text style={styles.sellLabel} numberOfLines={1}>
+              <Text style={styles.sellLabel} numberOfLines={2}>
                 Sell your wardrobe in one upload
               </Text>
             </Pressable>
@@ -181,11 +182,9 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: 12,
   },
   sell: {
-    flex: 1,
     minHeight: 46,
     flexDirection: "row",
     alignItems: "center",
@@ -195,8 +194,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.cobalt,
   },
+  sellPhone: {
+    flex: 1,
+  },
+  sellWide: {
+    paddingHorizontal: 24,
+  },
   sellLabel: {
     flexShrink: 1,
+    textAlign: "center",
     fontFamily: fonts.body,
     fontSize: 14,
     color: colors.surface,
