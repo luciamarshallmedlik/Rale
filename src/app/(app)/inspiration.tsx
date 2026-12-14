@@ -7,8 +7,10 @@ import { Chip } from "@/components/chip";
 import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
+import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
+import { SectionHeading } from "@/components/section-heading";
 import { colors, fonts, radius } from "@/constants/theme";
 import {
   type Creator,
@@ -84,29 +86,30 @@ export default function Inspiration() {
     <ScrollView style={styles.screen}>
       <PageHeader />
       <View style={styles.content}>
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Inspiration
-          </Text>
-          {userId ? (
+        {userId ? (
+          <View style={styles.titleRow}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={styles.sell}>
+              <Icon name="video" size={18} color={colors.surface} />
+              <Text style={styles.sellLabel} numberOfLines={1}>
+                Sell your wardrobe in one upload
+              </Text>
+            </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push("/new-post")} style={styles.newPost}>
               <Text style={styles.newPostLabel}>New post</Text>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
         <CampaignBanner />
         <View style={styles.creators}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            Popular <Text style={styles.headingItalic}>creators</Text>
-          </Text>
+          <SectionHeading plain="Popular" italic="creators" />
           <SearchField label="Search creators" value={creatorQuery} onChangeText={setCreatorQuery} />
           {creators.status === "error" ? <FormError message={creators.message} /> : null}
-          {creators.status === "loaded" && creators.creators.length > 0 ? <CreatorRow creators={creators.creators} /> : null}
+          {creators.status === "loaded" && creators.creators.length > 0 ? <CreatorRow creators={creators.creators} namesOnPhoto /> : null}
           {creators.status === "loaded" && creators.creators.length === 0 ? (
             <Text style={styles.empty}>{creatorQuery.trim() ? "No creators with that name yet." : "Creators appear here once they post."}</Text>
           ) : null}
         </View>
-        <View accessibilityRole="tablist" style={styles.tabs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
           {FEED_TABS.map((option) => (
             <Pressable
               key={option.tab}
@@ -118,7 +121,7 @@ export default function Inspiration() {
               <Text style={styles.tabLabel}>{option.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
         <SearchField label="Search inspiration" value={query} onChangeText={setQuery} onSubmit={() => setSearched(query.trim())} />
         {searched ? (
           <View style={styles.searchedRow}>
@@ -182,13 +185,25 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  title: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 36,
-    color: colors.ink,
+  sell: {
+    flex: 1,
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.cobalt,
+  },
+  sellLabel: {
+    flexShrink: 1,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.surface,
   },
   newPost: {
-    minHeight: 38,
+    minHeight: 46,
     justifyContent: "center",
     paddingHorizontal: 16,
     borderRadius: radius.pill,
@@ -200,20 +215,19 @@ const styles = StyleSheet.create({
     color: colors.background,
   },
   tabs: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    gap: 8,
   },
   tab: {
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
   },
   tabSelected: {
-    borderBottomColor: colors.ink,
+    borderColor: colors.highlight,
+    backgroundColor: colors.highlight,
   },
   tabLabel: {
     fontFamily: fonts.body,
@@ -224,17 +238,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   creators: {
-    gap: 12,
-    marginTop: 8,
-  },
-  heading: {
-    fontFamily: fonts.body,
-    fontSize: 26,
-    color: colors.ink,
-  },
-  headingItalic: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 32,
+    gap: 14,
+    marginTop: 12,
+    marginBottom: 8,
   },
   searchedRow: {
     flexDirection: "row",

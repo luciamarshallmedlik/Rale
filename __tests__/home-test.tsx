@@ -3,15 +3,16 @@ import { router } from "expo-router";
 
 import Home from "@/app/(app)/index";
 import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
-import { getOccasions } from "@/lib/occasions";
+import { getOccasionCovers, getOccasions } from "@/lib/occasions";
 import type { PostSummary } from "@/lib/posts";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/feed", () => ({ ...jest.requireActual("@/lib/feed"), getFeed: jest.fn() }));
-jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), getOccasions: jest.fn() }));
+jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), getOccasions: jest.fn(), getOccasionCovers: jest.fn() }));
 jest.mock("@/lib/campaigns", () => ({ ...jest.requireActual("@/lib/campaigns"), getRunningCampaign: jest.fn().mockResolvedValue({ ok: true, value: null }) }));
 jest.mock("@/lib/saved", () => ({ useSavedIds: () => ({ savedIds: new Set<string>(), toggleSave: jest.fn(), error: null }) }));
+jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://listings.test/${path}` }));
 jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
 jest.mock("@/lib/fitting", () => ({ getMyFitting: jest.fn(), skipFitting: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "me" } } }) }));
@@ -31,6 +32,7 @@ const ama = person("ama", "Ama Owusu", "Tonal");
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: {} });
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: "2026-12-14T10:00:00Z", skippedAt: null } });
 });
 
@@ -99,4 +101,29 @@ test("someone who finished or skipped the Fitting isn't asked again", async () =
 
   await screen.findByText("Nothing here yet. Check back soon.");
   expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
+});
+
+test("Home fetches photos for each occasion, and the Shop button and Explore creators open their pages", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [post("1", hattie)] });
+  jest.mocked(getOccasions).mockResolvedValue({
+    ok: true,
+    value: [{ id: "work-id", name: "Work", filters: jest.requireActual("@/lib/listings").NO_FILTERS }],
+  });
+  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: { "work-id": ["shirt.jpg", "blazer.jpg"] } });
+  await render(<Home />);
+
+  await screen.findByRole("link", { name: "Work" });
+  expect(getOccasionCovers).toHaveBeenCalledWith([expect.objectContaining({ id: "work-id" })]);
+
+  await fireEvent.press(screen.getByRole("link", { name: "Shop" }));
+  expect(router.push).toHaveBeenCalledWith("/shop");
+  await fireEvent.press(screen.getByRole("link", { name: "Explore creators" }));
+  expect(router.push).toHaveBeenCalledWith("/inspiration");
+});
+
+test("with no occasions yet, Home says how to make one", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
+  await render(<Home />);
+
+  expect(await screen.findByText("Save a search in the Shop as an occasion, like Work or a wedding, and it appears here.")).toBeOnTheScreen();
 });

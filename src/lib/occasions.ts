@@ -1,5 +1,5 @@
 import type { Database } from "@/lib/database.types";
-import { NO_FILTERS, PRICE_RANGES, type Result, type ShopFilters, type SoldBy } from "@/lib/listings";
+import { NO_FILTERS, PRICE_RANGES, type Result, searchShop, type ShopFilters, type SoldBy } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 type OccasionRow = Database["public"]["Tables"]["occasions"]["Row"];
@@ -109,4 +109,21 @@ export async function deleteOccasion(id: string): Promise<Result<null>> {
     return { ok: false, message: "We couldn't remove that occasion. Try again." };
   }
   return { ok: true, value: null };
+}
+
+const COVER_PHOTOS = 3;
+
+/** Home's occasion tiles: up to three photos of pieces each occasion matches right now, by occasion id. */
+export async function getOccasionCovers(occasions: Occasion[]): Promise<Result<Record<string, string[]>>> {
+  const results = await Promise.all(occasions.map((occasion) => searchShop(occasion.filters)));
+  const covers: Record<string, string[]> = {};
+  for (const [index, result] of results.entries()) {
+    if (!result.ok) {
+      return result;
+    }
+    covers[occasions[index].id] = result.value
+      .flatMap((listing) => (listing.front_photo_path ? [listing.front_photo_path] : []))
+      .slice(0, COVER_PHOTOS);
+  }
+  return { ok: true, value: covers };
 }

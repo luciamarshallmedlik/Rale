@@ -13,6 +13,9 @@ export const colors = {
   placeholder: "#ECE7DF",
   selected: "#E9E3D8",
   highlight: "#BFC26B",
+  sage: "#D5DBCB",
+  lilac: "#DCD7EA",
+  photoPill: "rgba(245,242,236,0.92)",
   cobalt: "#0E39CF",
   error: "#B3261E",
 } as const;

@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
+import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 import { formatDuration, POST_KIND_LABELS, postPhotoUrl, type PostSummary, videoThumbnailUrl } from "@/lib/posts";
 
@@ -26,11 +27,30 @@ export function PostCard({ post }: { post: PostSummary }) {
       ) : video?.kind === "video" && video.playback_id ? (
         <View>
           <Image source={videoThumbnailUrl(video.playback_id)} style={styles.photo} contentFit="cover" />
-          <Text style={styles.badge}>{[POST_KIND_LABELS[post.kind], duration].filter(Boolean).join(" · ")}</Text>
+          {duration ? (
+            <View style={styles.badge}>
+              <Icon name="play" size={10} color={colors.ink} filled />
+              <Text style={styles.badgeLabel}>{duration}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : post.kind === "audio" ? (
+        <View style={styles.audioWrap}>
+          <View style={styles.audio}>
+            <View style={styles.play}>
+              <Icon name="play" size={16} color={colors.ink} filled />
+            </View>
+            {duration ? <Text style={styles.badgeLabel}>{duration}</Text> : null}
+          </View>
+          {words ? (
+            <Text style={styles.audioTitle} numberOfLines={3}>
+              {words}
+            </Text>
+          ) : null}
         </View>
       ) : (
-        <View style={styles.text}>
-          <Text style={styles.kind}>{[POST_KIND_LABELS[post.kind], post.kind === "audio" ? duration : null].filter(Boolean).join(" · ")}</Text>
+        <View style={[styles.text, post.kind === "article" && styles.article]}>
+          <Text style={styles.kind}>{POST_KIND_LABELS[post.kind]}</Text>
           {post.title ? <Text style={styles.title}>{post.title}</Text> : null}
           {words ? (
             <Text style={styles.excerpt} numberOfLines={3}>
@@ -64,27 +84,60 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: "absolute",
-    left: 8,
-    bottom: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    left: 10,
+    bottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: radius.pill,
-    overflow: "hidden",
-    backgroundColor: colors.ink,
-    color: colors.background,
+    backgroundColor: colors.photoPill,
+  },
+  badgeLabel: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12,
+    color: colors.ink,
+  },
+  audioWrap: {
+    gap: 8,
+  },
+  audio: {
+    aspectRatio: 4 / 3,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    padding: 12,
+    borderRadius: radius.input,
+    backgroundColor: colors.lilac,
+  },
+  play: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.highlight,
+  },
+  audioTitle: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.ink,
+  },
+  article: {
+    backgroundColor: colors.sage,
   },
   photo: {
     aspectRatio: 4 / 5,
-    borderRadius: radius.photo,
+    borderRadius: radius.input,
     backgroundColor: colors.placeholder,
   },
   text: {
     gap: 6,
     padding: 14,
-    borderRadius: radius.photo,
-    backgroundColor: colors.surface,
+    borderRadius: radius.input,
+    backgroundColor: colors.placeholder,
   },
   kind: {
     fontFamily: fonts.body,
