@@ -70,7 +70,7 @@ beforeEach(() => {
   jest.mocked(getMoreLikeThis).mockResolvedValue({ ok: true, value: [] });
 });
 
-test("the listing page shows the photos, details, seller and UK postage for the speeds offered", async () => {
+test("the listing page shows the photos, details, seller and postage for the speeds offered", async () => {
   jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
   await render(<ListingScreen />);
 
@@ -85,6 +85,7 @@ test("the listing page shows the photos, details, seller and UK postage for the 
   expect(screen.getByLabelText("Sold by Maya Okafor")).toBeOnTheScreen();
   expect(screen.getByText("£4.99")).toBeOnTheScreen();
   expect(screen.getByText("£3.50")).toBeOnTheScreen();
+  expect(screen.getByText("Standard Shipping")).toBeOnTheScreen();
   expect(screen.queryByText("Same day")).toBeNull();
 });
 

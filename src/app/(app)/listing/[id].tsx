@@ -155,7 +155,7 @@ export default function ListingScreen() {
             {listing.delivery_speeds.map((speed) =>
               postage[speed] === undefined ? null : (
                 <View key={speed} style={styles.pill}>
-                  <Text style={styles.pillText}>{speed === "standard" ? "UK postage" : deliveryLabel(speed)}</Text>
+                  <Text style={styles.pillText}>{speed === "standard" ? "Standard Shipping" : deliveryLabel(speed)}</Text>
                   <Text style={styles.pillText}>{formatPrice(postage[speed])}</Text>
                 </View>
               ),
