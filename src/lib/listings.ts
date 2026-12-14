@@ -39,10 +39,14 @@ export type ShopFilters = {
   sizes: string[];
   priceRange: PriceRange | null;
   colours: string[];
+  fabrics: string[];
   brandIds: number[];
   conditions: string[];
   deliverySpeeds: DeliverySpeed[];
 };
+
+/** D5: fabrics to filter by. A listing matches when its fabric mentions one, like "80% wool" for Wool. */
+export const FABRICS = ["Cotton", "Linen", "Denim", "Wool", "Cashmere", "Silk", "Satin", "Leather", "Suede", "Velvet", "Lace", "Knit", "Jersey", "Polyester"];
 
 export const NO_FILTERS: ShopFilters = {
   query: "",
@@ -50,6 +54,7 @@ export const NO_FILTERS: ShopFilters = {
   sizes: [],
   priceRange: null,
   colours: [],
+  fabrics: [],
   brandIds: [],
   conditions: [],
   deliverySpeeds: [],
@@ -77,6 +82,7 @@ export async function searchShop(filters: ShopFilters): Promise<Result<ListingSu
       p_min_price_pence: filters.priceRange?.minPence,
       p_max_price_pence: filters.priceRange?.maxPence,
       p_colours: filters.colours,
+      p_fabrics: filters.fabrics,
       p_brand_ids: filters.brandIds,
       p_conditions: filters.conditions,
       p_delivery_speeds: filters.deliverySpeeds,
@@ -178,7 +184,7 @@ export function activeFilterCount(filters: ShopFilters): number {
   return [
     filters.soldBy !== "everyone",
     filters.priceRange !== null,
-    ...[filters.sizes, filters.colours, filters.brandIds, filters.conditions].map((list) => list.length > 0),
+    ...[filters.sizes, filters.colours, filters.fabrics, filters.brandIds, filters.conditions].map((list) => list.length > 0),
   ].filter(Boolean).length;
 }
 

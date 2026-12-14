@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { Chip } from "@/components/chip";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -14,10 +15,13 @@ type OccasionNameDialogProps = {
   submitLabel: string;
   onSubmit: (name: string) => Promise<Result<unknown>>;
   onClose: () => void;
+  /** D5: names to pick with one tap, from my Fitting. */
+  suggestions?: string[];
+  note?: string;
 };
 
 /** The prototype's "What's the occasion?" dialog, also used to rename one. */
-export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, onClose }: OccasionNameDialogProps) {
+export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, onClose, suggestions = [], note }: OccasionNameDialogProps) {
   const [name, setName] = useState(initialName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +65,14 @@ export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, 
             autoFocus
             style={styles.input}
           />
+          {suggestions.length > 0 ? (
+            <View style={styles.suggestions}>
+              {suggestions.map((suggestion) => (
+                <Chip key={suggestion} label={suggestion} selected={name === suggestion} onPress={() => setName(suggestion)} />
+              ))}
+            </View>
+          ) : null}
+          {note ? <Text style={styles.note}>{note}</Text> : null}
           <FormError message={error} />
           <Button label={submitLabel} onPress={submit} busy={busy} />
         </View>
@@ -109,6 +121,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: "#F1EDE6",
   },
+  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   input: {
     minHeight: 54,
     paddingHorizontal: 16,

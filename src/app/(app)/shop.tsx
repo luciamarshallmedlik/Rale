@@ -30,6 +30,7 @@ import {
   renameOccasion,
   saveOccasionFilters,
 } from "@/lib/occasions";
+import { type FittingAnswers, filtersFromFitting, getMyFitting, suggestedOccasions } from "@/lib/fitting";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
@@ -52,6 +53,7 @@ export default function Shop() {
   const [openPanel, setOpenPanel] = useState<ShopPanel | null>(null);
   const [savedOnly, setSavedOnly] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [fitting, setFitting] = useState<FittingAnswers | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<Response | null>(null);
@@ -68,6 +70,7 @@ export default function Shop() {
       return;
     }
     let current = true;
+    getMyFitting().then((result) => current && result.ok && setFitting(result.value?.answers ?? null));
     getOccasions().then((result) => {
       if (!current) {
         return;
@@ -137,7 +140,7 @@ export default function Shop() {
   }
 
   async function addOccasion(name: string): Promise<Result<unknown>> {
-    const result = await createOccasion(name);
+    const result = await createOccasion(name, startingFilters);
     if (result.ok) {
       setOccasions((list) => [...list, result.value]);
       setSelectedId(result.value.id);
@@ -171,6 +174,8 @@ export default function Shop() {
     }
   }
 
+  const startingFilters = fitting ? filtersFromFitting(fitting) : NO_FILTERS;
+  const startsFromFitting = startingFilters.colours.length + startingFilters.fabrics.length > 0;
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
   return (
@@ -232,6 +237,8 @@ export default function Shop() {
           initialName=""
           submitLabel="Create occasion"
           onSubmit={addOccasion}
+          suggestions={fitting ? suggestedOccasions(fitting, occasions.map((occasion) => occasion.name)) : []}
+          note={startsFromFitting ? "It starts with your Fitting colours and fabrics. Change them in Filters." : undefined}
           onClose={() => setDialog(null)}
         />
       ) : null}

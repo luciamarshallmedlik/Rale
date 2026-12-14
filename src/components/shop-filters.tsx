@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Chip } from "@/components/chip";
 import { panelStyle } from "@/components/shop-toolbar";
 import { colors, fonts } from "@/constants/theme";
-import { NO_FILTERS, PRICE_RANGES, type ShopFilters, type ShopOptions, type SoldBy } from "@/lib/listings";
+import { FABRICS, NO_FILTERS, PRICE_RANGES, type ShopFilters, type ShopOptions, type SoldBy } from "@/lib/listings";
 
 const SOLD_BY: { value: SoldBy; label: string; hint?: string }[] = [
   { value: "everyone", label: "Everyone" },
@@ -66,6 +66,16 @@ export function ShopFiltersPanel({ options, filters, onChange }: ShopFiltersPane
             label={colour}
             selected={filters.colours.includes(colour)}
             onPress={() => set({ colours: toggle(filters.colours, colour) })}
+          />
+        ))}
+      </Section>
+      <Section title="Fabric">
+        {FABRICS.map((fabric) => (
+          <Chip
+            key={fabric}
+            label={fabric}
+            selected={filters.fabrics.includes(fabric)}
+            onPress={() => set({ fabrics: toggle(filters.fabrics, fabric) })}
           />
         ))}
       </Section>

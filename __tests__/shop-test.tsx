@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import Shop from "@/app/(app)/shop";
 import { getShopOptions, type ListingSummary, NO_FILTERS, searchShop } from "@/lib/listings";
 import { createOccasion, deleteOccasion, getOccasions, type Occasion, saveOccasionFilters } from "@/lib/occasions";
+import { getMyFitting } from "@/lib/fitting";
 import { getSavedListings } from "@/lib/saved";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -37,6 +38,7 @@ jest.mock("@/lib/saved", () => ({
   getSavedListings: jest.fn(),
   useSavedIds: () => ({ savedIds: new Set(), toggleSave: jest.fn(), error: null }),
 }));
+jest.mock("@/lib/fitting", () => ({ ...jest.requireActual("@/lib/fitting"), getMyFitting: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
 let mockParams: { occasion?: string } = {};
 jest.mock("expo-router", () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => mockParams }));
@@ -46,6 +48,7 @@ const options = jest.mocked(getShopOptions);
 const occasions = jest.mocked(getOccasions);
 
 beforeEach(() => {
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
   jest.clearAllMocks();
   mockParams = {};
   search.mockResolvedValue({ ok: true, value: [blouse] });
@@ -148,7 +151,7 @@ test("I can create an occasion and it opens straight away", async () => {
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Bella’s 30th");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
-  expect(createOccasion).toHaveBeenCalledWith("Bella’s 30th");
+  expect(createOccasion).toHaveBeenCalledWith("Bella’s 30th", NO_FILTERS);
   expect(await screen.findByRole("header", { name: "Bella’s 30th" })).toBeOnTheScreen();
 });
 
@@ -208,4 +211,28 @@ test("My rules explains that they come from Your Fitting", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "My rules" }));
 
   expect(screen.getByText(/Your rules come from Your Fitting/)).toBeOnTheScreen();
+});
+
+test("a new occasion starts from my Fitting colours and fabrics, and suggests my Fitting moments", async () => {
+  jest.mocked(getMyFitting).mockResolvedValue({
+    ok: true,
+    value: {
+      answers: { palettes: ["Cobalt and cream"], never_colours: ["Black"], fabrics: ["Wool", "Knitwear", "Technical"], never_fabrics: ["Wool"], occasions: ["Weddings"] },
+      finishedAt: "2026-12-14T10:00:00Z",
+      skippedAt: null,
+    },
+  });
+  jest.mocked(createOccasion).mockResolvedValue({ ok: true, value: { id: "w-id", name: "Weddings", filters: NO_FILTERS } });
+  await render(<Shop />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
+  expect(await screen.findByText("It starts with your Fitting colours and fabrics. Change them in Filters.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Weddings" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
+
+  const [name, filters] = jest.mocked(createOccasion).mock.calls[0];
+  expect(name).toBe("Weddings");
+  expect(filters?.colours).toEqual(expect.arrayContaining(["Blue", "Cream"]));
+  expect(filters?.colours).not.toContain("Black");
+  expect(filters?.fabrics).toEqual(["Knit"]);
 });

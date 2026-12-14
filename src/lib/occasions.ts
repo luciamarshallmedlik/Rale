@@ -8,7 +8,7 @@ type OccasionChanges = Database["public"]["Tables"]["occasions"]["Update"];
 export type Occasion = { id: string; name: string; filters: ShopFilters };
 
 const OCCASION_COLUMNS =
-  "id, name, query, sold_by, sizes, min_price_pence, max_price_pence, colours, brand_ids, conditions, delivery_speeds";
+  "id, name, query, sold_by, sizes, min_price_pence, max_price_pence, colours, fabrics, brand_ids, conditions, delivery_speeds";
 const SAVE_ERROR = "We couldn't save your occasion. Try again.";
 
 export const MAX_NAME_LENGTH = 40;
@@ -30,6 +30,7 @@ function toOccasion(row: Omit<OccasionRow, "user_id" | "created_at">): Occasion 
           (range) => (range.minPence ?? null) === row.min_price_pence && (range.maxPence ?? null) === row.max_price_pence,
         ) ?? null,
       colours: row.colours,
+      fabrics: row.fabrics,
       brandIds: row.brand_ids,
       conditions: row.conditions,
       deliverySpeeds: row.delivery_speeds,
@@ -45,6 +46,7 @@ function toColumns(filters: ShopFilters): OccasionChanges {
     min_price_pence: filters.priceRange?.minPence ?? null,
     max_price_pence: filters.priceRange?.maxPence ?? null,
     colours: filters.colours,
+    fabrics: filters.fabrics,
     brand_ids: filters.brandIds,
     conditions: filters.conditions,
     delivery_speeds: filters.deliverySpeeds,
@@ -71,8 +73,13 @@ export async function getOccasions(): Promise<Result<Occasion[]>> {
   return { ok: true, value: data.map(toOccasion) };
 }
 
-export async function createOccasion(name: string): Promise<Result<Occasion>> {
-  const { data, error } = await supabase.from("occasions").insert({ name: name.trim() }).select(OCCASION_COLUMNS).single();
+/** A new occasion starts from the filters given: D5 passes the ones from my Fitting. */
+export async function createOccasion(name: string, filters: ShopFilters = NO_FILTERS): Promise<Result<Occasion>> {
+  const { data, error } = await supabase
+    .from("occasions")
+    .insert({ name: name.trim(), ...toColumns(filters) })
+    .select(OCCASION_COLUMNS)
+    .single();
   if (error) {
     return saveFailure(error, "Creating occasion");
   }

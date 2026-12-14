@@ -1,5 +1,6 @@
-import type { Result } from "@/lib/listings";
+import { FABRICS, NO_FILTERS, type Result, type ShopFilters } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
+import { nearestColourName } from "@/lib/wardrobe";
 
 /** A bundled photo, as require() gives it. */
 type AssetPhoto = number;
@@ -242,6 +243,26 @@ export function summarise(answers: FittingAnswers): FittingSummary {
     occasions: picks("occasions"),
     nevers: [...picks("never_colours").map((colour) => `Never wear ${colour.toLowerCase()}`), ...picks("never_fabrics").map((fabric) => `No ${fabric.toLowerCase()}`)],
   };
+}
+
+/** D5: a new occasion's filters start from my Fitting colours and fabrics, leaving out my nevers. */
+export function filtersFromFitting(answers: FittingAnswers): ShopFilters {
+  const neverColours = answers.never_colours ?? [];
+  const neverFabrics = answers.never_fabrics ?? [];
+  const colours = summarise(answers)
+    .palettes.flat()
+    .map(nearestColourName)
+    .filter((name): name is string => name !== null && !neverColours.includes(name));
+  const fabrics = (answers.fabrics ?? [])
+    .map((fabric) => (fabric === "Knitwear" ? "Knit" : fabric))
+    .filter((fabric) => FABRICS.includes(fabric) && !neverFabrics.includes(fabric));
+  return { ...NO_FILTERS, colours: [...new Set(colours)], fabrics: [...new Set(fabrics)] };
+}
+
+/** D5: the moments I said I dress for, offered as names for a new occasion. */
+export function suggestedOccasions(answers: FittingAnswers, existing: string[]): string[] {
+  const taken = existing.map((name) => name.toLowerCase());
+  return summarise(answers).occasions.filter((name) => !taken.includes(name.toLowerCase()));
 }
 
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";

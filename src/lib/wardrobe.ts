@@ -47,6 +47,20 @@ const COLOUR_SWATCHES: Record<string, string> = {
   Metallic: "#C9B37E",
 };
 
+/** D5: the RALE colour name closest to a swatch. Metallic is a finish, so a swatch is never matched to it. */
+export function nearestColourName(hex: string): string | null {
+  const rgb = (value: string) => [1, 3, 5].map((start) => parseInt(value.slice(start, start + 2), 16));
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+    return null;
+  }
+  const target = rgb(hex);
+  const distance = (swatch: string) => rgb(swatch).reduce((sum, value, index) => sum + (value - target[index]) ** 2, 0);
+  const [nearest] = Object.entries(COLOUR_SWATCHES)
+    .filter(([name]) => name !== "Metallic")
+    .sort(([, a], [, b]) => distance(a) - distance(b));
+  return nearest?.[0] ?? null;
+}
+
 const STATUSES = ["draft", "saved"] as const;
 const AI_STATUSES = ["pending", "drafting", "drafted", "failed"] as const;
 const pick = <T extends string>(value: string, allowed: readonly T[], fallback: T): T => allowed.find((item) => item === value) ?? fallback;

@@ -1271,6 +1271,7 @@ export type Database = {
           conditions: string[]
           created_at: string
           delivery_speeds: Database["public"]["Enums"]["delivery_speed"][]
+          fabrics: string[]
           id: string
           max_price_pence: number | null
           min_price_pence: number | null
@@ -1287,6 +1288,7 @@ export type Database = {
           conditions?: string[]
           created_at?: string
           delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          fabrics?: string[]
           id?: string
           max_price_pence?: number | null
           min_price_pence?: number | null
@@ -1302,6 +1304,7 @@ export type Database = {
           conditions?: string[]
           created_at?: string
           delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          fabrics?: string[]
           id?: string
           max_price_pence?: number | null
           min_price_pence?: number | null
@@ -3489,6 +3492,7 @@ export type Database = {
           p_colours?: string[]
           p_conditions?: string[]
           p_delivery_speeds?: Database["public"]["Enums"]["delivery_speed"][]
+          p_fabrics?: string[]
           p_limit?: number
           p_max_price_pence?: number
           p_min_price_pence?: number
