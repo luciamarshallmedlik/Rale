@@ -54,6 +54,7 @@ function RootNavigator() {
         <Stack.Screen name="fitting" />
         <Stack.Screen name="wardrobe-drafts" />
         <Stack.Screen name="wardrobe-piece/[id]" />
+        <Stack.Screen name="create-outfit" options={{ presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } }} />
         <Stack.Screen name="edit-listing/[id]" />
         <Stack.Screen name="admin" />
       </Stack.Protected>

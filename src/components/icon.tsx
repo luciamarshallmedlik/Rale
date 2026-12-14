@@ -49,6 +49,14 @@ const ICONS = {
   chevronDown: <Path d="M6 9l6 6 6-6" />,
   chevronUp: <Path d="M6 15l6-6 6 6" />,
   arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
+  outfit: (
+    <>
+      <Rect x={3} y={3} width={8} height={8} rx={2} />
+      <Rect x={13} y={3} width={8} height={8} rx={2} />
+      <Rect x={3} y={13} width={8} height={8} rx={2} />
+      <Path d="M17 14v6M14 17h6" />
+    </>
+  ),
   hanger: <Path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1.2 1.2 0 0 1-.7 2.2H3.7a1.2 1.2 0 0 1-.7-2.2L12 9" />,
   truck: (
     <>

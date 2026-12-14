@@ -74,7 +74,6 @@ export default function AppLayout() {
       <Tabs.Screen name="brand-verification" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="my-data" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="return/[orderId]" options={{ tabBarItemStyle: NO_BUTTON }} />
-      <Tabs.Screen name="create-outfit" options={{ tabBarItemStyle: NO_BUTTON }} />
     </Tabs>
   );
 }

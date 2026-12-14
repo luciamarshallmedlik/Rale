@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import CreateOutfit from "@/app/(app)/create-outfit";
+import CreateOutfit from "@/app/create-outfit";
 import { addToBag } from "@/lib/bag";
 import { getListing, type ListingDetail, type ListingSummary } from "@/lib/listings";
 import { saveOutfit } from "@/lib/outfits";
