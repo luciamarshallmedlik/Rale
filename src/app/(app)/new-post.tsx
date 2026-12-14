@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -35,7 +35,8 @@ const EMPTY_SECTION: GuideSectionInput = { heading: "", body: "", listingIds: []
 /** P1 and P2: post photos, a video, audio, an article or a guide, with linked listings, a caption and style tags. */
 export default function NewPostScreen() {
   const userId = useSession().session?.user.id;
-  const [kind, setKind] = useState<NewPostKind>("images");
+  const startKind = useLocalSearchParams<{ kind?: string }>().kind;
+  const [kind, setKind] = useState<NewPostKind>(KINDS.find((option) => option === startKind) ?? "images");
   const [photos, setPhotos] = useState<string[]>([]);
   const [media, setMedia] = useState<MediaFile | null>(null);
   const [title, setTitle] = useState("");

@@ -2,9 +2,8 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { Button } from "@/components/button";
 import { CreatorPosts } from "@/components/creator-posts";
-import { CreatorRow } from "@/components/creator-row";
+import { CreatorsTab } from "@/components/creators-tab";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
@@ -13,6 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { PillTab } from "@/components/pill-tab";
 import { RulesTab } from "@/components/rules-tab";
+import { UploadActions } from "@/components/upload-actions";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
@@ -100,17 +100,11 @@ export default function Wardrobe() {
             ) : null}
             {tab === "Uploads" ? (
               <>
-                <Button label="New post" onPress={() => router.push("/new-post")} />
+                <UploadActions />
                 <CreatorPosts authorId={userId} isOwn />
               </>
             ) : null}
-            {tab === "Creators" ? (
-              state.creators.length === 0 ? (
-                <Text style={styles.empty}>Creators you follow will appear here</Text>
-              ) : (
-                <CreatorRow creators={state.creators} />
-              )
-            ) : null}
+            {tab === "Creators" ? <CreatorsTab myId={userId} following={state.creators} /> : null}
             {tab === "Saved" ? (
               <>
                 <Text style={styles.section}>Saved</Text>

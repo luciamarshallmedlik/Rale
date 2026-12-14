@@ -5,7 +5,7 @@ import Wardrobe from "@/app/(app)/wardrobe";
 import { getPostsBy } from "@/lib/posts";
 import { getReferences } from "@/lib/references";
 import { getSavedListings } from "@/lib/saved";
-import { getFollowing } from "@/lib/follows";
+import { getFollowers, getFollowing, setFollowing } from "@/lib/follows";
 import { deleteWardrobePiece, getWardrobePieces, listPieceForSale, organisePiece, pieceDetails, type WardrobePiece } from "@/lib/wardrobe";
 
 beforeEach(() => {
@@ -26,7 +26,7 @@ jest.mock("@/lib/wardrobe", () => ({
   deleteWardrobePiece: jest.fn(),
   listPieceForSale: jest.fn(),
 }));
-jest.mock("@/lib/follows", () => ({ getFollowing: jest.fn() }));
+jest.mock("@/lib/follows", () => ({ getFollowing: jest.fn(), getFollowers: jest.fn(), setFollowing: jest.fn() }));
 
 const piece = (id: string, status: WardrobePiece["status"], category: string | null): WardrobePiece => ({
   id,
@@ -176,6 +176,25 @@ test("Wardrobe → Creators shows who I follow", async () => {
   expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });
 
+test("Creators switches to my followers, and I can follow one back", async () => {
+  jest.mocked(getFollowing).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getFollowers).mockResolvedValue({
+    ok: true,
+    value: [{ id: "z1", username: "zoe", display_name: "Zoe Price", avatar_path: null, style_tags: ["Tonal"] }],
+  });
+  jest.mocked(setFollowing).mockResolvedValue({ ok: true, value: null });
+  await render(<Wardrobe />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Creators" }));
+  expect(screen.getByText("Creators you follow will appear here")).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Followers" }));
+  expect(await screen.findByText("Zoe Price")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Follow Zoe Price" }));
+
+  expect(setFollowing).toHaveBeenCalledWith(expect.any(String), "z1", true);
+  expect(await screen.findByRole("button", { name: "Unfollow Zoe Price" })).toBeOnTheScreen();
+});
+
 test("Pieces sorts into categories, favourites and the archive", async () => {
   jest.mocked(getWardrobePieces).mockResolvedValue({
     ok: true,
@@ -279,13 +298,16 @@ test("from a saved piece in my wardrobe I can create an outfit", async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { piece: "p1" } });
 });
 
-test("Uploads has a New post button that opens the post screen", async () => {
+test("Uploads opens a new post as photos or video, an article or a guide", async () => {
   jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getPostsBy).mockResolvedValue({ ok: true, value: [] });
   await render(<Wardrobe />);
 
   await fireEvent.press(await screen.findByRole("button", { name: "Uploads" }));
-  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
-
-  expect(router.push).toHaveBeenCalledWith("/new-post");
+  await fireEvent.press(await screen.findByRole("button", { name: "Upload photos or video" }));
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "images" } });
+  await fireEvent.press(screen.getByRole("button", { name: "Write an article" }));
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "article" } });
+  await fireEvent.press(screen.getByRole("button", { name: "Create a guide" }));
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "guide" } });
 });

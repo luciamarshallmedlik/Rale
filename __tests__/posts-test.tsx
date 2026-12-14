@@ -9,7 +9,7 @@ import { recordQuickSkip } from "@/lib/feed";
 import { formatDuration, getPost, type PostDetail, publishPost, uploadPostMedia, uploadPostPhoto } from "@/lib/posts";
 import { isInReferences, removeFromReferences, saveToReferences } from "@/lib/references";
 
-const mockParams = { id: "post-id" };
+let mockParams: { id: string; kind?: string } = { id: "post-id" };
 const mockSession = { user: { id: "me" } };
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -56,6 +56,7 @@ jest.mock("expo-router", () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = { id: "post-id" };
   jest.mocked(getPostCounts).mockResolvedValue({ ok: true, value: new Map([["post-id", { likes: 2, comments: 0, likedByMe: false }]]) });
   jest.mocked(getComments).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(isInReferences).mockResolvedValue({ ok: true, value: false });
@@ -159,6 +160,13 @@ test("durations read like a clock", () => {
   expect(formatDuration(42)).toBe("0:42");
   expect(formatDuration(65.4)).toBe("1:05");
   expect(formatDuration(3723)).toBe("1:02:03");
+});
+
+test("New post can open straight on an article", async () => {
+  mockParams = { id: "post-id", kind: "article" };
+  await render(<NewPostScreen />);
+
+  expect(screen.getByRole("button", { name: "Article" })).toBeSelected();
 });
 
 test("a guide needs a heading for every section", async () => {

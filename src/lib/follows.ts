@@ -47,3 +47,17 @@ export async function getFollowing(myId: string): Promise<Result<Creator[]>> {
   }
   return { ok: true, value: data.flatMap((row) => (row.creator ? [row.creator] : [])) };
 }
+
+/** W3: the people who follow me, for Wardrobe → Creators → Followers. */
+export async function getFollowers(myId: string): Promise<Result<Creator[]>> {
+  const { data, error } = await supabase
+    .from("follows")
+    .select("follower:profiles!follows_follower_id_fkey (id, username, display_name, avatar_path, style_tags)")
+    .eq("followed_id", myId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("Loading my followers failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data.flatMap((row) => (row.follower ? [row.follower] : [])) };
+}
