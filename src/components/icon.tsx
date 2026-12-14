@@ -47,6 +47,8 @@ const ICONS = {
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
   play: <Path d="M8 5v14l11-7z" />,
   chevronDown: <Path d="M6 9l6 6 6-6" />,
+  chevronUp: <Path d="M6 15l6-6 6 6" />,
+  arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
   sliders: (
     <>
       <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" />

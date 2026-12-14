@@ -1,34 +1,10 @@
-import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
-import { getPublishedRules, RULE_GROUPS, type StyleRule } from "@/lib/rules";
+import { RULE_GROUPS, type StyleRule } from "@/lib/rules";
 
-/** W6: someone's published rules on their profile, by group. Shows nothing if they keep them private. */
-export function PublishedRules({ ownerId }: { ownerId: string }) {
-  const [rules, setRules] = useState<StyleRule[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    getPublishedRules(ownerId).then((result) => {
-      if (current) {
-        setError(result.ok ? null : result.message);
-        setRules(result.ok ? result.value : []);
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, [ownerId]);
-
-  if (error) {
-    return <FormError message={error} />;
-  }
-  if (rules.length === 0) {
-    return null;
-  }
+/** W6: someone's published rules, by group. */
+export function PublishedRules({ rules }: { rules: StyleRule[] }) {
   return (
     <View style={styles.box}>
       <Text style={styles.heading}>Rules</Text>

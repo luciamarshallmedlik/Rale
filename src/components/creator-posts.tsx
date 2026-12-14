@@ -8,7 +8,7 @@ import { getPostsBy, type PostSummary } from "@/lib/posts";
 
 const NO_SAVED = new Set<string>();
 
-/** P9: a creator's guides, then the rest of their posts, as on Hattie Blake's page in the prototype. */
+/** P9: a creator's posts with their guides first, as on Hattie Blake's page in the prototype. */
 export function CreatorPosts({ authorId, isOwn }: { authorId: string; isOwn: boolean }) {
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,20 +32,15 @@ export function CreatorPosts({ authorId, isOwn }: { authorId: string; isOwn: boo
   if (!posts) {
     return null;
   }
-  const guides = posts.filter((post) => post.kind === "guide");
-  const others = posts.filter((post) => post.kind !== "guide");
+  const ordered = [...posts.filter((post) => post.kind === "guide"), ...posts.filter((post) => post.kind !== "guide")];
 
   return (
     <View style={styles.section}>
-      {guides.length > 0 ? (
-        <>
-          <Text style={styles.heading}>Guides</Text>
-          <FeedGrid items={guides.map((post) => ({ type: "post", post }))} savedIds={NO_SAVED} onToggleSave={() => undefined} />
-        </>
-      ) : null}
-      <Text style={styles.heading}>Inspiration</Text>
-      {others.length > 0 ? (
-        <FeedGrid items={others.map((post) => ({ type: "post", post }))} savedIds={NO_SAVED} onToggleSave={() => undefined} />
+      <Text accessibilityRole="header" style={styles.heading}>
+        Inspiration
+      </Text>
+      {ordered.length > 0 ? (
+        <FeedGrid items={ordered.map((post) => ({ type: "post", post }))} savedIds={NO_SAVED} onToggleSave={() => undefined} />
       ) : (
         <Text style={styles.empty}>{isOwn ? "Your posts will appear here." : "No posts yet."}</Text>
       )}

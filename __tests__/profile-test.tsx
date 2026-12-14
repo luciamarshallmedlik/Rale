@@ -145,18 +145,17 @@ const post = (id: string, kind: PostSummary["kind"], title: string): PostSummary
     post_videos: null,
 });
 
-test("a creator's page shows their guides, then their other posts", async () => {
+test("a creator's page shows their guides first, then their other posts, under Inspiration", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getPostsBy).mockResolvedValue({
     ok: true,
-    value: [post("g1", "guide", "Knitwear gifting guide"), post("a1", "article", "Investment pieces")],
+    value: [post("a1", "article", "Investment pieces"), post("g1", "guide", "Knitwear gifting guide")],
   });
   await render(<ProfileScreen />);
 
-  expect(await screen.findByText("Guides")).toBeOnTheScreen();
-  expect(screen.getByText("Knitwear gifting guide")).toBeOnTheScreen();
-  expect(screen.getByText("Inspiration")).toBeOnTheScreen();
-  expect(screen.getByText("Investment pieces")).toBeOnTheScreen();
+  expect(await screen.findByRole("header", { name: "Inspiration" })).toBeOnTheScreen();
+  const titles = screen.getAllByText(/Knitwear gifting guide|Investment pieces/).map((node) => node.props.children);
+  expect(titles).toEqual(["Knitwear gifting guide", "Investment pieces"]);
   expect(getPostsBy).toHaveBeenCalledWith(hattie.id);
 });
 
@@ -191,6 +190,7 @@ test("a profile shows the wardrobe pieces its owner made public", async () => {
     value: [piece("p1", "Coats and jackets", true), piece("p2", "Jeans", false), piece("p3", "Dresses", true, true)],
   });
   await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Show rules and pieces" }));
 
   expect(await screen.findByText("Coats and jackets")).toBeOnTheScreen();
   expect(screen.getByText("Blue · Wool")).toBeOnTheScreen();
@@ -209,10 +209,28 @@ test("a profile shows the rules its owner published, by group", async () => {
     ],
   });
   await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Show rules and pieces" }));
 
   expect(await screen.findByText("Rules")).toBeOnTheScreen();
   expect(screen.getByText("Cobalt")).toBeOnTheScreen();
   expect(screen.getByText("Never buy acrylic knits")).toBeOnTheScreen();
   expect(screen.queryByText("Fits")).toBeNull();
   expect(getPublishedRules).toHaveBeenCalledWith("hattie-id");
+});
+
+test("the Wardrobe card shows the bio, the colour palette and photos of public pieces", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getPublishedRules).mockResolvedValue({
+    ok: true,
+    value: [{ id: "r1", group: "Colours", body: "Cobalt", swatch: "#2340D9", suggested: false }],
+  });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByRole("header", { name: "Wardrobe" })).toBeOnTheScreen();
+  expect(screen.getByText("Soft, bright, handmade.")).toBeOnTheScreen();
+  expect(screen.queryByText("Cobalt")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Show rules and pieces" }));
+  expect(screen.getByText("Cobalt")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Hide rules and pieces" }));
+  expect(screen.queryByText("Cobalt")).toBeNull();
 });

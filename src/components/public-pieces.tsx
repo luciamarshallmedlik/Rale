@@ -1,35 +1,11 @@
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { FormError } from "@/components/form-error";
 import { colors, fonts, radius } from "@/constants/theme";
-import { getWardrobePieces, pieceDetails, type WardrobePiece } from "@/lib/wardrobe";
+import { pieceDetails, type WardrobePiece } from "@/lib/wardrobe";
 
-/** W3: the wardrobe pieces someone has made public, on their profile. Shows nothing when there are none. */
-export function PublicPieces({ ownerId }: { ownerId: string }) {
-  const [pieces, setPieces] = useState<WardrobePiece[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    getWardrobePieces(ownerId).then((result) => {
-      if (current) {
-        setError(result.ok ? null : result.message);
-        setPieces(result.ok ? result.value.filter((piece) => piece.isPublic && !piece.archived) : []);
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, [ownerId]);
-
-  if (error) {
-    return <FormError message={error} />;
-  }
-  if (pieces.length === 0) {
-    return null;
-  }
+/** W3: the wardrobe pieces someone has made public, with what each one is. */
+export function PublicPieces({ pieces }: { pieces: WardrobePiece[] }) {
   return (
     <View style={styles.box}>
       <Text style={styles.heading}>Wardrobe</Text>
