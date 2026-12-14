@@ -76,6 +76,22 @@ export default function Inspiration() {
   }
 
   const items = feed.status === "loaded" ? filterFeed(feed.items, filter) : [];
+  const searchField = (
+    <SearchField
+      label="Search inspiration"
+      value={query}
+      onChangeText={setQuery}
+      onSubmit={() => setSearched(query.trim())}
+      style={isWide && styles.searchWide}
+    />
+  );
+  const filterChips = (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {FEED_FILTERS.map((option) => (
+        <Chip key={option.filter} label={option.label} selected={filter === option.filter} onPress={() => setFilter(option.filter)} />
+      ))}
+    </ScrollView>
+  );
 
   return (
     <ScrollView style={styles.screen}>
@@ -102,28 +118,30 @@ export default function Inspiration() {
             <CreatorRow creators={creators} />
           </View>
         ) : null}
-        <View style={isWide && styles.tabsRowWide}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
-            {FEED_TABS.map((option) => (
-              <Pressable
-                key={option.tab}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: !searched && tab === option.tab }}
-                onPress={() => chooseTab(option.tab)}
-                style={[styles.tab, !searched && tab === option.tab && styles.tabSelected]}
-              >
-                <Text style={styles.tabLabel}>{option.label}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <SearchField
-            label="Search inspiration"
-            value={query}
-            onChangeText={setQuery}
-            onSubmit={() => setSearched(query.trim())}
-            style={isWide ? styles.searchWide : styles.searchPhone}
-          />
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
+          {FEED_TABS.map((option) => (
+            <Pressable
+              key={option.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: !searched && tab === option.tab }}
+              onPress={() => chooseTab(option.tab)}
+              style={[styles.tab, !searched && tab === option.tab && styles.tabSelected]}
+            >
+              <Text style={styles.tabLabel}>{option.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {isWide ? (
+          <View style={styles.filtersRowWide}>
+            {filterChips}
+            {searchField}
+          </View>
+        ) : (
+          <>
+            {searchField}
+            {filterChips}
+          </>
+        )}
         {searched ? (
           <View style={styles.searchedRow}>
             <Text style={styles.searchedText}>Results for “{searched}”</Text>
@@ -138,11 +156,6 @@ export default function Inspiration() {
             </Pressable>
           </View>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          {FEED_FILTERS.map((option) => (
-            <Chip key={option.filter} label={option.label} selected={filter === option.filter} onPress={() => setFilter(option.filter)} />
-          ))}
-        </ScrollView>
         {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {feed.status === "error" ? <FormError message={feed.message} /> : null}
         {feed.status === "loaded" && items.length === 0 ? <Text style={styles.empty}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text> : null}
@@ -223,7 +236,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.background,
   },
-  tabsRowWide: {
+  filtersRowWide: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -231,9 +244,6 @@ const styles = StyleSheet.create({
   },
   searchWide: {
     width: 360,
-  },
-  searchPhone: {
-    marginTop: 14,
   },
   tabs: {
     gap: 8,
