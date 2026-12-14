@@ -13,6 +13,9 @@ function tabIcon(name: IconName) {
   };
 }
 
+// As in the prototype, Settings sits at the bottom of the sidebar.
+const PINNED_TO_BOTTOM = { marginTop: "auto" } as const;
+
 export default function AppLayout() {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
 
@@ -42,7 +45,7 @@ export default function AppLayout() {
       <Tabs.Screen name="sell" options={{ title: "Sell", tabBarIcon: tabIcon("sell") }} />
       <Tabs.Screen
         name="settings"
-        options={{ title: "Settings", tabBarIcon: tabIcon("settings"), tabBarItemStyle: isWide ? undefined : NO_BUTTON }}
+        options={{ title: "Settings", tabBarIcon: tabIcon("settings"), tabBarItemStyle: isWide ? PINNED_TO_BOTTOM : NO_BUTTON }}
       />
       <Tabs.Screen name="index" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="profile/[username]" options={{ tabBarItemStyle: NO_BUTTON }} />

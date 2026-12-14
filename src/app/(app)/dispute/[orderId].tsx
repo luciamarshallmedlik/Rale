@@ -3,7 +3,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { DisputePhotoPicker } from "@/components/dispute-photo-picker";
 import { FormError } from "@/components/form-error";
@@ -55,9 +54,8 @@ export default function DisputeScreen() {
   const state: LoadState = loaded?.orderId === orderId ? loaded.state : { status: "loading" };
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Problem with order
         </Text>

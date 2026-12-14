@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
@@ -57,9 +56,8 @@ export default function AccountScreen() {
 
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Name, email and password
         </Text>

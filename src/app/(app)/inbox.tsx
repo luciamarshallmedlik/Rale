@@ -3,7 +3,6 @@ import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { ConversationList } from "@/components/conversation-list";
 import { ConversationPanel } from "@/components/conversation-thread";
 import { Avatar } from "@/components/avatar";
@@ -73,10 +72,9 @@ export default function Inbox() {
   const now = new Date();
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={[styles.page, isWide && styles.pageWide]}>
       <View style={[styles.content, isWide && styles.contentWide]}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Inbox
         </Text>

@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { DisputePhotoPicker } from "@/components/dispute-photo-picker";
@@ -46,9 +45,8 @@ export default function ReportProblem() {
 
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Report a problem
         </Text>

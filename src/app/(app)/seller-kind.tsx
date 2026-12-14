@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
@@ -45,9 +44,8 @@ export default function SellerKindScreen() {
 
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           {confirming ? "Confirm how you sell" : "How do you sell?"}
         </Text>

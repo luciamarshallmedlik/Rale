@@ -69,7 +69,7 @@ export default function Settings() {
 
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>
           Settings

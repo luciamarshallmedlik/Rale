@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
@@ -34,9 +33,8 @@ export default function MakeOffer() {
   const state: LoadState = loaded?.id === listingId ? loaded.state : { status: "loading" };
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Make an offer
         </Text>

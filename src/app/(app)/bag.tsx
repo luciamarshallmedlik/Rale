@@ -78,7 +78,7 @@ export default function Bag() {
 
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={[styles.content, wide && styles.contentWide]}>
         <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
           Your <Text style={[styles.titleItalic, wide && styles.titleItalicWide]}>bag</Text>

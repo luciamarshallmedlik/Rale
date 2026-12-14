@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { LikeButton } from "@/components/like-button";
@@ -75,10 +74,9 @@ export default function PostScreen() {
 
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={[styles.page, isWide && styles.pageWide]}>
       <View style={[styles.content, isWide && styles.contentWide]}>
-        <BackButton />
         {!published ? (
           <Text style={styles.notice}>
             {post.status === "held"

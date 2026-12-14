@@ -1,21 +1,32 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { goBack } from "@/components/back-button";
 import { BagButton } from "@/components/bag-button";
 import { Icon } from "@/components/icon";
 import { InboxButton } from "@/components/inbox-button";
 import { Logo } from "@/components/logo";
-import { colors, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 
-/** The logo bar at the top of each main screen, with the inbox and bag. On phones it also holds Settings, which wide screens keep in the sidebar. */
-export function PageHeader() {
+/**
+ * The logo bar at the top of each screen, with the inbox and bag. On phones it also holds Settings, which wide screens keep in the sidebar.
+ * Screens below the main tabs show the prototype's black Back pill before the logo.
+ */
+export function PageHeader({ showBack = false }: { showBack?: boolean }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + 16 }, width >= WIDE_SCREEN && styles.headerWide]}>
-      <Logo size={18} />
+      <View style={styles.start}>
+        {showBack ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={styles.back}>
+            <Text style={styles.backLabel}>‹ Back</Text>
+          </Pressable>
+        ) : null}
+        <Logo size={18} />
+      </View>
       <View style={styles.actions}>
         <InboxButton />
         <BagButton />
@@ -41,7 +52,27 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
     backgroundColor: colors.background,
+  },
+  start: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  back: {
+    minHeight: 38,
+    justifyContent: "center",
+    paddingLeft: 12,
+    paddingRight: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
+  backLabel: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.background,
   },
   headerWide: {
     paddingHorizontal: WIDE_PAGE_MARGIN,

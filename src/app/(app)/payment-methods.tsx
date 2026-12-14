@@ -1,6 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts } from "@/constants/theme";
 
@@ -8,9 +7,8 @@ import { colors, fonts } from "@/constants/theme";
 export default function PaymentMethodsScreen() {
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           Payment methods
         </Text>

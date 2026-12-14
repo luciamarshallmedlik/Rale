@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { ArrangeDelivery, ShipmentCard } from "@/components/arrange-delivery";
 import { FormError } from "@/components/form-error";
@@ -39,9 +38,8 @@ export default function SaleScreen() {
   const state: LoadState = loaded?.id === id ? loaded.state : { status: "loading" };
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && !state.sale ? <Text style={styles.text}>We couldn&apos;t find that sale.</Text> : null}

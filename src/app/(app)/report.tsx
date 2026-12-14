@@ -2,7 +2,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { FormError } from "@/components/form-error";
@@ -44,9 +43,8 @@ export default function ReportScreen() {
 
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <Text accessibilityRole="header" style={styles.title}>
           {REPORT_TITLES[kind]}
         </Text>

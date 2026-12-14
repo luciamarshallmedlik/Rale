@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { colors, fonts } from "@/constants/theme";
 
 // A page opened straight from a link (or a refresh on web) has nothing to go back to, so go to where the app opens.
-function goBack() {
+export function goBack() {
   if (router.canGoBack()) {
     router.back();
   } else {

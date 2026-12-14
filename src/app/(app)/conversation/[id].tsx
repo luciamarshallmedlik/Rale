@@ -1,7 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import { BackButton } from "@/components/back-button";
 import { ConversationPanel } from "@/components/conversation-thread";
 import { PageHeader } from "@/components/page-header";
 import { colors } from "@/constants/theme";
@@ -11,9 +10,8 @@ export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
-      <PageHeader />
+      <PageHeader showBack />
       <View style={styles.content}>
-        <BackButton />
         <ConversationPanel id={id} />
       </View>
     </ScrollView>
