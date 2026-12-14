@@ -5,8 +5,8 @@ export type LegalDocument = {
   sections: { heading: string; paragraphs: string[] }[];
 };
 
-// Facts the founder still has to supply. Shown as written until they're filled in, so a draft never looks finished.
-export const COMPANY_NAME = "[company name]";
-export const COMPANY_DETAILS = `${COMPANY_NAME}, a company registered in England and Wales with company number [company number], whose registered office is at [registered address]`;
-export const CONTACT_EMAIL = "[contact email]";
+// The address and email are placeholders until the founder has them. Shown as written, so a draft never looks finished.
+export const COMPANY_NAME = "Rale Holdings Limited";
+export const COMPANY_DETAILS = `${COMPANY_NAME}, a company registered in England and Wales, whose registered office is at [registered address, London]`;
+export const CONTACT_EMAIL = "[contact email address]";
 export const LAST_UPDATED = "14 December 2026";
