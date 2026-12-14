@@ -5,7 +5,6 @@ import { getShopOptions, type ListingSummary, NO_FILTERS, searchShop } from "@/l
 import { createOccasion, deleteOccasion, getOccasionCovers,
   getOccasions, type Occasion, saveOccasionFilters } from "@/lib/occasions";
 import { getMyFitting } from "@/lib/fitting";
-import { getSavedListings } from "@/lib/saved";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -37,7 +36,6 @@ jest.mock("@/lib/occasions", () => ({
   deleteOccasion: jest.fn(),
 }));
 jest.mock("@/lib/saved", () => ({
-  getSavedListings: jest.fn(),
   useSavedIds: () => ({ savedIds: new Set(), toggleSave: jest.fn(), error: null }),
 }));
 jest.mock("@/lib/fitting", () => ({ ...jest.requireActual("@/lib/fitting"), getMyFitting: jest.fn() }));
@@ -198,22 +196,13 @@ test("I can remove an occasion while editing", async () => {
   await waitFor(() => expect(screen.queryByRole("button", { name: "Work" })).not.toBeOnTheScreen());
 });
 
-test("Saved shows the pieces I've saved", async () => {
-  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+test("the Shop has Delivery speed and Filters, but no My rules or Saved", async () => {
   await render(<Shop />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "Saved" }));
-
-  expect(getSavedListings).toHaveBeenCalledWith("u1");
-  expect(await screen.findByText("Nothing saved here yet")).toBeOnTheScreen();
-});
-
-test("My rules explains that they come from Your Fitting", async () => {
-  await render(<Shop />);
-
-  await fireEvent.press(screen.getByRole("button", { name: "My rules" }));
-
-  expect(screen.getByText(/Your rules come from Your Fitting/)).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Delivery speed" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Filters" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "My rules" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
 });
 
 test("a new occasion starts from my Fitting colours and fabrics, and suggests my Fitting moments", async () => {
@@ -240,21 +229,17 @@ test("a new occasion starts from my Fitting colours and fabrics, and suggests my
   expect(filters?.fabrics).toEqual(["Knit"]);
 });
 
-test("Your occasions sits at the top of the Shop, each with photos of pieces it matches, and opens the occasion", async () => {
+test("All and each occasion are photo tiles of pieces they match, and tapping an open occasion goes back to All", async () => {
   occasions.mockResolvedValue({ ok: true, value: [work] });
-  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: { "work-id": ["shirt.jpg"] } });
+  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: { all: ["coat.jpg"], "work-id": ["shirt.jpg"] } });
   await render(<Shop />);
 
-  expect(await screen.findByRole("header", { name: "Your occasions" })).toBeOnTheScreen();
-  await fireEvent.press(await screen.findByRole("button", { name: "Shop Work" }));
-
+  await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
   expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
   expect(search).toHaveBeenLastCalledWith(work.filters);
-  expect(getOccasionCovers).toHaveBeenLastCalledWith([work]);
-});
+  expect(getOccasionCovers).toHaveBeenLastCalledWith([expect.objectContaining({ id: "all", filters: NO_FILTERS }), work]);
 
-test("with no occasions yet, Your occasions says how to make one", async () => {
-  await render(<Shop />);
-
-  expect(await screen.findByText("Make an occasion, like Work or a wedding, with New occasion below and it appears here.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Work" }));
+  expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "+ New occasion" })).toBeOnTheScreen();
 });

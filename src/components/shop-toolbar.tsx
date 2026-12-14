@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -6,22 +5,19 @@ import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 import { deliveryLabel, type DeliverySpeed } from "@/lib/listings";
 
-export type ShopPanel = "rules" | "delivery" | "filters";
+export type ShopPanel = "delivery" | "filters";
 
 type ShopToolbarProps = {
   openPanel: ShopPanel | null;
   onTogglePanel: (panel: ShopPanel) => void;
   deliverySpeed: DeliverySpeed | null;
   filterCount: number;
-  savedOnly: boolean;
-  onToggleSaved: () => void;
 };
 
-/** The row under the search bar: My rules, Delivery speed, Filters and Saved. */
-export function ShopToolbar({ openPanel, onTogglePanel, deliverySpeed, filterCount, savedOnly, onToggleSaved }: ShopToolbarProps) {
+/** The row under the title: Delivery speed and Filters. */
+export function ShopToolbar({ openPanel, onTogglePanel, deliverySpeed, filterCount }: ShopToolbarProps) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-      <ToolButton label="My rules" open={openPanel === "rules"} active={false} onPress={() => onTogglePanel("rules")} />
       <ToolButton
         label={deliverySpeed ? deliveryLabel(deliverySpeed) : "Delivery speed"}
         open={openPanel === "delivery"}
@@ -35,13 +31,6 @@ export function ShopToolbar({ openPanel, onTogglePanel, deliverySpeed, filterCou
         active={filterCount > 0}
         onPress={() => onTogglePanel("filters")}
         before={<Icon name="sliders" size={16} color={colors.ink} />}
-      />
-      <ToolButton
-        label="Saved"
-        open={false}
-        active={savedOnly}
-        onPress={onToggleSaved}
-        before={<Icon name="bookmark" size={15} color={colors.ink} filled={savedOnly} />}
       />
     </ScrollView>
   );
@@ -102,17 +91,6 @@ export function DeliveryPanel({ selected, onSelect }: DeliveryPanelProps) {
   );
 }
 
-export function RulesPanel() {
-  return (
-    <View style={styles.panel}>
-      <Text style={styles.note}>Your rules come from Your Fitting, the colours, shapes and fabrics that suit you.</Text>
-      <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")}>
-        <Text style={styles.fittingLink}>Take the Fitting</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 export const panelStyle = StyleSheet.create({
   panel: {
     maxWidth: 720,
@@ -126,13 +104,6 @@ export const panelStyle = StyleSheet.create({
 }).panel;
 
 const styles = StyleSheet.create({
-  fittingLink: {
-    marginTop: 10,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.ink,
-    textDecorationLine: "underline",
-  },
   row: {
     gap: 6,
   },

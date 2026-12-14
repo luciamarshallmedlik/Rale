@@ -5,12 +5,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { FormError } from "@/components/form-error";
 import { ListingGrid } from "@/components/listing-grid";
 import { OccasionNameDialog } from "@/components/occasion-name-dialog";
-import { OccasionPills } from "@/components/occasion-pills";
-import { OccasionsBand } from "@/components/occasions-band";
+import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
-import { DeliveryPanel, RulesPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
+import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
 import { colors, fonts, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
 import {
   activeFilterCount,
@@ -33,7 +32,7 @@ import {
   saveOccasionFilters,
 } from "@/lib/occasions";
 import { type FittingAnswers, filtersFromFitting, getMyFitting, suggestedOccasions } from "@/lib/fitting";
-import { getSavedListings, useSavedIds } from "@/lib/saved";
+import { useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
 type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ListingSummary[] };
@@ -54,7 +53,6 @@ export default function Shop() {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ShopOptions | null>(null);
   const [openPanel, setOpenPanel] = useState<ShopPanel | null>(null);
-  const [savedOnly, setSavedOnly] = useState(false);
   const [editing, setEditing] = useState(false);
   const [fitting, setFitting] = useState<FittingAnswers | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -65,7 +63,7 @@ export default function Shop() {
   const selected = occasions.find((occasion) => occasion.id === selectedId) ?? null;
   const filters = selected ? selected.filters : allFilters;
   const title = selected ? selected.name : "All";
-  const request = JSON.stringify({ savedOnly, filters });
+  const request = JSON.stringify(filters);
   const results: Results = response?.request === request ? response : { status: "loading" };
 
   useEffect(() => {
@@ -96,7 +94,7 @@ export default function Shop() {
 
   useEffect(() => {
     let current = true;
-    getOccasionCovers(occasions).then((result) => {
+    getOccasionCovers([{ id: ALL_COVERS, name: "All", filters: NO_FILTERS }, ...occasions]).then((result) => {
       if (current && result.ok) {
         setCovers(result.value);
       }
@@ -108,8 +106,7 @@ export default function Shop() {
 
   useEffect(() => {
     let current = true;
-    const load = savedOnly && userId ? getSavedListings(userId) : searchShop(filters);
-    load.then((result) => {
+    searchShop(filters).then((result) => {
       if (current) {
         setResponse(
           result.ok
@@ -121,7 +118,7 @@ export default function Shop() {
     return () => {
       current = false;
     };
-  }, [request, filters, savedOnly, userId]);
+  }, [request, filters]);
 
   async function applyFilters(next: ShopFilters) {
     setQuery(next.query);
@@ -139,7 +136,6 @@ export default function Shop() {
     setSelectedId(id);
     setQuery(next ? next.filters.query : allFilters.query);
     setOpenPanel(null);
-    setSavedOnly(false);
   }
 
   async function togglePanel(panel: ShopPanel) {
@@ -160,7 +156,6 @@ export default function Shop() {
       setOccasions((list) => [...list, result.value]);
       setSelectedId(result.value.id);
       setQuery("");
-      setSavedOnly(false);
     }
     return result;
   }
@@ -208,8 +203,6 @@ export default function Shop() {
       onTogglePanel={togglePanel}
       deliverySpeed={deliverySpeed}
       filterCount={activeFilterCount(filters)}
-      savedOnly={savedOnly}
-      onToggleSaved={() => setSavedOnly((on) => !on)}
     />
   );
 
@@ -217,8 +210,8 @@ export default function Shop() {
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <PageHeader />
       <View style={[styles.content, wide && styles.contentWide]}>
-        {userId ? <OccasionsBand occasions={occasions} covers={covers} onSelect={selectOccasion} /> : null}
-        <OccasionPills
+        <OccasionTiles
+          covers={covers}
           occasions={occasions}
           selectedId={selectedId}
           editing={editing}
@@ -238,7 +231,6 @@ export default function Shop() {
           <View style={wide && styles.toolbarWide}>{toolbar}</View>
           {wide ? searchField : null}
         </View>
-        {openPanel === "rules" ? <RulesPanel /> : null}
         {openPanel === "delivery" ? (
           <DeliveryPanel
             selected={deliverySpeed}
@@ -251,7 +243,6 @@ export default function Shop() {
         <FormError message={error ?? saveError} />
         <ShopResults
           results={results}
-          savedOnly={savedOnly}
           savedIds={savedIds}
           onToggleSave={toggleSave}
           onClearFilters={() => applyFilters(NO_FILTERS)}
@@ -283,13 +274,12 @@ export default function Shop() {
 
 type ShopResultsProps = {
   results: Results;
-  savedOnly: boolean;
   savedIds: Set<string>;
   onToggleSave: (listingId: string) => void;
   onClearFilters: () => void;
 };
 
-function ShopResults({ results, savedOnly, savedIds, onToggleSave, onClearFilters }: ShopResultsProps) {
+function ShopResults({ results, savedIds, onToggleSave, onClearFilters }: ShopResultsProps) {
   if (results.status === "loading") {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
   }
@@ -297,9 +287,7 @@ function ShopResults({ results, savedOnly, savedIds, onToggleSave, onClearFilter
     return <FormError message={results.message} />;
   }
   if (results.listings.length === 0) {
-    return savedOnly ? (
-      <Text style={[styles.emptyText, styles.savedEmpty]}>Nothing saved here yet</Text>
-    ) : (
+    return (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>Nothing matches that yet</Text>
         <Pressable accessibilityRole="button" onPress={onClearFilters}>
@@ -369,10 +357,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 15,
     color: colors.ink,
-  },
-  savedEmpty: {
-    marginTop: 28,
-    color: colors.muted,
   },
   link: {
     fontFamily: fonts.body,
