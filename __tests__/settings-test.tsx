@@ -55,7 +55,7 @@ test("settings opens Payouts", async () => {
 test("settings is grouped as in the prototype and opens each page", async () => {
   await render(<Settings />);
 
-  for (const group of ["Account", "Money", "Privacy"]) {
+  for (const group of ["Account", "Money", "Privacy", "Help"]) {
     expect(screen.getByText(group)).toBeOnTheScreen();
   }
   const pages: [string, string][] = [
@@ -64,6 +64,8 @@ test("settings is grouped as in the prototype and opens each page", async () => 
     ["Payment methods", "/payment-methods"],
     ["Blocked accounts", "/blocked-accounts"],
     ["Delete account", "/delete-account"],
+    ["Help centre", "/help"],
+    ["Terms and privacy", "/terms"],
   ];
   for (const [label, href] of pages) {
     await fireEvent.press(screen.getByRole("link", { name: label }));

@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 
@@ -115,7 +116,16 @@ export default function FinishProfile() {
           value={acceptedTerms}
           onValueChange={setAcceptedTerms}
         />
-        <Text style={styles.text}>I agree to the Terms and Privacy policy</Text>
+        <Text style={styles.text}>
+          I agree to the{" "}
+          <Text accessibilityRole="link" onPress={() => router.push("/terms")} style={styles.link}>
+            Terms
+          </Text>{" "}
+          and{" "}
+          <Text accessibilityRole="link" onPress={() => router.push("/privacy")} style={styles.link}>
+            Privacy policy
+          </Text>
+        </Text>
       </View>
       <FormError message={error} />
       <Button label="Continue" onPress={finish} busy={busy} disabled={!username || !displayName} />
@@ -129,6 +139,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 15,
     color: colors.ink,
+  },
+  link: {
+    textDecorationLine: "underline",
   },
   hint: {
     fontFamily: fonts.body,

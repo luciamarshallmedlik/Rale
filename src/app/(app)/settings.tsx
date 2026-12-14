@@ -12,8 +12,8 @@ import { colors, fonts, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
-// A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6), and Notifications has a switch for each type I can turn off (N1). Rows for the connected inbox and help are added
-// with their stories.
+// A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6), and Notifications has a switch for each type I can turn off (N1). Rows for the connected inbox are added
+// with its story.
 const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
   {
     title: "Account",
@@ -40,6 +40,13 @@ const SECTIONS: { title: string; rows: { label: string; href: Href }[] }[] = [
     rows: [
       { label: "Blocked accounts", href: "/blocked-accounts" },
       { label: "Download my data", href: "/my-data" },
+    ],
+  },
+  {
+    title: "Help",
+    rows: [
+      { label: "Help centre", href: "/help" },
+      { label: "Terms and privacy", href: "/terms" },
     ],
   },
 ];

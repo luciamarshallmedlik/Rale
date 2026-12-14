@@ -1,5 +1,6 @@
 import { PostgrestError } from "@supabase/supabase-js";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import FinishProfile from "@/app/finish-profile";
 import { supabase } from "@/lib/supabase";
@@ -9,6 +10,7 @@ const mockRefreshProfile = jest.fn();
 jest.mock("@/lib/supabase", () => ({
   supabase: { rpc: jest.fn(), auth: { signOut: jest.fn() } },
 }));
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/lib/session", () => ({
   useSession: () => ({ refreshProfile: mockRefreshProfile }),
 }));
@@ -112,4 +114,13 @@ test("an unexpected server error shows a general message", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
 
   expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+});
+
+test("I can read the Terms and the Privacy policy before agreeing", async () => {
+  await render(<FinishProfile />);
+
+  await fireEvent.press(screen.getByRole("link", { name: "Terms" }));
+  expect(router.push).toHaveBeenCalledWith("/terms");
+  await fireEvent.press(screen.getByRole("link", { name: "Privacy policy" }));
+  expect(router.push).toHaveBeenCalledWith("/privacy");
 });
