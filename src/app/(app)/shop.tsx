@@ -193,6 +193,26 @@ export default function Shop() {
   const startsFromFitting = startingFilters.colours.length + startingFilters.fabrics.length > 0;
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
+  const searchField = (
+    <SearchField
+      label={`Search ${title}`}
+      value={query}
+      onChangeText={setQuery}
+      onSubmit={() => applyFilters({ ...filters, query })}
+      style={wide && styles.searchWide}
+    />
+  );
+  const toolbar = (
+    <ShopToolbar
+      openPanel={openPanel}
+      onTogglePanel={togglePanel}
+      deliverySpeed={deliverySpeed}
+      filterCount={activeFilterCount(filters)}
+      savedOnly={savedOnly}
+      onToggleSaved={() => setSavedOnly((on) => !on)}
+    />
+  );
+
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <PageHeader />
@@ -208,26 +228,16 @@ export default function Shop() {
           onRename={(occasion) => setDialog({ kind: "rename", occasion })}
           onRemove={remove}
         />
-        <View style={[styles.titleRow, wide && styles.titleRowWide]}>
+        <View style={styles.titleRow}>
           <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
             {title}
           </Text>
-          <SearchField
-            label={`Search ${title}`}
-            value={query}
-            onChangeText={setQuery}
-            onSubmit={() => applyFilters({ ...filters, query })}
-            style={wide && styles.searchWide}
-          />
+          {wide ? null : searchField}
         </View>
-        <ShopToolbar
-          openPanel={openPanel}
-          onTogglePanel={togglePanel}
-          deliverySpeed={deliverySpeed}
-          filterCount={activeFilterCount(filters)}
-          savedOnly={savedOnly}
-          onToggleSaved={() => setSavedOnly((on) => !on)}
-        />
+        <View style={wide && styles.toolbarRowWide}>
+          <View style={wide && styles.toolbarWide}>{toolbar}</View>
+          {wide ? searchField : null}
+        </View>
         {openPanel === "rules" ? <RulesPanel /> : null}
         {openPanel === "delivery" ? (
           <DeliveryPanel
@@ -322,11 +332,14 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 6,
   },
-  titleRowWide: {
+  toolbarWide: {
+    flexShrink: 0,
+  },
+  toolbarRowWide: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 24,
-    marginTop: 10,
+    justifyContent: "space-between",
+    gap: 16,
   },
   title: {
     fontFamily: fonts.serifItalic,
@@ -338,8 +351,11 @@ const styles = StyleSheet.create({
     fontSize: 52,
     lineHeight: 56,
   },
+  // Up to 360 wide, shrinking first so the buttons beside it stay visible.
   searchWide: {
-    flex: 1,
+    flexBasis: 360,
+    flexShrink: 1,
+    minWidth: 180,
   },
   loading: {
     marginTop: 32,

@@ -242,8 +242,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 16,
   },
+  // Up to 360 wide, shrinking first so the buttons beside it stay visible.
   searchWide: {
-    width: 360,
+    flexBasis: 360,
+    flexShrink: 1,
+    minWidth: 180,
   },
   tabs: {
     gap: 8,
