@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
+import { Grid } from "@/components/grid";
 import { MyOccasions } from "@/components/my-occasions";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
+import { RuleTile } from "@/components/rule-tile";
 import { RulesOverview } from "@/components/rules-overview";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
@@ -14,6 +16,7 @@ import {
   getRules,
   getRulesPublic,
   MAX_RULE_LENGTH,
+  NOTHING_TO_SUGGEST,
   type RuleGroup,
   type StyleRule,
   suggestRules,
@@ -70,7 +73,10 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
 
   async function suggest() {
     setSuggesting(true);
-    await run(suggestRules);
+    await run(async () => {
+      const result = await suggestRules();
+      return result.ok && result.value === 0 ? { ok: false, message: NOTHING_TO_SUGGEST } : result;
+    });
     setSuggesting(false);
   }
 
@@ -124,11 +130,11 @@ function Group({ group, rules, run, accept, isWide }: { group: RuleGroup; rules:
       <Text accessibilityRole="header" style={[styles.heading, isWide && styles.headingWide]}>
         {group}
       </Text>
-      <View style={styles.list}>
+      <Grid columns={isWide ? 5 : 2} gap={12} rowGap={18}>
         {rules.map((rule) => (
-          <RuleRow key={rule.id} rule={rule} run={run} accept={accept} />
+          <RuleCard key={rule.id} rule={rule} run={run} accept={accept} />
         ))}
-      </View>
+      </Grid>
       <View style={styles.addRow}>
         <TextInput
           accessibilityLabel={`Add a rule to ${group}`}
@@ -153,12 +159,13 @@ function Group({ group, rules, run, accept, isWide }: { group: RuleGroup; rules:
   );
 }
 
-function RuleRow({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
+/** A rule as a picture, with its actions below. */
+function RuleCard({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
   const [editing, setEditing] = useState<string | null>(null);
 
   if (editing !== null) {
     return (
-      <View style={styles.addRow}>
+      <View style={styles.editing}>
         <TextInput accessibilityLabel={`Edit ${rule.body}`} value={editing} onChangeText={setEditing} maxLength={MAX_RULE_LENGTH} style={styles.input} autoFocus />
         <Pressable
           accessibilityRole="button"
@@ -173,14 +180,13 @@ function RuleRow({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
   }
   return (
     <View style={[styles.rule, rule.suggested && styles.suggested]}>
-      {rule.swatch ? <View style={[styles.swatch, { backgroundColor: rule.swatch }]} /> : null}
-      <View style={styles.ruleText}>
-        <Text style={styles.body}>{rule.body}</Text>
-        {rule.suggested ? <Text style={styles.label}>Suggested</Text> : null}
+      <RuleTile rule={rule} />
+      {rule.suggested ? <Text style={styles.label}>Suggested</Text> : null}
+      <View style={styles.actions}>
+        {rule.suggested ? <Action label="Accept" a11y={`Accept ${rule.body}`} onPress={() => run(() => accept(rule.id))} /> : null}
+        <Action label="Edit" a11y={`Edit ${rule.body}`} onPress={() => setEditing(rule.body)} />
+        <Action label="×" a11y={`Delete ${rule.body}`} onPress={() => run(() => deleteRule(rule.id))} />
       </View>
-      {rule.suggested ? <Action label="Accept" a11y={`Accept ${rule.body}`} onPress={() => run(() => accept(rule.id))} /> : null}
-      <Action label="Edit" a11y={`Edit ${rule.body}`} onPress={() => setEditing(rule.body)} />
-      <Action label="×" a11y={`Delete ${rule.body}`} onPress={() => run(() => deleteRule(rule.id))} />
     </View>
   );
 }
@@ -196,25 +202,16 @@ function Action({ label, a11y, onPress }: { label: string; a11y: string; onPress
 const styles = StyleSheet.create({
   box: { gap: 14 },
   muted: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  detail: { gap: 16, maxWidth: 760 },
+  detail: { gap: 16 },
   back: { alignSelf: "flex-start", minHeight: 38, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
   backText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   group: { gap: 14 },
   heading: { fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 52, color: colors.ink },
   headingWide: { fontSize: 84, lineHeight: 76 },
-  list: { paddingHorizontal: 18, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.surface },
-  rule: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  suggested: { backgroundColor: colors.surface },
-  swatch: { width: 30, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line },
-  ruleText: { flex: 1, gap: 2 },
-  body: { fontFamily: fonts.serifItalic, fontSize: 24, lineHeight: 26, color: colors.ink },
+  rule: { gap: 4 },
+  suggested: { opacity: 0.75 },
+  actions: { flexDirection: "row", flexWrap: "wrap", marginLeft: -8 },
+  editing: { gap: 8 },
   label: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textTransform: "uppercase", letterSpacing: 1 },
   action: { minHeight: 32, minWidth: 32, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
   actionText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink, textDecorationLine: "underline" },

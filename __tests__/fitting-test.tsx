@@ -16,7 +16,12 @@ jest.mock("@/lib/fitting", () => ({
 }));
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
-jest.mock("@/lib/rules", () => ({ suggestRules: jest.fn(), getRulesPublic: jest.fn(), setRulesPublic: jest.fn() }));
+jest.mock("@/lib/rules", () => ({
+  ...jest.requireActual("@/lib/rules"),
+  suggestRules: jest.fn(),
+  getRulesPublic: jest.fn(),
+  setRulesPublic: jest.fn(),
+}));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
 
 const savedPiece = (colours: string[]): WardrobePiece => ({
@@ -290,7 +295,7 @@ test("a photo shows as a photo even where the app bundles photos as objects, as 
   }
   try {
     await goToStep("Which fabrics do you prefer?");
-    expect(screen.getAllByTestId("fitting-photo").length).toBe(12);
+    expect(screen.getAllByTestId("picture-photo").length).toBe(12);
   } finally {
     if (fabrics) {
       fabrics.images = original;
@@ -304,4 +309,17 @@ test("each colour I might never wear has its own swatch", () => {
   const white = colours?.options.indexOf("White") ?? -1;
   expect(swatches.filter((colour, index) => colour === "#FFFFFF" && index !== white)).toEqual([]);
   expect(new Set(swatches).size).toBe(swatches.length);
+});
+
+test("if my answers give RALE nothing to suggest at the end, I'm told so rather than told my rules are ready", async () => {
+  jest.mocked(suggestRules).mockResolvedValueOnce({ ok: true, value: 0 });
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  for (let step = 1; step < STEPS.length; step++) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+  await fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+
+  expect(await screen.findByText("We couldn’t suggest any rules from your answers yet. Answer a few more questions in the Fitting and try again.")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "See my rules" })).toBeNull();
 });

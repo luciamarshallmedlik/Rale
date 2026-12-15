@@ -32,6 +32,9 @@ export async function getRules(): Promise<Result<StyleRule[]>> {
 }
 
 /** Asks the AI for new suggestions from my Fitting and wardrobe. They replace suggestions I haven't accepted. */
+/** Shown when Claude finds nothing in my answers to base a rule on. */
+export const NOTHING_TO_SUGGEST = "We couldn’t suggest any rules from your answers yet. Answer a few more questions in the Fitting and try again.";
+
 export async function suggestRules(): Promise<Result<number>> {
   const { data, error } = await supabase.functions.invoke("suggest-rules", { body: {} });
   if (error || typeof data?.suggested !== "number") {

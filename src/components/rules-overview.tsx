@@ -2,7 +2,9 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
+import { PictureTile } from "@/components/picture-tile";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { rulePicture } from "@/lib/rule-pictures";
 import { RULE_GROUPS, type RuleGroup, type StyleRule } from "@/lib/rules";
 
 type RulesOverviewProps = {
@@ -109,6 +111,10 @@ function isDark(hex: string | null): boolean {
 function GroupCard({ group, rules, onOpen, style }: { group: RuleGroup; rules: StyleRule[]; onOpen: (group: RuleGroup) => void; style?: object }) {
   const waiting = rules.filter((rule) => rule.suggested).length;
   const swatches = group === "Colours" ? rules.filter((rule) => rule.swatch).slice(0, 4) : [];
+  const pictured = rules.flatMap((rule) => {
+    const picture = rulePicture(rule);
+    return picture === null ? [] : [{ rule, picture }];
+  }).slice(0, 3);
   return (
     <Pressable
       accessibilityRole="button"
@@ -125,7 +131,16 @@ function GroupCard({ group, rules, onOpen, style }: { group: RuleGroup; rules: S
       ) : (
         <View style={styles.preview}>
           {rules.length === 0 ? <Text style={styles.nothing}>Nothing yet</Text> : null}
-          {rules.slice(0, 3).map((rule) => (
+          {pictured.length > 0 ? (
+            <View style={styles.thumbs}>
+              {pictured.map(({ rule, picture }) => (
+                <View key={rule.id} style={styles.thumb}>
+                  <PictureTile picture={picture} />
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {rules.slice(0, pictured.length > 0 ? 1 : 3).map((rule) => (
             <View key={rule.id} style={styles.previewRow}>
               {group === "Nevers" ? <Text style={styles.cross}>×</Text> : null}
               <Text style={styles.previewText} numberOfLines={2}>
@@ -182,6 +197,8 @@ const styles = StyleSheet.create({
   swatch: { width: "50%", height: "50%" },
   preview: { flex: 1, gap: 8, paddingTop: 18, paddingHorizontal: 16, overflow: "hidden" },
   nothing: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  thumbs: { flexDirection: "row", gap: 6 },
+  thumb: { width: "30%" },
   previewRow: { flexDirection: "row", gap: 8 },
   cross: { marginTop: 3, fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   previewText: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },

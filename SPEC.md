@@ -440,6 +440,7 @@ As a new user, I want a short quiz that helps RALE understand my style.
 - Every question allows "None of these" or "Not sure yet".
 - I can skip the Fitting and come back to it from Settings → Your Fitting.
 - I can change my answers at any time.
+- Shapes, fabrics, occasions and nevers are picked from pictures, as are patterns and looks. Fabrics use the prototype's photos and colours are swatches. Until the founder supplies photos, shapes, occasions and the other nevers show plain tiles with their names. (Changed 15 December 2026.)
 
 **W2 [M3] Film my wardrobe**
 As a user, I want to add my wardrobe quickly.
@@ -462,6 +463,7 @@ As a user, I want RALE to suggest my style rules.
 - Rules are grouped into Colours, Styles, Fits, Materials, Patterns, Occasions and Nevers, as in the prototype.
 - Every suggestion appears as "Suggested". It doesn't affect my feeds or matching until I accept it.
 - I can accept, edit or delete any suggestion, and add my own rules.
+- Rules show as pictures, in Wardrobe → Rules and on my profile: colours as swatches, a rule that names something the Fitting has a photo of (a fabric or pattern) with that photo, and any other rule as a tile with its words set large. Nevers are crossed. If my answers give nothing to suggest, I'm told so. (Changed 15 December 2026.)
 
 **W5 [M3] Rules from References**
 As a user, I want what I save to shape my rules.

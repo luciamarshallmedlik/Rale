@@ -144,3 +144,33 @@ test("once my rules are published, accepting doesn't ask", async () => {
   expect(acceptRule).toHaveBeenCalled();
   expect(screen.queryByRole("header", { name: "Publish your rules?" })).toBeNull();
 });
+
+test("my rules show as pictures: photos for what the Fitting can picture, colours as swatches, the rest in large words", async () => {
+  const zebra: StyleRule = { id: "r3", group: "Patterns", body: "Zebra print", swatch: null, suggested: false };
+  const tailored: StyleRule = { id: "r4", group: "Fits", body: "Tailored but never stiff", swatch: null, suggested: false };
+  jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, acrylic, zebra, tailored] });
+  await render(<RulesTab userId="u1" photos={[]} />);
+
+  await openGroup("Patterns");
+  expect(screen.getByLabelText("Zebra print")).toBeOnTheScreen();
+  expect(screen.getAllByTestId("picture-photo")).toHaveLength(1);
+
+  await backToRules();
+  await openGroup("Fits");
+  expect(screen.getByLabelText("Tailored but never stiff")).toBeOnTheScreen();
+  expect(screen.queryAllByTestId("picture-photo")).toHaveLength(0);
+
+  await backToRules();
+  await openGroup("Nevers");
+  expect(screen.getByLabelText("Never: Never buy acrylic knits")).toBeOnTheScreen();
+});
+
+test("if my answers give RALE nothing to suggest, I'm told so rather than nothing happening", async () => {
+  jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(suggestRules).mockResolvedValue({ ok: true, value: 0 });
+  await render(<RulesTab userId="u1" photos={[]} />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Suggest rules" }));
+
+  expect(await screen.findByText("We couldn’t suggest any rules from your answers yet. Answer a few more questions in the Fitting and try again.")).toBeOnTheScreen();
+});

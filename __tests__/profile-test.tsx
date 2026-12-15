@@ -218,6 +218,23 @@ test("a profile shows the rules its owner published, by group", async () => {
   expect(getPublishedRules).toHaveBeenCalledWith("hattie-id");
 });
 
+test("published rules show as pictures, with nevers crossed", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getPublishedRules).mockResolvedValue({
+    ok: true,
+    value: [
+      { id: "r1", group: "Patterns", body: "Classic checks", swatch: null, suggested: false },
+      { id: "r2", group: "Nevers", body: "Never buy acrylic knits", swatch: null, suggested: false },
+    ],
+  });
+  await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Show rules and pieces" }));
+
+  expect(await screen.findByLabelText("Classic checks")).toBeOnTheScreen();
+  expect(screen.getAllByTestId("picture-photo")).toHaveLength(1);
+  expect(screen.getByLabelText("Never: Never buy acrylic knits")).toBeOnTheScreen();
+});
+
 test("the Wardrobe card shows the bio, the colour palette and photos of public pieces", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getPublishedRules).mockResolvedValue({

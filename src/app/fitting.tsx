@@ -8,6 +8,7 @@ import { Chip } from "@/components/chip";
 import { FilmWardrobe } from "@/components/film-wardrobe";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { FormError } from "@/components/form-error";
+import { PictureTile } from "@/components/picture-tile";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   addOwnWord,
@@ -22,7 +23,6 @@ import {
   OWN_WORDS,
   PALETTE_QUESTION,
   PALETTES,
-  type Picture,
   type Question,
   saveFitting,
   skipFitting,
@@ -33,7 +33,7 @@ import {
   toggle,
   WARDROBE_PALETTE,
 } from "@/lib/fitting";
-import { getRulesPublic, suggestRules } from "@/lib/rules";
+import { getRulesPublic, NOTHING_TO_SUGGEST, suggestRules } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, wardrobePalette } from "@/lib/wardrobe";
 
@@ -89,7 +89,10 @@ export default function Fitting() {
   async function suggest() {
     setSuggesting({ status: "working" });
     const result = await suggestRules();
-    setSuggesting(result.ok ? { status: "done" } : { status: "failed", message: result.message });
+    if (!result.ok || result.value === 0) {
+      return setSuggesting({ status: "failed", message: result.ok ? NOTHING_TO_SUGGEST : result.message });
+    }
+    setSuggesting({ status: "done" });
   }
 
   async function skip() {
@@ -239,17 +242,6 @@ function QuestionView({ question, answers, onChange }: { question: Question; ans
       </View>
     </View>
   );
-}
-
-/** An option's photo, its colour, or a plain tile until its photo arrives. */
-function PictureTile({ picture, selected }: { picture: Picture; selected: boolean }) {
-  if (picture === null) {
-    return <View style={[styles.tilePhoto, styles.tileToCome, selected && styles.tileSelected]} />;
-  }
-  if (typeof picture === "object" && "colour" in picture) {
-    return <View style={[styles.tilePhoto, styles.tileSwatch, { backgroundColor: picture.colour }, selected && styles.tileSelected]} />;
-  }
-  return <Image testID="fitting-photo" source={picture} style={[styles.tilePhoto, selected && styles.tileSelected]} contentFit="cover" />;
 }
 
 function OwnWords({ answers, onChange }: { answers: FittingAnswers; onChange: (answers: FittingAnswers) => void }) {
@@ -606,23 +598,6 @@ const styles = StyleSheet.create({
   },
   tileWide: {
     width: "15%",
-  },
-  tilePhoto: {
-    aspectRatio: 1,
-    borderRadius: radius.photo,
-    borderWidth: 3,
-    borderColor: "transparent",
-  },
-  tileSelected: {
-    borderWidth: 3,
-    borderColor: colors.ink,
-  },
-  tileToCome: {
-    backgroundColor: colors.placeholder,
-  },
-  tileSwatch: {
-    borderWidth: 1,
-    borderColor: colors.line,
   },
   tileNote: {
     fontFamily: fonts.body,
