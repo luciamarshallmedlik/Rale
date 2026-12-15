@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 
 import { FormError } from "@/components/form-error";
 import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
-import { BRIEF_EXAMPLES, OccasionNameDialog } from "@/components/occasion-name-dialog";
+import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
@@ -272,7 +272,7 @@ export default function Shop() {
           initialName=""
           submitLabel="Create occasion"
           onSubmit={addOccasion}
-          briefExamples={BRIEF_EXAMPLES}
+          briefCategories={BRIEF_CATEGORIES}
           suggestions={fitting ? suggestedOccasions(fitting, occasions.map((occasion) => occasion.name)) : []}
           note={startsFromFitting ? "It starts with your Fitting colours and fabrics. Change them in Filters." : undefined}
           onClose={() => setCreating(false)}

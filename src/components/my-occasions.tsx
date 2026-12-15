@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
-import { BRIEF_EXAMPLES, OccasionNameDialog } from "@/components/occasion-name-dialog";
+import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { colors, fonts, radius } from "@/constants/theme";
 import { filtersFromFitting, getMyFitting } from "@/lib/fitting";
 import { NO_FILTERS, type Result, type ShopFilters } from "@/lib/listings";
@@ -112,7 +112,7 @@ export function MyOccasions() {
           title="What’s the occasion?"
           initialName=""
           submitLabel="Create occasion"
-          briefExamples={BRIEF_EXAMPLES}
+          briefCategories={BRIEF_CATEGORIES}
           onSubmit={add}
           onClose={() => setDialog(null)}
         />
@@ -123,7 +123,7 @@ export function MyOccasions() {
           initialName={dialog.occasion.name}
           initialBrief={dialog.occasion.brief}
           submitLabel="Save"
-          briefExamples={BRIEF_EXAMPLES}
+          briefCategories={BRIEF_CATEGORIES}
           onSubmit={(name, brief) => edit(dialog.occasion, name, brief)}
           onClose={() => setDialog(null)}
         />

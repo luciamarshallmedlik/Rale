@@ -19,15 +19,26 @@ type OccasionNameDialogProps = {
   /** D5: names to pick with one tap, from my Fitting. */
   suggestions?: string[];
   note?: string;
-  /** D5: when given, also asks what I'm looking for, with these examples to tap. */
-  briefExamples?: string[];
+  /** D5: when given, also asks what I'm looking for, with these categories to tap in or out. */
+  briefCategories?: string[];
 };
 
 export const MAX_BRIEF_LENGTH = 200;
-export const BRIEF_EXAMPLES = ["Light layers, nothing white", "Something pink, not too short", "Smart but comfortable", "Warm and waterproof"];
+export const BRIEF_CATEGORIES = ["Tops", "Bottoms", "Outerwear", "Shoes"];
+
+const briefParts = (brief: string) => brief.split(",").map((part) => part.trim()).filter(Boolean);
+const hasCategory = (brief: string, category: string) => briefParts(brief).some((part) => part.toLowerCase() === category.toLowerCase());
+
+/** Adds a category to the end of what I'm looking for, or takes it out if it's already there. */
+export function toggleCategory(brief: string, category: string): string {
+  const parts = briefParts(brief);
+  return hasCategory(brief, category)
+    ? parts.filter((part) => part.toLowerCase() !== category.toLowerCase()).join(", ")
+    : [...parts, category.toLowerCase()].join(", ");
+}
 
 /** The prototype's "What's the occasion?" dialog, also used to rename one. */
-export function OccasionNameDialog({ title, initialName, initialBrief = "", submitLabel, onSubmit, onClose, suggestions = [], note, briefExamples }: OccasionNameDialogProps) {
+export function OccasionNameDialog({ title, initialName, initialBrief = "", submitLabel, onSubmit, onClose, suggestions = [], note, briefCategories }: OccasionNameDialogProps) {
   const [name, setName] = useState(initialName);
   const [brief, setBrief] = useState(initialBrief);
   const [busy, setBusy] = useState(false);
@@ -79,12 +90,12 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
               ))}
             </View>
           ) : null}
-          {briefExamples ? (
+          {briefCategories ? (
             <>
               <Text style={styles.question}>What are you looking for?</Text>
               <TextInput
                 accessibilityLabel="What are you looking for?"
-                placeholder="For example light layers, nothing white"
+                placeholder="For example chic outfits for work, an outfit for my birthday night out, or holiday outfits"
                 placeholderTextColor={colors.muted}
                 value={brief}
                 onChangeText={setBrief}
@@ -93,8 +104,8 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
                 style={[styles.input, styles.briefInput]}
               />
               <View style={styles.suggestions}>
-                {briefExamples.map((example) => (
-                  <Chip key={example} label={example} selected={brief === example} onPress={() => setBrief(example)} />
+                {briefCategories.map((category) => (
+                  <Chip key={category} label={category} selected={hasCategory(brief, category)} onPress={() => setBrief(toggleCategory(brief, category))} />
                 ))}
               </View>
             </>
