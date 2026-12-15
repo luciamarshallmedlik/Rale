@@ -155,7 +155,8 @@ const COVER_PHOTOS = 3;
 
 /** Home's occasion tiles: up to three photos of pieces each occasion matches right now, by occasion id. */
 export async function getOccasionCovers(occasions: Occasion[]): Promise<Result<Record<string, string[]>>> {
-  const results = await Promise.all(occasions.map((occasion) => searchShop(occasion.filters, occasion.looksFor)));
+  // Words saved to an occasion's feed guide its order, not what it holds.
+  const results = await Promise.all(occasions.map((occasion) => searchShop({ ...occasion.filters, query: "" }, occasion.looksFor)));
   const covers: Record<string, string[]> = {};
   for (const [index, result] of results.entries()) {
     if (!result.ok) {

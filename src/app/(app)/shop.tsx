@@ -40,9 +40,9 @@ type Results = { status: "loading" } | { status: "error"; message: string } | { 
 type Response = Exclude<Results, { status: "loading" }> & { request: string };
 
 const NO_TERMS: string[] = [];
-/** My search narrows the feed on top of an occasion's saved keywords, until I add it to the occasion. */
+/** My search narrows the feed. Words saved to an occasion's feed only guide its order, so they aren't searched for. */
 function withSearch(filters: ShopFilters, searched: string): ShopFilters {
-  return searched ? { ...filters, query: [...keywordsFrom(filters.query), searched].join(", ") } : filters;
+  return { ...filters, query: searched };
 }
 
 export default function Shop() {
@@ -238,7 +238,7 @@ export default function Shop() {
       {selected && searched ? (
         <Pressable accessibilityRole="button" onPress={addSearchToOccasion} style={styles.addSearch}>
           <Text style={styles.addSearchText} numberOfLines={1}>
-            Add to {selected.name}
+            Add words to feed {selected.name}
           </Text>
         </Pressable>
       ) : null}
@@ -283,7 +283,7 @@ export default function Shop() {
         ) : null}
         <FormError message={error ?? saveError} />
         <ShopResults
-          results={results.status === "loaded" && selected ? { ...results, listings: rankForOccasion(results.listings, signals) } : results}
+          results={results.status === "loaded" && selected ? { ...results, listings: rankForOccasion(results.listings, signals, keywordsFrom(filters.query)) } : results}
           savedIds={savedIds}
           onToggleSave={selected ? toggleSaveHere : toggleSave}
           onOpen={selected ? (listingId) => void recordSignal(listingId, "opened") : undefined}
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   search: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchWide: { flexBasis: 480, flexShrink: 1, minWidth: 240 },
   searchField: { flex: 1 },
-  addSearch: { minHeight: 44, justifyContent: "center", maxWidth: 220, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.ink },
+  addSearch: { minHeight: 44, justifyContent: "center", maxWidth: 320, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.ink },
   addSearchText: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
   titleWide: {
     fontSize: 52,

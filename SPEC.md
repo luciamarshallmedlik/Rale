@@ -224,7 +224,7 @@ As a buyer, I want to browse listings.
 
 **D2 [M0] Search**
 As a buyer, I want to search.
-- I can search listings by title, brand, colour, fabric and category. The search bar sits on the right, beside Delivery speed and Filters, and narrows the feed without changing anything. In an occasion I can add my search to it with "Add to {occasion}": it becomes a saved keyword, shown as a chip I can remove, and every saved keyword must match. (Changed 16 December 2026.)
+- I can search listings by title, brand, colour, fabric and category. The search bar sits on the right, beside Delivery speed and Filters, and narrows the feed without changing anything. In an occasion I can add my search with "Add words to feed {occasion}": it becomes a saved word, shown as a chip I can remove. Saved words guide the order of the occasion's feed (pieces that mention them come first) and never hide anything. (Changed 16 December 2026.)
 - From M2, search also covers posts. The Shop searches listings; Inspiration searches posts. (Creator search was removed with Popular creators on 14 December 2026.)
 - No results shows "Nothing matches that yet" and a link to clear my filters.
 
@@ -240,7 +240,7 @@ As a buyer, I want to save pieces for later.
 **D5 [M3] Occasions**
 As a buyer, I want personal feeds for moments in my life, like "Work" or "Bella's 30th".
 - I can create, rename and delete occasions.
-- A new occasion starts with its name and "What are you looking for?" (optional, up to 200 characters). Its box shows "Example: Outfits for the office...", and I can tap Tops, Bottoms, Outerwear and Shoes to add or remove them (changed 16 December 2026). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
+- A new occasion starts with its name (its box shows "Example: Office Outfits") and "What are you looking for?" (optional, up to 200 characters). Its box shows "Example: Outfits for the office...", and I can tap Tops, Bottoms, Outerwear and Shoes to add or remove them (changed 16 December 2026). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
 - A new occasion's filters start from my Fitting answers for that kind of occasion: colours, shapes, fabrics and patterns.
 - I can change the filters, and also set size, price, sold by, condition and delivery speed.
 - The occasion shows live listings that match, best match first. Each occasion learns only from what I do inside it: opening a piece, saving it, and More like this or Not for this under each piece. Not for this hides that piece. Until it has learned anything, newest first. (Changed 14 December 2026; scrolling past and buying aren't signals yet.)
