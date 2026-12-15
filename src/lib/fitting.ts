@@ -1,9 +1,12 @@
 import { FABRICS, NO_FILTERS, type Result, type ShopFilters } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
-import { nearestColourName } from "@/lib/wardrobe";
+import { colourSwatch, nearestColourName } from "@/lib/wardrobe";
 
-/** A bundled photo, as require() gives it. */
-type AssetPhoto = number;
+/** A bundled photo, as require() gives it: a number on phones, an object with its address on the web. */
+type AssetPhoto = number | { uri: string };
+
+/** What an option shows: a photo, a colour, or null for a photo still to come, which shows as a plain tile with its name. */
+export type Picture = AssetPhoto | { colour: string } | null;
 
 /** Each answer is the list of options picked, keyed by question id. */
 export type FittingAnswers = Record<string, string[]>;
@@ -15,8 +18,10 @@ export type Question = {
   options: string[];
   /** Pick one. */
   single?: boolean;
-  /** Pictures for the options, in the same order. */
-  images?: AssetPhoto[];
+  /** Pictures for the options, in the same order. Options after the last picture (like Not sure) are words. */
+  images?: Picture[];
+  /** A few words under each picture, in the same order. */
+  notes?: string[];
 };
 
 export type Step = { chapter: Chapter; title: string; note?: string; questions: Question[]; kind?: "looks" | "palettes" | "keywords" | "film" };
@@ -27,6 +32,7 @@ export type Chapter = (typeof CHAPTERS)[number];
 export const NONE = "None of these";
 export const NOT_SURE = "Not sure yet";
 const OPT_OUT = [NONE, NOT_SURE];
+const NEVER_COLOURS = ["Yellow", "Orange", "Pink", "Red", "Green", "Purple", "Brown", "Black", "White", "Beige", "Grey", "Navy"];
 const LOOK_REASONS = ["Colour", "Pattern", "Fit", "Fabric", "Mood"];
 const MAX_OWN_WORDS = 10;
 export const MAX_OWN_COLOURS = 5;
@@ -56,6 +62,33 @@ const PATTERN_PHOTOS: AssetPhoto[] = [
   require("../../assets/images/fitting/pattern-texture-on-texture.jpg"),
   require("../../assets/images/fitting/pattern-brocade-denim.jpg"),
 ];
+
+const photo = {
+  linen: require("../../assets/images/fitting/fabric-linen.jpg"),
+  cotton: require("../../assets/images/fitting/fabric-cotton.jpg"),
+  denim: require("../../assets/images/fitting/fabric-denim.jpg"),
+  wool: require("../../assets/images/fitting/fabric-wool.jpg"),
+  cashmere: require("../../assets/images/fitting/fabric-cashmere.jpg"),
+  silk: require("../../assets/images/fitting/fabric-silk.jpg"),
+  satin: require("../../assets/images/fitting/fabric-satin.jpg"),
+  leather: require("../../assets/images/fitting/fabric-leather.jpg"),
+  suede: require("../../assets/images/fitting/fabric-suede.jpg"),
+  knitwear: require("../../assets/images/fitting/fabric-knitwear.jpg"),
+  technical: require("../../assets/images/fitting/fabric-technical.jpg"),
+  synthetics: require("../../assets/images/fitting/fabric-synthetics.jpg"),
+  mohair: require("../../assets/images/fitting/pattern-fluffy.jpg"),
+  velvet: require("../../assets/images/examples/velvet-blazer.jpg"),
+};
+
+/** A question whose options are all pictures. Until the founder's photos arrive, each is a plain tile with its name. */
+function pictured(question: Question): Question {
+  const pictures = question.options.filter((option) => !OPT_OUT.includes(option) && option !== "Not sure").length;
+  return { ...question, images: Array.from({ length: pictures }, () => null) };
+}
+
+// Fitting colours that aren't on RALE's listing colour list.
+const EXTRA_SWATCHES: Record<string, string> = { Beige: "#D9C7A7", Navy: "#1F2A44" };
+const colourSwatches = (names: string[]): Picture[] => names.map((name) => ({ colour: colourSwatch(name) ?? EXTRA_SWATCHES[name] ?? "#FFFFFF" }));
 
 export const PALETTES: { name: string; colours: string[] }[] = [
   { name: "Warm neutrals", colours: ["#E7DCC8", "#CFC4B2", "#B49A7A", "#8C877F", "#5B4A3A"] },
@@ -141,21 +174,32 @@ export const STEPS: Step[] = [
     chapter: "Shape",
     title: "What shapes do you reach for?",
     questions: [
-      { id: "shape_tops", heading: "Tops", options: ["Fitted", "Relaxed", "Oversized", "Cropped", "Longline", "Not sure"] },
-      { id: "shape_bottoms", heading: "Bottoms", options: ["Wide leg", "Straight", "Tapered", "Skinny", "Relaxed", "Not sure"] },
-      { id: "shape_dresses", heading: "Dresses", options: ["Mini", "Midi", "Maxi", "Fitted", "Flowing", "Not sure"] },
-      { id: "shape_skirts", heading: "Skirts", options: ["Mini", "Midi", "Maxi", "A line", "Pencil", "Not sure"] },
-      { id: "shape_trousers", heading: "Trousers", options: ["High rise", "Mid rise", "Low rise", "Not sure"] },
-      { id: "shape_outerwear", heading: "Outerwear", options: ["Tailored", "Oversized", "Cropped", "Longline", "Not sure"] },
-      { id: "shape_shoes", heading: "Shoes", options: ["Flats", "Trainers", "Heels", "Boots", "Sandals", "Not sure"] },
-      { id: "shape_accessories", heading: "Accessories", options: ["Minimal", "Statement", "Layered", "Practical", "Not sure"] },
+      pictured({ id: "shape_tops", heading: "Tops", options: ["Fitted", "Relaxed", "Oversized", "Cropped", "Longline", "Not sure"] }),
+      pictured({ id: "shape_bottoms", heading: "Bottoms", options: ["Wide leg", "Straight", "Tapered", "Skinny", "Relaxed", "Not sure"] }),
+      pictured({ id: "shape_dresses", heading: "Dresses", options: ["Mini", "Midi", "Maxi", "Fitted", "Flowing", "Not sure"] }),
+      pictured({ id: "shape_skirts", heading: "Skirts", options: ["Mini", "Midi", "Maxi", "A line", "Pencil", "Not sure"] }),
+      pictured({ id: "shape_trousers", heading: "Trousers", options: ["High rise", "Mid rise", "Low rise", "Not sure"] }),
+      pictured({ id: "shape_outerwear", heading: "Outerwear", options: ["Tailored", "Oversized", "Cropped", "Longline", "Not sure"] }),
+      pictured({ id: "shape_shoes", heading: "Shoes", options: ["Flats", "Trainers", "Heels", "Boots", "Sandals", "Not sure"] }),
+      pictured({ id: "shape_accessories", heading: "Accessories", options: ["Minimal", "Statement", "Layered", "Practical", "Not sure"] }),
     ],
   },
   {
     chapter: "Fabric",
     title: "Which fabrics do you prefer?",
     questions: [
-      { id: "fabrics", options: ["Linen", "Cotton", "Denim", "Wool", "Cashmere", "Silk", "Satin", "Leather", "Suede", "Knitwear", "Technical", "Synthetics", ...OPT_OUT] },
+      {
+        id: "fabrics",
+        options: ["Linen", "Cotton", "Denim", "Wool", "Cashmere", "Silk", "Satin", "Leather", "Suede", "Knitwear", "Technical", "Synthetics", ...OPT_OUT],
+        images: [
+          photo.linen, photo.cotton, photo.denim, photo.wool, photo.cashmere, photo.silk,
+          photo.satin, photo.leather, photo.suede, photo.knitwear, photo.technical, photo.synthetics,
+        ],
+        notes: [
+          "Breezy · crisp", "Easy · everyday", "Sturdy · worn in", "Warm · textured", "Soft · light", "Fluid · cool",
+          "Sheen · smooth", "Structured · lasting", "Soft · matte", "Cosy · chunky", "Stretch · quick drying", "Shine · easy care",
+        ],
+      },
       {
         id: "fabric_qualities",
         heading: "What matters in a fabric",
@@ -168,34 +212,39 @@ export const STEPS: Step[] = [
     title: "What do you need to dress for?",
     note: "Pick the moments that need something different from your everyday.",
     questions: [
-      {
+      pictured({
         id: "occasions",
         options: [
           "Working in an office", "Working from home", "Business meetings", "Client facing work", "School drop off and pick up",
           "Time with children", "Everyday errands", "Walking", "Cycling", "Running and gym", "Socialising", "Date nights", "Dinner out",
           "Travel", "Holidays", "Weddings", "Formal events", "Parties", "Outdoor activities", "Special hobbies", ...OPT_OUT,
         ],
-      },
+      }),
     ],
   },
   {
     chapter: "Nevers",
     title: "Anything you never wear?",
     questions: [
-      { id: "never_colours", heading: "Colours you never wear", options: ["Yellow", "Orange", "Pink", "Red", "Green", "Purple", "Brown", "Black", "White", "Beige", "Grey", "Navy", ...OPT_OUT] },
-      { id: "never_fabrics", heading: "Fabrics you dislike", options: ["Linen", "Wool", "Silk", "Satin", "Leather", "Suede", "Synthetics", "Polyester", "Mohair", "Velvet", ...OPT_OUT] },
-      { id: "never_necklines", heading: "Necklines you avoid", options: ["Crew", "V neck", "Scoop", "Square", "High neck", "Off shoulder", "Halter", "Strapless", ...OPT_OUT] },
+      { id: "never_colours", heading: "Colours you never wear", options: [...NEVER_COLOURS, ...OPT_OUT], images: colourSwatches(NEVER_COLOURS) },
+      {
+        id: "never_fabrics",
+        heading: "Fabrics you dislike",
+        options: ["Linen", "Wool", "Silk", "Satin", "Leather", "Suede", "Synthetics", "Polyester", "Mohair", "Velvet", ...OPT_OUT],
+        images: [photo.linen, photo.wool, photo.silk, photo.satin, photo.leather, photo.suede, photo.synthetics, null, photo.mohair, photo.velvet],
+      },
+      pictured({ id: "never_necklines", heading: "Necklines you avoid", options: ["Crew", "V neck", "Scoop", "Square", "High neck", "Off shoulder", "Halter", "Strapless", ...OPT_OUT] }),
     ],
   },
   {
     chapter: "Nevers",
     title: "A few more",
     questions: [
-      { id: "never_show", heading: "Areas you prefer to cover", options: ["Arms", "Shoulders", "Midriff", "Legs", "Back", "Chest", ...OPT_OUT] },
-      { id: "never_lengths", heading: "Lengths you feel uncomfortable in", options: ["Mini", "Cropped tops", "Ankle length", "Floor length", "Short sleeves", "Sleeveless", ...OPT_OUT] },
-      { id: "heels", heading: "Do you wear heels?", options: ["Yes", "Sometimes", "Never"], single: true },
-      { id: "footwear", heading: "Footwear", options: ["Practical", "Statement", "A bit of both"], single: true },
-      { id: "never_wear", heading: "Anything you don't wear at all", options: ["Dresses", "Skirts", "Shorts", "Jumpsuits", "Crop tops", "Bodycon", "Heels", "Trainers", ...OPT_OUT] },
+      pictured({ id: "never_show", heading: "Areas you prefer to cover", options: ["Arms", "Shoulders", "Midriff", "Legs", "Back", "Chest", ...OPT_OUT] }),
+      pictured({ id: "never_lengths", heading: "Lengths you feel uncomfortable in", options: ["Mini", "Cropped tops", "Ankle length", "Floor length", "Short sleeves", "Sleeveless", ...OPT_OUT] }),
+      pictured({ id: "heels", heading: "Do you wear heels?", options: ["Yes", "Sometimes", "Never"], single: true }),
+      pictured({ id: "footwear", heading: "Footwear", options: ["Practical", "Statement", "A bit of both"], single: true }),
+      pictured({ id: "never_wear", heading: "Anything you don't wear at all", options: ["Dresses", "Skirts", "Shorts", "Jumpsuits", "Crop tops", "Bodycon", "Heels", "Trainers", ...OPT_OUT] }),
     ],
   },
 ];

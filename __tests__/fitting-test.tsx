@@ -244,3 +244,64 @@ test("at the end of the Fitting I'm asked whether to publish my rules", async ()
   await fireEvent.press(screen.getByRole("button", { name: "Publish my rules" }));
   expect(setRulesPublic).toHaveBeenCalledWith("u1", true);
 });
+
+test("shapes, fabrics, what I dress for and my nevers are picked from pictures, with Not sure and opt outs as words", () => {
+  const visual = ["fabrics", "occasions", "never_colours", "never_fabrics", "never_necklines", "never_show", "never_lengths", "heels", "footwear", "never_wear"];
+  for (const question of STEPS.flatMap((step) => step.questions)) {
+    if (!visual.includes(question.id) && !question.id.startsWith("shape_")) {
+      continue;
+    }
+    const pictured = question.options.filter((option) => ![NONE, NOT_SURE, "Not sure"].includes(option));
+    expect(question.images).toHaveLength(pictured.length);
+    expect(question.options.slice(0, pictured.length)).toEqual(pictured);
+  }
+});
+
+async function goToStep(title: string) {
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  while (!screen.queryByText(title)) {
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  }
+}
+
+test("fabrics show a picture and a few words for each, and I pick by tapping the picture", async () => {
+  await goToStep("Which fabrics do you prefer?");
+
+  expect(screen.getByText("Breezy · crisp")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Linen" }));
+  expect(screen.getByRole("button", { name: "Linen" })).toBeSelected();
+  expect(screen.getByRole("button", { name: NOT_SURE })).toBeOnTheScreen();
+});
+
+test("a shape whose photo hasn't arrived yet is a plain tile with its name below, and can still be picked", async () => {
+  await goToStep("What shapes do you reach for?");
+
+  await fireEvent.press(screen.getAllByRole("button", { name: "Wide leg" })[0]);
+  expect(screen.getAllByRole("button", { name: "Wide leg" })[0]).toBeSelected();
+});
+
+test("a photo shows as a photo even where the app bundles photos as objects, as on the web", async () => {
+  const fitting = jest.requireActual<typeof import("@/lib/fitting")>("@/lib/fitting");
+  const fabrics = fitting.STEPS.flatMap((step) => step.questions).find((question) => question.id === "fabrics");
+  const original = fabrics?.images;
+  if (fabrics) {
+    fabrics.images = (original ?? []).map(() => ({ uri: "https://photos.test/linen.jpg" }));
+  }
+  try {
+    await goToStep("Which fabrics do you prefer?");
+    expect(screen.getAllByTestId("fitting-photo").length).toBe(12);
+  } finally {
+    if (fabrics) {
+      fabrics.images = original;
+    }
+  }
+});
+
+test("each colour I might never wear has its own swatch", () => {
+  const colours = STEPS.flatMap((step) => step.questions).find((question) => question.id === "never_colours");
+  const swatches = (colours?.images ?? []).map((picture) => (picture !== null && typeof picture === "object" && "colour" in picture ? picture.colour : null));
+  const white = colours?.options.indexOf("White") ?? -1;
+  expect(swatches.filter((colour, index) => colour === "#FFFFFF" && index !== white)).toEqual([]);
+  expect(new Set(swatches).size).toBe(swatches.length);
+});

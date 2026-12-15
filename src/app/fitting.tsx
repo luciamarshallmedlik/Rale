@@ -1,14 +1,14 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { FilmWardrobe } from "@/components/film-wardrobe";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { FormError } from "@/components/form-error";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   addOwnWord,
   CHAPTERS,
@@ -22,6 +22,7 @@ import {
   OWN_WORDS,
   PALETTE_QUESTION,
   PALETTES,
+  type Picture,
   type Question,
   saveFitting,
   skipFitting,
@@ -211,24 +212,25 @@ function StepView({ step, answers, onChange }: { step: Step; answers: FittingAns
 function QuestionView({ question, answers, onChange }: { question: Question; answers: FittingAnswers; onChange: (answers: FittingAnswers) => void }) {
   const picked = answers[question.id] ?? [];
   const images = question.images;
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   return (
     <View style={styles.question}>
       {question.heading ? <Text style={styles.heading}>{question.heading}</Text> : null}
       <View style={images ? styles.tiles : styles.chips}>
         {question.options.map((option, index) => {
-          const image = images?.[index];
           const selected = picked.includes(option);
-          return image ? (
+          return images && index < images.length ? (
             <Pressable
               key={option}
               accessibilityRole="button"
               accessibilityLabel={option}
               accessibilityState={{ selected }}
               onPress={() => onChange(toggle(answers, question, option))}
-              style={styles.tile}
+              style={[styles.tile, isWide && styles.tileWide]}
             >
-              <Image source={image} style={[styles.tilePhoto, selected && styles.tileSelected]} contentFit="cover" />
+              <PictureTile picture={images[index] ?? null} selected={selected} />
               <Text style={styles.tileLabel}>{option}</Text>
+              {question.notes?.[index] ? <Text style={styles.tileNote}>{question.notes[index]}</Text> : null}
             </Pressable>
           ) : (
             <Chip key={option} label={option} selected={selected} onPress={() => onChange(toggle(answers, question, option))} />
@@ -237,6 +239,17 @@ function QuestionView({ question, answers, onChange }: { question: Question; ans
       </View>
     </View>
   );
+}
+
+/** An option's photo, its colour, or a plain tile until its photo arrives. */
+function PictureTile({ picture, selected }: { picture: Picture; selected: boolean }) {
+  if (picture === null) {
+    return <View style={[styles.tilePhoto, styles.tileToCome, selected && styles.tileSelected]} />;
+  }
+  if (typeof picture === "object" && "colour" in picture) {
+    return <View style={[styles.tilePhoto, styles.tileSwatch, { backgroundColor: picture.colour }, selected && styles.tileSelected]} />;
+  }
+  return <Image testID="fitting-photo" source={picture} style={[styles.tilePhoto, selected && styles.tileSelected]} contentFit="cover" />;
 }
 
 function OwnWords({ answers, onChange }: { answers: FittingAnswers; onChange: (answers: FittingAnswers) => void }) {
@@ -591,6 +604,9 @@ const styles = StyleSheet.create({
     width: "31%",
     gap: 4,
   },
+  tileWide: {
+    width: "15%",
+  },
   tilePhoto: {
     aspectRatio: 1,
     borderRadius: radius.photo,
@@ -598,7 +614,20 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   tileSelected: {
+    borderWidth: 3,
     borderColor: colors.ink,
+  },
+  tileToCome: {
+    backgroundColor: colors.placeholder,
+  },
+  tileSwatch: {
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  tileNote: {
+    fontFamily: fonts.body,
+    fontSize: 11,
+    color: colors.muted,
   },
   tileLabel: {
     fontFamily: fonts.body,
