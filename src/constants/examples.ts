@@ -24,3 +24,30 @@ export const EXAMPLE_SALES = [
   { title: "Bow front top", date: "12 Nov", stage: "Shipped", price: "£40", photo: require("../../assets/images/examples/bow-top.jpg") },
   { title: "Satin mini", date: "3 Nov", stage: "Delivered", price: "£45", photo: require("../../assets/images/examples/satin-mini.jpg") },
 ];
+
+export const EXAMPLE_CONVERSATIONS = [
+  {
+    name: "Leah Morgan",
+    preview: "Offered £32",
+    time: "2m",
+    unread: true,
+    avatar: require("../../assets/images/fitting/look-3.jpg"),
+    photo: require("../../assets/images/examples/bow-top.jpg"),
+  },
+  {
+    name: "Hattie Blake",
+    preview: "You offered £20",
+    time: "1h",
+    unread: true,
+    avatar: require("../../assets/images/fitting/look-2.jpg"),
+    photo: require("../../assets/images/examples/knit-vest.jpg"),
+  },
+  {
+    name: "Rosa Bennett",
+    preview: "Amazing, thank you!",
+    time: "1d",
+    unread: false,
+    avatar: require("../../assets/images/fitting/look-5.jpg"),
+    photo: require("../../assets/images/examples/satin-mini.jpg"),
+  },
+];

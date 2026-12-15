@@ -345,6 +345,7 @@ As a buyer or seller, I want to ask and answer questions.
 - I can report a message or block the sender.
 - Admins can read a conversation when it's linked to a report or dispute.
 - Blocking someone from a conversation stops messages both ways and stops their offers on my pieces. The rest of blocking comes with A7.
+- Until I have a conversation, Inbox → Messages shows faded example conversations from the prototype, marked Example, and on a wide screen an example offer thread beside them. They can't be opened. (Changed 16 December 2026.)
 
 ### 4.7 Returns and disputes
 

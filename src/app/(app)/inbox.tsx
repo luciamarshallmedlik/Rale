@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 
 import { ConversationList } from "@/components/conversation-list";
 import { ConversationPanel } from "@/components/conversation-thread";
+import { ExampleThread } from "@/components/example-conversations";
 import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
@@ -44,6 +45,7 @@ export default function Inbox() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tab, setTab] = useState<Tab>("messages");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [hasConversations, setHasConversations] = useState<boolean | null>(null);
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
 
   useFocusEffect(
@@ -92,7 +94,7 @@ export default function Inbox() {
           ))}
         </View>
         {tab === "messages" ? (
-          <ConversationList myId={userId} selectedId={isWide ? openId : null} onOpen={isWide ? setOpenId : undefined} />
+          <ConversationList myId={userId} selectedId={isWide ? openId : null} onOpen={isWide ? setOpenId : undefined} onLoaded={setHasConversations} />
         ) : null}
         {tab === "notifications" && state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {tab === "notifications" && state.status === "error" ? <FormError message={state.message} /> : null}
@@ -107,7 +109,9 @@ export default function Inbox() {
       </View>
       {isWide ? (
         <View style={styles.thread}>
-          {openId ? <ConversationPanel id={openId} /> : <Text style={styles.muted}>Choose a conversation to read it here.</Text>}
+          {openId ? <ConversationPanel id={openId} /> : null}
+          {!openId && hasConversations ? <Text style={styles.muted}>Choose a conversation to read it here.</Text> : null}
+          {!openId && hasConversations === false ? <ExampleThread /> : null}
         </View>
       ) : null}
       </View>

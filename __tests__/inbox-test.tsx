@@ -235,3 +235,17 @@ test("a new piece for one of my occasions opens the listing", async () => {
   await fireEvent.press(await screen.findByText("A new piece for Weddings: Silk slip dress."));
   expect(router.push).toHaveBeenCalledWith("/listing/listing-id");
 });
+
+test("with no messages yet, faded example conversations show, and on a wide screen an example offer beside them", async () => {
+  mockWindowWidth = 1440;
+  jest.mocked(getConversations).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
+  await render(<Inbox />);
+
+  expect(await screen.findByText("Your messages will appear here. Ask a seller about a piece from its page.")).toBeOnTheScreen();
+  expect(screen.getAllByText("Example")).toHaveLength(2);
+  expect(screen.getByText("Hattie Blake", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("Hi! Would you take £32 for the bow top?", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Leah Morgan/ })).toBeNull();
+  expect(screen.queryByText("Choose a conversation to read it here.")).toBeNull();
+});

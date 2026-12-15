@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
+import { ExampleConversations } from "@/components/example-conversations";
 import { FormError } from "@/components/form-error";
 import { colors, fonts } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
@@ -13,9 +14,15 @@ import { timeAgo } from "@/lib/notifications";
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; conversations: Conversation[] };
 
 /** M2: my conversations, newest first, as in the prototype's Inbox → Messages. */
-type ConversationListProps = { myId: string | undefined; selectedId?: string | null; onOpen?: (conversationId: string) => void };
+/** `onLoaded`: told whether I have any conversations, so the Inbox can show an example thread beside the examples. */
+type ConversationListProps = {
+  myId: string | undefined;
+  selectedId?: string | null;
+  onOpen?: (conversationId: string) => void;
+  onLoaded?: (hasConversations: boolean) => void;
+};
 
-export function ConversationList({ myId, selectedId, onOpen }: ConversationListProps) {
+export function ConversationList({ myId, selectedId, onOpen, onLoaded }: ConversationListProps) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useFocusEffect(
@@ -24,12 +31,13 @@ export function ConversationList({ myId, selectedId, onOpen }: ConversationListP
       getConversations().then((result) => {
         if (current) {
           setState(result.ok ? { status: "loaded", conversations: result.value } : { status: "error", message: result.message });
+          onLoaded?.(result.ok && result.value.length > 0);
         }
       });
       return () => {
         current = false;
       };
-    }, []),
+    }, [onLoaded]),
   );
 
   const now = new Date();
@@ -40,7 +48,7 @@ export function ConversationList({ myId, selectedId, onOpen }: ConversationListP
     return <FormError message={state.message} />;
   }
   if (state.conversations.length === 0) {
-    return <Text style={styles.muted}>No messages yet. Ask a seller about a piece from its page.</Text>;
+    return <ExampleConversations />;
   }
   return (
     <View style={styles.list}>
@@ -88,11 +96,6 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 4,
-  },
-  muted: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.muted,
   },
   row: {
     flexDirection: "row",
