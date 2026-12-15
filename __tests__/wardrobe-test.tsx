@@ -47,6 +47,10 @@ const piece = (id: string, status: WardrobePiece["status"], category: string | n
 });
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/fitting", () => ({
+  ...jest.requireActual("@/lib/fitting"),
+  getMyFitting: () => Promise.resolve({ ok: true, value: null }),
+}));
 
 jest.mock("@/lib/saved", () => ({
   getSavedListings: jest.fn(),

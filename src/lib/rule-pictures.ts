@@ -1,5 +1,5 @@
-import { type Picture, STEPS } from "@/lib/fitting";
-import type { StyleRule } from "@/lib/rules";
+import { type AssetPhoto, type FittingAnswers, LOOKS, type Picture, STEPS } from "@/lib/fitting";
+import type { RuleGroup, StyleRule } from "@/lib/rules";
 
 // Every Fitting option that has a photo, longest name first so "Clashing stripes" wins over "Stripes".
 const PHOTOS = STEPS.flatMap((step) => step.questions)
@@ -19,4 +19,39 @@ export function rulePicture(rule: StyleRule): Picture {
   }
   const match = PHOTOS.find(({ name }) => new RegExp(`\\b${escape(name)}`, "i").test(rule.body));
   return match?.picture ?? null;
+}
+
+const isPhoto = (picture: Picture | undefined): picture is AssetPhoto =>
+  picture !== null && picture !== undefined && !(typeof picture === "object" && "colour" in picture);
+
+const QUESTIONS = STEPS.flatMap((step) => step.questions);
+
+// Which Fitting questions picture each group, when its rules don't name anything with a photo.
+const GROUP_QUESTIONS: Partial<Record<RuleGroup, (id: string) => boolean>> = {
+  Fits: (id) => id.startsWith("shape_"),
+  Materials: (id) => id === "fabrics",
+  Patterns: (id) => id === "patterns",
+  Occasions: (id) => id === "occasions",
+};
+
+/** The looks I liked in the Fitting. */
+export function likedLooks(answers: FittingAnswers): AssetPhoto[] {
+  return LOOKS.filter((_, index) => answers[`look_${index + 1}`]?.includes("Like"));
+}
+
+function pickedPhotos(answers: FittingAnswers, matches: (id: string) => boolean): AssetPhoto[] {
+  return QUESTIONS.filter((question) => matches(question.id))
+    .flatMap((question) => (answers[question.id] ?? []).map((option) => question.images?.[question.options.indexOf(option)]))
+    .filter(isPhoto);
+}
+
+/**
+ * W4: the photos on a group's card in the Rules overview, as in the prototype. Photos of what its rules name
+ * come first, then what I picked for that part of the Fitting (the looks I liked, for Styles).
+ */
+export function groupPhotos(group: RuleGroup, rules: StyleRule[], answers: FittingAnswers): AssetPhoto[] {
+  const fromRules = rules.map(rulePicture).filter(isPhoto);
+  const matches = GROUP_QUESTIONS[group];
+  const fromFitting = group === "Styles" ? likedLooks(answers) : matches ? pickedPhotos(answers, matches) : [];
+  return [...new Set([...fromRules, ...fromFitting])];
 }

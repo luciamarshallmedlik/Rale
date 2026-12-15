@@ -2,15 +2,16 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { PictureTile } from "@/components/picture-tile";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
-import { rulePicture } from "@/lib/rule-pictures";
-import { RULE_GROUPS, type RuleGroup, type StyleRule } from "@/lib/rules";
+import type { FittingAnswers } from "@/lib/fitting";
+import { groupPhotos, likedLooks } from "@/lib/rule-pictures";
+import { type RuleGroup, type StyleRule } from "@/lib/rules";
 
 type RulesOverviewProps = {
   rules: StyleRule[];
   styleTags: string[];
   photos: string[];
+  answers: FittingAnswers;
   suggestLabel: string;
   suggesting: boolean;
   onSuggest: () => void;
@@ -19,6 +20,10 @@ type RulesOverviewProps = {
 
 const CARD_HEIGHT = 250;
 const GAP = 12;
+// Occasions is full width on phones, so it goes last and the half-width cards pair up.
+const PHONE_ORDER: RuleGroup[] = ["Colours", "Styles", "Fits", "Materials", "Patterns", "Nevers", "Occasions"];
+// How many photos each group's card shows, as in the prototype.
+const SHOWN: Record<RuleGroup, number> = { Colours: 0, Styles: 2, Fits: 1, Materials: 1, Patterns: 1, Occasions: 3, Nevers: 0 };
 
 function headline(styleTags: string[]): string {
   if (styleTags.length === 0) {
@@ -29,11 +34,16 @@ function headline(styleTags: string[]): string {
 }
 
 /** W4: the prototype's Rules overview. A big card for my look, then one card per group that opens its rules. */
-export function RulesOverview({ rules, styleTags, photos, suggestLabel, suggesting, onSuggest, onOpen }: RulesOverviewProps) {
+export function RulesOverview({ rules, styleTags, photos, answers, suggestLabel, suggesting, onSuggest, onOpen }: RulesOverviewProps) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
-  const palette = rules.filter((rule) => rule.group === "Colours" && rule.swatch && !rule.suggested);
+  const colours = rules.filter((rule) => rule.group === "Colours" && rule.swatch);
+  const accepted = colours.filter((rule) => !rule.suggested);
+  const palette = accepted.length > 0 ? accepted : colours;
+  const leadPhotos = photos.length > 0 ? photos.map((uri) => ({ uri })) : likedLooks(answers);
   const inGroup = (group: RuleGroup) => rules.filter((rule) => rule.group === group);
-  const card = (group: RuleGroup, style?: object) => <GroupCard key={group} group={group} rules={inGroup(group)} onOpen={onOpen} style={style} />;
+  const card = (group: RuleGroup, style?: object) => (
+    <GroupCard key={group} group={group} rules={inGroup(group)} answers={answers} onOpen={onOpen} style={style} />
+  );
 
   const lead = (
     <View style={[styles.lead, isWide ? styles.leadWide : null]}>
@@ -65,10 +75,10 @@ export function RulesOverview({ rules, styleTags, photos, suggestLabel, suggesti
           ))}
         </View>
       ) : null}
-      {photos.length > 0 ? (
+      {leadPhotos.length > 0 ? (
         <View style={styles.photos}>
-          {photos.slice(0, 4).map((uri) => (
-            <Image key={uri} source={{ uri }} contentFit="cover" style={styles.photo} />
+          {leadPhotos.slice(0, 4).map((photo, index) => (
+            <Image key={index} testID="lead-photo" source={photo} contentFit="cover" style={styles.photo} />
           ))}
         </View>
       ) : null}
@@ -80,7 +90,7 @@ export function RulesOverview({ rules, styleTags, photos, suggestLabel, suggesti
       <View style={styles.phone}>
         {lead}
         <View style={styles.phoneGrid}>
-          {RULE_GROUPS.map((group) => card(group, group === "Occasions" ? styles.phoneFull : styles.phoneHalf))}
+          {PHONE_ORDER.map((group) => card(group, group === "Occasions" ? styles.phoneFull : styles.phoneHalf))}
         </View>
       </View>
     );
@@ -108,13 +118,12 @@ function isDark(hex: string | null): boolean {
   return r * 0.299 + g * 0.587 + b * 0.114 < 140;
 }
 
-function GroupCard({ group, rules, onOpen, style }: { group: RuleGroup; rules: StyleRule[]; onOpen: (group: RuleGroup) => void; style?: object }) {
+type GroupCardProps = { group: RuleGroup; rules: StyleRule[]; answers: FittingAnswers; onOpen: (group: RuleGroup) => void; style?: object };
+
+function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
   const waiting = rules.filter((rule) => rule.suggested).length;
   const swatches = group === "Colours" ? rules.filter((rule) => rule.swatch).slice(0, 4) : [];
-  const pictured = rules.flatMap((rule) => {
-    const picture = rulePicture(rule);
-    return picture === null ? [] : [{ rule, picture }];
-  }).slice(0, 3);
+  const photos = groupPhotos(group, rules, answers).slice(0, SHOWN[group]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -128,19 +137,16 @@ function GroupCard({ group, rules, onOpen, style }: { group: RuleGroup; rules: S
             <View key={rule.id} style={[styles.swatch, { backgroundColor: rule.swatch ?? colors.placeholder }]} />
           ))}
         </View>
+      ) : photos.length > 0 ? (
+        <View style={styles.media}>
+          {photos.map((photo, index) => (
+            <Image key={index} testID="group-photo" source={photo} contentFit="cover" style={styles.mediaPhoto} />
+          ))}
+        </View>
       ) : (
         <View style={styles.preview}>
           {rules.length === 0 ? <Text style={styles.nothing}>Nothing yet</Text> : null}
-          {pictured.length > 0 ? (
-            <View style={styles.thumbs}>
-              {pictured.map(({ rule, picture }) => (
-                <View key={rule.id} style={styles.thumb}>
-                  <PictureTile picture={picture} />
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {rules.slice(0, pictured.length > 0 ? 1 : 3).map((rule) => (
+          {rules.slice(0, 3).map((rule) => (
             <View key={rule.id} style={styles.previewRow}>
               {group === "Nevers" ? <Text style={styles.cross}>×</Text> : null}
               <Text style={styles.previewText} numberOfLines={2}>
@@ -167,10 +173,10 @@ const styles = StyleSheet.create({
   phoneFull: { width: "100%", height: 190 },
   lead: { justifyContent: "space-between", gap: 14, padding: 24, borderRadius: 20, backgroundColor: colors.surface },
   leadWide: { flex: 2, height: CARD_HEIGHT * 2 + GAP },
-  leadTop: { gap: 14 },
-  headline: { fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 63, color: colors.ink },
+  leadTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
+  headline: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 63, color: colors.ink },
   headlinePhone: { fontSize: 44, lineHeight: 42 },
-  leadActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  leadActions: { alignItems: "flex-end", gap: 8 },
   outline: {
     minHeight: 36,
     justifyContent: "center",
@@ -197,8 +203,8 @@ const styles = StyleSheet.create({
   swatch: { width: "50%", height: "50%" },
   preview: { flex: 1, gap: 8, paddingTop: 18, paddingHorizontal: 16, overflow: "hidden" },
   nothing: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  thumbs: { flexDirection: "row", gap: 6 },
-  thumb: { width: "30%" },
+  media: { flex: 1, flexDirection: "row", gap: 3 },
+  mediaPhoto: { flex: 1, height: "100%", backgroundColor: colors.placeholder },
   previewRow: { flexDirection: "row", gap: 8 },
   cross: { marginTop: 3, fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   previewText: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },

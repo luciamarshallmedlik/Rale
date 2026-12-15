@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 
 import { RulesTab } from "@/components/rules-tab";
+import { getMyFitting } from "@/lib/fitting";
 import { acceptRule, addRule, deleteRule, editRule, getRules, getRulesPublic, setRulesPublic, type StyleRule, suggestRules } from "@/lib/rules";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -15,6 +16,7 @@ jest.mock("@/lib/rules", () => ({
   getRulesPublic: jest.fn(),
   setRulesPublic: jest.fn(),
 }));
+jest.mock("@/lib/fitting", () => ({ ...jest.requireActual("@/lib/fitting"), getMyFitting: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: { style_tags: ["Tonal", "Soft", "Relaxed"] } }) }));
 
@@ -34,6 +36,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, acrylic] });
   jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: false });
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
   for (const action of [acceptRule, editRule, deleteRule, addRule, setRulesPublic]) {
     jest.mocked(action).mockResolvedValue(done);
   }
@@ -173,4 +176,22 @@ test("if my answers give RALE nothing to suggest, I'm told so rather than nothin
   await fireEvent.press(await screen.findByRole("button", { name: "Suggest rules" }));
 
   expect(await screen.findByText("We couldn’t suggest any rules from your answers yet. Answer a few more questions in the Fitting and try again.")).toBeOnTheScreen();
+});
+
+test("the overview's cards are filled with photos, from my rules and then from what I picked in the Fitting", async () => {
+  jest.mocked(getRules).mockResolvedValue({
+    ok: true,
+    value: [cobalt, acrylic, { id: "r5", group: "Patterns", body: "Zebra print", swatch: null, suggested: false }],
+  });
+  jest.mocked(getMyFitting).mockResolvedValue({
+    ok: true,
+    value: { answers: { look_1: ["Like"], look_2: ["Not me"], look_3: ["Like"], fabrics: ["Linen"], occasions: ["Work"] }, finishedAt: null, skippedAt: null },
+  });
+  await render(<RulesTab userId="u1" photos={[]} />);
+
+  expect(within(await screen.findByRole("button", { name: "Styles" })).getAllByTestId("group-photo")).toHaveLength(2);
+  expect(within(screen.getByRole("button", { name: "Patterns" })).getAllByTestId("group-photo")).toHaveLength(1);
+  expect(within(screen.getByRole("button", { name: "Materials" })).getAllByTestId("group-photo")).toHaveLength(1);
+  expect(within(screen.getByRole("button", { name: "Fits" })).queryAllByTestId("group-photo")).toHaveLength(0);
+  expect(screen.getAllByTestId("lead-photo")).toHaveLength(2);
 });

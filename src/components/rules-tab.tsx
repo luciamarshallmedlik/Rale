@@ -21,6 +21,7 @@ import {
   type StyleRule,
   suggestRules,
 } from "@/lib/rules";
+import { type FittingAnswers, getMyFitting } from "@/lib/fitting";
 import { useSession } from "@/lib/session";
 
 type Outcome = { ok: true } | { ok: false; message: string };
@@ -35,6 +36,7 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
   const [asking, setAsking] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<FittingAnswers>({});
 
   const show = useCallback((result: Awaited<ReturnType<typeof getRules>>) => {
     setError(result.ok ? null : result.message);
@@ -46,6 +48,7 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
     let current = true;
     getRules().then((result) => current && show(result));
     getRulesPublic(userId).then((result) => current && result.ok && setRulesPublicState(result.value));
+    getMyFitting().then((result) => current && result.ok && setAnswers(result.value?.answers ?? {}));
     return () => {
       current = false;
     };
@@ -103,6 +106,7 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
           rules={rules}
           styleTags={styleTags}
           photos={photos}
+          answers={answers}
           suggestLabel={rules.some((rule) => rule.suggested) ? "Suggest again" : "Suggest rules"}
           suggesting={suggesting}
           onSuggest={suggest}

@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { colourSwatch, nearestColourName } from "@/lib/wardrobe";
 
 /** A bundled photo, as require() gives it: a number on phones, an object with its address on the web. */
-type AssetPhoto = number | { uri: string };
+export type AssetPhoto = number | { uri: string };
 
 /** What an option shows: a photo, a colour, or null for a photo still to come, which shows as a plain tile with its name. */
 export type Picture = AssetPhoto | { colour: string } | null;
