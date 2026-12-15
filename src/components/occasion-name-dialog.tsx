@@ -92,10 +92,9 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
           ) : null}
           {briefCategories ? (
             <>
-              <Text style={styles.question}>What are you looking for?</Text>
               <TextInput
                 accessibilityLabel="What are you looking for?"
-                placeholder="For example chic outfits for work, an outfit for my birthday night out, or holiday outfits"
+                placeholder="Example: Outfits for the office..."
                 placeholderTextColor={colors.muted}
                 value={brief}
                 onChangeText={setBrief}
@@ -161,7 +160,6 @@ const styles = StyleSheet.create({
   },
   suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
-  question: { marginTop: 6, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
   briefInput: { minHeight: 76, paddingTop: 14, textAlignVertical: "top" },
   input: {
     minHeight: 54,

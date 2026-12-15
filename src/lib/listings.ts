@@ -82,7 +82,8 @@ const SHOP_COLUMNS = `${SUMMARY_COLUMNS}, category, colours, fabric, brand_id`;
 export async function searchShop(filters: ShopFilters, looksFor: string[] = []): Promise<Result<ShopListing[]>> {
   const { data, error } = await supabase
     .rpc("search_shop", {
-      p_query: filters.query.trim(),
+      // Keywords are separated by commas; every word must match.
+      p_query: filters.query.replace(/,/g, " ").replace(/\s+/g, " ").trim(),
       p_sold_by: filters.soldBy,
       p_sizes: filters.sizes,
       p_min_price_pence: filters.priceRange?.minPence,

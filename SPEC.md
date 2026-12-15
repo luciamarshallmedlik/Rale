@@ -224,7 +224,7 @@ As a buyer, I want to browse listings.
 
 **D2 [M0] Search**
 As a buyer, I want to search.
-- I can search listings by title, brand, colour, fabric and category.
+- I can search listings by title, brand, colour, fabric and category. Below the title I add keywords, which show as chips I can remove; every keyword must match. Before I add any, examples show to tap: what Claude is looking for in an occasion, or a few general ones. (Changed 16 December 2026.)
 - From M2, search also covers posts. The Shop searches listings; Inspiration searches posts. (Creator search was removed with Popular creators on 14 December 2026.)
 - No results shows "Nothing matches that yet" and a link to clear my filters.
 
@@ -240,7 +240,7 @@ As a buyer, I want to save pieces for later.
 **D5 [M3] Occasions**
 As a buyer, I want personal feeds for moments in my life, like "Work" or "Bella's 30th".
 - I can create, rename and delete occasions.
-- A new occasion starts with its name and "What are you looking for?" (optional, up to 200 characters). Its placeholder gives examples like "Chic outfits for work" and "Holiday outfits", and I can tap Tops, Bottoms, Outerwear and Shoes to add or remove them (changed 16 December 2026). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
+- A new occasion starts with its name and "What are you looking for?" (optional, up to 200 characters). Its box shows "Example: Outfits for the office...", and I can tap Tops, Bottoms, Outerwear and Shoes to add or remove them (changed 16 December 2026). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
 - A new occasion's filters start from my Fitting answers for that kind of occasion: colours, shapes, fabrics and patterns.
 - I can change the filters, and also set size, price, sold by, condition and delivery speed.
 - The occasion shows live listings that match, best match first. Each occasion learns only from what I do inside it: opening a piece, saving it, and More like this or Not for this under each piece. Not for this hides that piece. Until it has learned anything, newest first. (Changed 14 December 2026; scrolling past and buying aren't signals yet.)

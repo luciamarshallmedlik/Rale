@@ -6,7 +6,7 @@ import { FormError } from "@/components/form-error";
 import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
 import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
-import { SearchField } from "@/components/search-field";
+import { KEYWORD_EXAMPLES, KeywordSearch } from "@/components/keyword-search";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
@@ -50,7 +50,6 @@ export default function Shop() {
   const [covers, setCovers] = useState<Record<string, string[]>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [allFilters, setAllFilters] = useState<ShopFilters>(NO_FILTERS);
-  const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ShopOptions | null>(null);
   const [openPanel, setOpenPanel] = useState<ShopPanel | null>(null);
   const [fitting, setFitting] = useState<FittingAnswers | null>(null);
@@ -83,7 +82,6 @@ export default function Shop() {
         const opened = result.value.find((occasion) => occasion.id === occasionParam);
         if (opened) {
           setSelectedId(opened.id);
-          setQuery(opened.filters.query);
         }
       } else {
         setError(result.message);
@@ -143,7 +141,6 @@ export default function Shop() {
   }, [selectedId]);
 
   async function applyFilters(next: ShopFilters) {
-    setQuery(next.query);
     if (!selected) {
       setAllFilters(next);
       return;
@@ -154,9 +151,7 @@ export default function Shop() {
   }
 
   function selectOccasion(id: string | null) {
-    const next = occasions.find((occasion) => occasion.id === id);
     setSelectedId(id);
-    setQuery(next ? next.filters.query : allFilters.query);
     setOpenPanel(null);
   }
 
@@ -180,7 +175,6 @@ export default function Shop() {
     const { occasion, planError } = result.value;
     setOccasions((list) => [...list, occasion]);
     setSelectedId(occasion.id);
-    setQuery("");
     setError(planError);
     return result;
   }
@@ -208,15 +202,7 @@ export default function Shop() {
   const startsFromFitting = startingFilters.colours.length + startingFilters.fabrics.length > 0;
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
-  const searchField = (
-    <SearchField
-      label={`Search ${title}`}
-      value={query}
-      onChangeText={setQuery}
-      onSubmit={() => applyFilters({ ...filters, query })}
-      style={wide && styles.searchWide}
-    />
-  );
+  const capitalise = (term: string) => `${term.charAt(0).toUpperCase()}${term.slice(1)}`;
   const toolbar = (
     <ShopToolbar
       openPanel={openPanel}
@@ -237,16 +223,16 @@ export default function Shop() {
           onSelect={selectOccasion}
           onAdd={() => setCreating(true)}
         />
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
-            {title}
-          </Text>
-          {wide ? null : searchField}
-        </View>
-        <View style={wide && styles.toolbarRowWide}>
-          <View style={wide && styles.toolbarWide}>{toolbar}</View>
-          {wide ? searchField : null}
-        </View>
+        <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
+          {title}
+        </Text>
+        <KeywordSearch
+          label={`Search ${title}`}
+          query={filters.query}
+          examples={looksFor.length > 0 ? looksFor.map(capitalise) : KEYWORD_EXAMPLES}
+          onChange={(next) => applyFilters({ ...filters, query: next })}
+        />
+        {toolbar}
         {openPanel === "delivery" ? (
           <DeliveryPanel
             selected={deliverySpeed}
@@ -328,19 +314,6 @@ const styles = StyleSheet.create({
     paddingTop: 32,
     paddingBottom: 96,
   },
-  titleRow: {
-    gap: 10,
-    marginTop: 6,
-  },
-  toolbarWide: {
-    flexShrink: 0,
-  },
-  toolbarRowWide: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-  },
   title: {
     fontFamily: fonts.serifItalic,
     fontSize: 36,
@@ -352,11 +325,6 @@ const styles = StyleSheet.create({
     lineHeight: 56,
   },
   // Up to 360 wide, shrinking first so the buttons beside it stay visible.
-  searchWide: {
-    flexBasis: 360,
-    flexShrink: 1,
-    minWidth: 180,
-  },
   loading: {
     marginTop: 32,
   },

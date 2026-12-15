@@ -85,6 +85,35 @@ test("searching looks for the words I typed", async () => {
   expect(search).toHaveBeenLastCalledWith({ ...NO_FILTERS, query: "pink blouse" }, []);
 });
 
+test("below the title I add keywords to the search, with examples to tap before I've added any", async () => {
+  await render(<Shop />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Linen" }));
+  expect(search).toHaveBeenLastCalledWith({ ...NO_FILTERS, query: "linen" }, []);
+  expect(screen.queryByRole("button", { name: "Flat shoes" })).toBeNull();
+
+  await fireEvent.changeText(screen.getByLabelText("Search All"), "Flat shoes");
+  await fireEvent.press(screen.getByRole("button", { name: "Add" }));
+  expect(search).toHaveBeenLastCalledWith({ ...NO_FILTERS, query: "linen, flat shoes" }, []);
+  expect(screen.getByLabelText("Search All")).toHaveDisplayValue("");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Remove linen" }));
+  expect(search).toHaveBeenLastCalledWith({ ...NO_FILTERS, query: "flat shoes" }, []);
+  await fireEvent.press(screen.getByRole("button", { name: "Remove flat shoes" }));
+  expect(search).toHaveBeenLastCalledWith(NO_FILTERS, []);
+  expect(screen.getByRole("button", { name: "Linen" })).toBeOnTheScreen();
+});
+
+test("an occasion's keyword examples are what Claude is looking for", async () => {
+  occasions.mockResolvedValue({ ok: true, value: [{ ...work, looksFor: ["blazer", "loafers"] }] });
+  await render(<Shop />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
+
+  expect(screen.getByRole("button", { name: "Blazer" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Loafers" })).toBeOnTheScreen();
+});
+
 test("filters combine and apply as soon as I choose them", async () => {
   await render(<Shop />);
 
@@ -260,7 +289,8 @@ test("a new occasion asks what I'm looking for, with categories to tap, and Clau
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Cycling weekend");
   const brief = screen.getByLabelText("What are you looking for?");
-  expect(brief.props.placeholder).toBe("For example chic outfits for work, an outfit for my birthday night out, or holiday outfits");
+  expect(brief.props.placeholder).toBe("Example: Outfits for the office...");
+  expect(screen.queryByText("What are you looking for?")).toBeNull();
   await fireEvent.changeText(brief, "Padded shorts");
   await fireEvent.press(screen.getByRole("button", { name: "Tops" }));
   await fireEvent.press(screen.getByRole("button", { name: "Shoes" }));
