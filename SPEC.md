@@ -209,6 +209,9 @@ As a business seller, I want buyers to see that I'm a business.
 As a seller, I want to see how I'm doing.
 - The Sell tab shows: total earnings, listings for sale with view counts, sales with their status (To post, Shipped, Delivered), and payouts pending and paid.
 - Once M3 is built, it also shows my wardrobe value (see W8).
+- "In demand now" shows the four categories people across RALE saved and bought most in the last 14 days, the change on the 14 days before ("New" if there was nothing before), and the range they sell for. Only totals are shown, never who saved or bought what. My wardrobe pieces in those categories are marked "High demand".
+- Before I've listed, sold or filmed anything, each section shows faded examples marked "Example", with one clear next step. Examples never show numbers about me.
+- Changed 15 December 2026: In demand now and faded examples added, at the founder's request, to match the prototype.
 
 ### 4.3 Shopping and discovery
 
@@ -572,7 +575,7 @@ As RALE, we want to meet HMRC's reporting rules for platforms.
 3. **Same-day cutoff times:** Confirm 2 hours and 2pm, and CitySprint's own same-day cutoffs.
 4. **Trader review threshold:** Confirm 50 listings a month.
 5. **Banned brands:** Which brands are on the list at launch, and why?
-6. **"In demand now":** The prototype's Sell tab shows demand trends and "High demand" pieces. Is this in the MVP? It isn't in this spec yet.
+6. **"In demand now":** Decided 15 December 2026: yes, in S8.
 7. **Admin team:** How many people, and who are the first Admins?
 8. **Legal review:** A solicitor should confirm returns, trader rules, terms, privacy policy and the buyer-facing wording before M1.
 

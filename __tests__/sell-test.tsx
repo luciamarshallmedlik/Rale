@@ -6,8 +6,8 @@ import Sell from "@/app/(app)/sell";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import type { ListingSummary } from "@/lib/listings";
 import { getPayouts } from "@/lib/payouts";
-import { getMyListings, getMyListingViews, getMySales } from "@/lib/seller";
-import { getWardrobeValue } from "@/lib/wardrobe";
+import { getInDemandNow, getMyListings, getMyListingViews, getMySales } from "@/lib/seller";
+import { getWardrobePieces, getWardrobeValue } from "@/lib/wardrobe";
 
 jest.mock("@/lib/capture-permissions", () => ({ requestCapturePermissions: jest.fn() }));
 jest.mock("@/lib/use-capture-uploads", () => ({ useCaptureUploads: () => ({ waiting: 0, error: null }) }));
@@ -20,13 +20,14 @@ jest.mock("react-native-qrcode-svg", () => {
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/components/payouts-card", () => ({ PayoutsCard: () => null }));
 jest.mock("@/components/tax-card", () => ({ TaxCard: () => null }));
-jest.mock("@/lib/wardrobe", () => ({ getWardrobeValue: jest.fn() }));
+jest.mock("@/lib/wardrobe", () => ({ getWardrobeValue: jest.fn(), getWardrobePieces: jest.fn() }));
 jest.mock("@/lib/drafts", () => ({ getDrafts: jest.fn().mockResolvedValue({ ok: true, value: [] }) }));
 jest.mock("@/lib/seller", () => ({
   ...jest.requireActual("@/lib/seller"),
   getMyListings: jest.fn(),
   getMyListingViews: jest.fn(),
   getMySales: jest.fn(),
+  getInDemandNow: jest.fn(),
 }));
 jest.mock("@/lib/payouts", () => ({ ...jest.requireActual("@/lib/payouts"), getPayouts: jest.fn() }));
 jest.mock("@/lib/listings", () => ({
@@ -47,6 +48,8 @@ beforeEach(() => {
   jest.mocked(getMySales).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getPayouts).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getWardrobeValue).mockResolvedValue({ ok: true, value: { estimatePence: 0, counted: 0, leftOut: 0 } });
+  jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getInDemandNow).mockResolvedValue({ ok: true, value: [] });
 });
 afterEach(() => {
   Platform.OS = originalOS;
@@ -196,10 +199,10 @@ test("the Sell tab estimates my wardrobe value and says how many pieces it left 
   jest.mocked(getWardrobeValue).mockResolvedValue({ ok: true, value: { estimatePence: 10500, counted: 3, leftOut: 1 } });
   await render(<Sell />);
 
-  expect(await screen.findByText("Wardrobe value, estimated")).toBeOnTheScreen();
-  expect(screen.getByText("About £105")).toBeOnTheScreen();
+  expect(await screen.findByText("About £105")).toBeOnTheScreen();
+  expect(screen.getByText("Your wardrobe is worth")).toBeOnTheScreen();
   expect(screen.getByText("From what similar pieces sold for on RALE, for 3 pieces. 1 piece left out, with no similar sales yet.")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText("See my pieces"));
+  await fireEvent.press(screen.getByRole("link", { name: "See all" }));
   expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Pieces");
 });
 
@@ -212,9 +215,56 @@ test("with no similar sales yet, the card says so instead of showing £0", async
   expect(screen.queryByText(/£0/)).toBeNull();
 });
 
-test("with no wardrobe pieces, there's no wardrobe value card", async () => {
+test("with no wardrobe pieces, the wardrobe band shows faded examples and no estimate", async () => {
   await render(<Sell />);
 
-  expect(await screen.findByRole("header", { name: "Sell" })).toBeOnTheScreen();
-  expect(screen.queryByText("Wardrobe value, estimated")).toBeNull();
+  expect(await screen.findByText("Film your wardrobe to see what it’s worth.")).toBeOnTheScreen();
+  expect(screen.queryByText(/^About £/)).toBeNull();
+  await fireEvent.press(screen.getByRole("link", { name: "Film your wardrobe" }));
+  expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Pieces");
+});
+
+test("before I've listed or sold anything, the sections show faded examples, never my own numbers", async () => {
+  Platform.OS = "ios";
+  await render(<Sell />);
+
+  expect((await screen.findAllByText("Example")).length).toBeGreaterThan(0);
+  expect(screen.getByText("Your sales will appear here.")).toBeOnTheScreen();
+  expect(screen.queryByRole("link", { name: /Bow front top/ })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "List your first piece" }));
+  expect(screen.getByText("List it all at once")).toBeOnTheScreen();
+});
+
+test("In demand now shows what's selling across RALE and the range it sells for, and my pieces in those categories", async () => {
+  jest.mocked(getInDemandNow).mockResolvedValue({
+    ok: true,
+    value: [
+      { category: "Knitwear", changePercent: 38, lowPence: 1200, highPence: 8500, photoPath: null },
+      { category: "Shoes", changePercent: null, lowPence: null, highPence: null, photoPath: null },
+    ],
+  });
+  jest.mocked(getWardrobeValue).mockResolvedValue({ ok: true, value: { estimatePence: 4000, counted: 1, leftOut: 0 } });
+  jest.mocked(getWardrobePieces).mockResolvedValue({
+    ok: true,
+    value: [
+      {
+        id: "w1", status: "saved", aiStatus: "drafted", category: "Knitwear", colours: [], fabric: "Wool", pattern: null, brandId: null,
+        brandName: null, isFavourite: false, isPublic: false, archived: false, frontPhotoUrl: null, photoPaths: ["a", "b"],
+      },
+    ],
+  });
+  await render(<Sell />);
+
+  expect(await screen.findByLabelText("Knitwear, +38%, sells for £12 to £85")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Shoes, New")).toBeOnTheScreen();
+  expect(await screen.findByText("High demand")).toBeOnTheScreen();
+  expect(screen.getByText("1 piece in your wardrobe")).toBeOnTheScreen();
+});
+
+test("if In demand now can't load, it says so and the rest of the tab still works", async () => {
+  jest.mocked(getInDemandNow).mockResolvedValue({ ok: false, message: "We couldn't load this. Check your connection and try again." });
+  await render(<Sell />);
+
+  expect(await screen.findByText("We couldn't load this. Check your connection and try again.")).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "Sell" })).toBeOnTheScreen();
 });

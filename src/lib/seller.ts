@@ -153,3 +153,25 @@ export function saleStage(sale: MySale): string {
       return "To post";
   }
 }
+
+/** A category people across RALE are saving and buying. `changePercent` is null when it's new in the last 14 days. */
+export type InDemand = { category: string; changePercent: number | null; lowPence: number | null; highPence: number | null; photoPath: string | null };
+
+/** S8: the Sell tab's "In demand now", from totals across RALE. */
+export async function getInDemandNow(): Promise<Result<InDemand[]>> {
+  const { data, error } = await supabase.rpc("in_demand_now");
+  if (error) {
+    console.error("Loading what's in demand failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return {
+    ok: true,
+    value: data.map((row) => ({
+      category: row.category,
+      changePercent: row.change_percent,
+      lowPence: row.low_pence,
+      highPence: row.high_pence,
+      photoPath: row.photo_path,
+    })),
+  };
+}

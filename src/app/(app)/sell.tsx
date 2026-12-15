@@ -6,18 +6,19 @@ import QRCode from "react-native-qrcode-svg";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
+import { InDemandNow } from "@/components/in-demand-now";
 import { MyListings } from "@/components/my-listings";
 import { MySales } from "@/components/my-sales";
 import { PageHeader } from "@/components/page-header";
 import { PayoutsCard } from "@/components/payouts-card";
 import { TaxCard } from "@/components/tax-card";
 import { WardrobeValueCard } from "@/components/wardrobe-value-card";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
 import type { ListingSummary } from "@/lib/listings";
 import { getPayouts, type Payout } from "@/lib/payouts";
-import { getMyListings, getMyListingViews, getMySales, type MySale } from "@/lib/seller";
+import { getInDemandNow, getMyListings, getMyListingViews, getMySales, type InDemand, type MySale } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 import { useCaptureUploads } from "@/lib/use-capture-uploads";
 
@@ -62,6 +63,8 @@ export default function Sell() {
   const [views, setViews] = useState<Map<string, number>>(new Map());
   const [sales, setSales] = useState<MySale[]>([]);
   const [payouts, setPayouts] = useState<Payout[] | null>(null);
+  const [inDemand, setInDemand] = useState<InDemand[]>([]);
+  const [inDemandError, setInDemandError] = useState<string | null>(null);
   const userId = session?.user.id;
 
   useFocusEffect(
@@ -84,6 +87,12 @@ export default function Sell() {
       getMySales(userId).then((result) => {
         if (current && result.ok) {
           setSales(result.value);
+        }
+      });
+      getInDemandNow().then((result) => {
+        if (current) {
+          setInDemand(result.ok ? result.value : []);
+          setInDemandError(result.ok ? null : result.message);
         }
       });
       getPayouts(userId).then((result) => {
@@ -141,28 +150,12 @@ export default function Sell() {
           Sell
         </Text>
         <View style={[styles.cards, isWide && styles.cardsWide]}>
-          {draftCount > 0 ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={`${draftCount} drafts to check`}
-              onPress={() => router.push("/drafts")}
-              style={[styles.draftsCard, isWide && styles.cardWide]}
-            >
-              <View>
-                <Text style={styles.cardLabel}>Drafts to check</Text>
-                <Text style={[styles.draftsCount, isWide && styles.draftsCountWide]}>{draftCount}</Text>
-              </View>
-              <Text style={styles.cardLink}>Check them</Text>
-            </Pressable>
-          ) : null}
-          {session ? <TaxCard style={isWide ? styles.cardWide : undefined} /> : null}
-          {session ? <WardrobeValueCard style={isWide ? styles.cardWide : undefined} /> : null}
-          {session && payouts ? <PayoutsCard sellerId={session.user.id} payouts={payouts} style={isWide ? styles.cardWide : undefined} /> : null}
+          {session && payouts ? <PayoutsCard sellerId={session.user.id} payouts={payouts} style={isWide ? styles.earningsWide : undefined} /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Sell in one upload"
             onPress={chooseWay}
-            style={[styles.uploadCard, isWide && styles.uploadCardWide, isWide && styles.cardWide]}
+            style={[styles.uploadCard, isWide && styles.uploadCardWide]}
           >
             <View style={[styles.iconCircle, isWide && styles.iconCircleWide]}>
               <Icon name="video" size={26} color={colors.surface} />
@@ -178,6 +171,23 @@ export default function Sell() {
             ) : null}
           </Pressable>
         </View>
+        <View style={[styles.cards, isWide && styles.cardsWide]}>
+          {draftCount > 0 ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`${draftCount} drafts to check`}
+              onPress={() => router.push("/drafts")}
+              style={[styles.draftsCard, isWide && styles.cardWide]}
+            >
+              <View>
+                <Text style={styles.cardLabel}>Drafts to check</Text>
+                <Text style={[styles.draftsCount, isWide && styles.draftsCountWide]}>{draftCount}</Text>
+              </View>
+              <Text style={styles.cardLink}>Check them</Text>
+            </Pressable>
+          ) : null}
+          {session ? <TaxCard style={isWide ? styles.cardWide : undefined} /> : null}
+        </View>
         <FormError message={error} />
         <FormError message={uploads.error} />
         {uploads.waiting > 0 && !uploads.error ? (
@@ -187,8 +197,12 @@ export default function Sell() {
         ) : null}
 
         <FormError message={listingsError} />
-        {listings.length > 0 ? <MyListings listings={listings} views={views} isWide={isWide} /> : null}
-        {sales.length > 0 ? <MySales sales={sales} /> : null}
+        <MyListings listings={listings} views={views} isWide={isWide} onListFirst={chooseWay} />
+        {userId ? <WardrobeValueCard userId={userId} inDemand={inDemand.map((item) => item.category)} isWide={isWide} /> : null}
+        <View style={[styles.lists, isWide && styles.listsWide]}>
+          <MySales sales={sales} />
+          <InDemandNow items={inDemand} error={inDemandError} />
+        </View>
       </View>
     </ScrollView>
   );
@@ -291,10 +305,18 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   contentWide: {
-    width: "100%",
-    maxWidth: 1180,
-    alignSelf: "center",
-    paddingHorizontal: 24,
+    ...widePage,
+    paddingTop: 32,
+    paddingBottom: 96,
+  },
+  lists: {
+    gap: 32,
+    marginTop: 32,
+  },
+  listsWide: {
+    flexDirection: "row",
+    gap: 32,
+    marginTop: 44,
   },
   title: {
     paddingBottom: 6,
@@ -304,10 +326,9 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   titleWide: {
-    fontSize: 53,
-    lineHeight: 56,
-    paddingTop: 24,
-    paddingBottom: 10,
+    fontSize: 44,
+    lineHeight: 53,
+    paddingBottom: 16,
   },
   uploadCard: {
     flexDirection: "row",
@@ -318,6 +339,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cobalt,
   },
   uploadCardWide: {
+    flex: 1,
     flexDirection: "column",
     alignItems: "flex-start",
     gap: 18,
@@ -329,6 +351,9 @@ const styles = StyleSheet.create({
   cardsWide: {
     flexDirection: "row",
     gap: 16,
+  },
+  earningsWide: {
+    flex: 1,
   },
   cardWide: {
     flex: 1,

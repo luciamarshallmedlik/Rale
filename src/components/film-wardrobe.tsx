@@ -18,8 +18,11 @@ export function FilmWardrobe({ label = "Film your wardrobe" }: { label?: string 
   if (Platform.OS === "web") {
     return (
       <View style={styles.code}>
-        <QRCode value={OPEN_ON_PHONE_LINK} size={140} color={colors.ink} backgroundColor={colors.surface} />
-        <Text style={styles.text}>Open the app on your phone to film your pieces.</Text>
+        <QRCode value={OPEN_ON_PHONE_LINK} size={88} color={colors.ink} backgroundColor={colors.surface} />
+        <View style={styles.codeText}>
+          <Text style={styles.title}>{label}</Text>
+          <Text style={styles.text}>Open the app on your phone to film your pieces.</Text>
+        </View>
       </View>
     );
   }
@@ -56,6 +59,17 @@ export function FilmWardrobe({ label = "Film your wardrobe" }: { label?: string 
 
 const styles = StyleSheet.create({
   box: { gap: 12 },
-  code: { alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: radius.card, padding: 20 },
-  text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: "center" },
+  code: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 16,
+    maxWidth: 440,
+    padding: 14,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  codeText: { flexShrink: 1, gap: 4 },
+  title: { fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
 });

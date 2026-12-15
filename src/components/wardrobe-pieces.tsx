@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FilmWardrobe } from "@/components/film-wardrobe";
+import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { FormError } from "@/components/form-error";
 import { PillTab } from "@/components/pill-tab";
+import { EXAMPLE_WARDROBE } from "@/constants/examples";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { colourSwatch, deleteWardrobePiece, listPieceForSale, organisePiece, pieceDetails, type WardrobePiece } from "@/lib/wardrobe";
@@ -121,13 +123,11 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
           <Text style={styles.toCheckText}>{toCheck === 1 ? "1 piece to check" : `${toCheck} pieces to check`}</Text>
         </Pressable>
       ) : null}
-      {saved.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {[ALL, FAVOURITES, ...categories, ARCHIVED].map((name) => (
-            <PillTab key={name} label={name} small selected={filter === name} onPress={() => setFilter(name)} />
-          ))}
-        </ScrollView>
-      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {[ALL, FAVOURITES, ...categories, ARCHIVED].map((name) => (
+          <PillTab key={name} label={name} small selected={filter === name} onPress={() => setFilter(name)} />
+        ))}
+      </ScrollView>
       {colours.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dots}>
           {colours.map((name) => (
@@ -149,7 +149,25 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
         </Pressable>
       ) : null}
       {saved.length === 0 ? (
-        <Text style={styles.empty}>Film your wardrobe and your pieces will appear here</Text>
+        <>
+          <Text style={styles.empty}>Film your wardrobe and your pieces will appear here</Text>
+          <View style={styles.grid}>
+            {EXAMPLE_WARDROBE.map((example) => (
+              <View key={example.title} style={[styles.piece, { width: `${100 / columns}%`, opacity: EXAMPLE_OPACITY }]}>
+                <View>
+                  <Image source={example.photo} style={styles.photo} contentFit="cover" />
+                  <ExampleTag />
+                </View>
+                <Text style={styles.name} numberOfLines={1}>
+                  {example.title}
+                </Text>
+                <Text style={styles.details} numberOfLines={1}>
+                  {example.details}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </>
       ) : shown.length === 0 ? (
         <Text style={styles.empty}>{filter === ARCHIVED ? "Nothing archived" : "No pieces here yet"}</Text>
       ) : (

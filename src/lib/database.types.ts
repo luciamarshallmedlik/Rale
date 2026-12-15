@@ -3301,6 +3301,16 @@ export type Database = {
         Returns: undefined
       }
       i_am_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      in_demand_now: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: string
+          change_percent: number
+          high_pence: number
+          low_pence: number
+          photo_path: string
+        }[]
+      }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
       is_public_wardrobe_photo: { Args: { p_name: string }; Returns: boolean }
