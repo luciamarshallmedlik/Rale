@@ -296,9 +296,9 @@ test("a new occasion asks what I'm looking for, with categories to tap, and Clau
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Cycling weekend");
-  expect(screen.getByLabelText("Occasion name").props.placeholder).toBe("Example: Office Outfits");
+  expect(screen.getByLabelText("Occasion name").props.placeholder).toBe("Office Outfits");
   const brief = screen.getByLabelText("What are you looking for?");
-  expect(brief.props.placeholder).toBe("Example: Outfits for the office...");
+  expect(brief.props.placeholder).toBe("Tailored fits in neutrals");
   expect(screen.queryByText("What are you looking for?")).toBeNull();
   await fireEvent.changeText(brief, "Padded shorts");
   await fireEvent.press(screen.getByRole("button", { name: "Tops" }));

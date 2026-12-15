@@ -6,6 +6,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { ConversationList } from "@/components/conversation-list";
 import { ConversationPanel } from "@/components/conversation-thread";
 import { ExampleThread } from "@/components/example-conversations";
+import { ExampleNotifications } from "@/components/example-notifications";
+import { EXAMPLE_NOTIFICATIONS, EXAMPLE_OFFERS_RECEIVED } from "@/constants/examples";
 import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
@@ -72,6 +74,9 @@ export default function Inbox() {
   );
 
   const now = new Date();
+  const notifications = state.status === "loaded" ? state.notifications : [];
+  const offersReceived = notifications.filter(isOfferReceived);
+  const everythingElse = notifications.filter((notification) => !isOfferReceived(notification));
   return (
     <ScrollView style={styles.screen}>
       <PageHeader showBack />
@@ -98,14 +103,26 @@ export default function Inbox() {
         ) : null}
         {tab === "notifications" && state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {tab === "notifications" && state.status === "error" ? <FormError message={state.message} /> : null}
-        {tab === "notifications" && state.status === "loaded" && state.notifications.length === 0 ? (
-          <Text style={styles.muted}>Nothing yet. Sales, requests and order updates show up here.</Text>
+        {tab === "notifications" && state.status === "loaded" ? (
+          <>
+            <Text accessibilityRole="header" style={styles.section}>
+              Offers received
+            </Text>
+            {offersReceived.length === 0 ? (
+              <ExampleNotifications examples={EXAMPLE_OFFERS_RECEIVED} note="Offers on your pieces, and counter offers on yours, will appear here." />
+            ) : (
+              offersReceived.map((notification) => <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />)
+            )}
+            <Text accessibilityRole="header" style={[styles.section, styles.sectionLater]}>
+              Everything else
+            </Text>
+            {everythingElse.length === 0 ? (
+              <ExampleNotifications examples={EXAMPLE_NOTIFICATIONS} note="Sales, deliveries, price drops and new followers will appear here." />
+            ) : (
+              everythingElse.map((notification) => <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />)
+            )}
+          </>
         ) : null}
-        {tab === "notifications" && state.status === "loaded"
-          ? state.notifications.map((notification) => (
-              <NotificationRow key={notification.id} notification={notification} now={now} userId={userId} />
-            ))
-          : null}
       </View>
       {isWide ? (
         <View style={styles.thread}>
@@ -117,6 +134,11 @@ export default function Inbox() {
       </View>
     </ScrollView>
   );
+}
+
+/** An offer on one of my pieces, or a seller's counter to my offer: both wait for my answer. */
+function isOfferReceived(notification: Notification): boolean {
+  return notification.kind === "offer" || notification.kind === "offer_countered";
 }
 
 function NotificationRow({ notification, now, userId }: { notification: Notification; now: Date; userId: string | undefined }) {
@@ -280,6 +302,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.muted,
   },
+  section: { marginBottom: 4, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
+  sectionLater: { marginTop: 22 },
   muted: {
     fontFamily: fonts.body,
     fontSize: 14,

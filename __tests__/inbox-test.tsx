@@ -70,12 +70,37 @@ test("a sale shows in my inbox with its deadline, opens the sale, and marks my i
   expect(router.push).toHaveBeenCalledWith("/sale/order-id");
 });
 
-test("an empty inbox says what will appear there", async () => {
+test("an empty inbox has two lists, offers received and everything else, each with faded examples and what will appear there", async () => {
   jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [] });
   await render(<Inbox />);
   await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
 
-  expect(await screen.findByText("Nothing yet. Sales, requests and order updates show up here.")).toBeOnTheScreen();
+  expect(await screen.findByRole("header", { name: "Offers received" })).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "Everything else" })).toBeOnTheScreen();
+  expect(screen.getByText("Offers on your pieces, and counter offers on yours, will appear here.")).toBeOnTheScreen();
+  expect(screen.getByText("Sales, deliveries, price drops and new followers will appear here.")).toBeOnTheScreen();
+  expect(screen.getAllByText("Example")).toHaveLength(2);
+  expect(screen.getByText("Leah offered £32 on your Bow front top.", { includeHiddenElements: true })).toBeTruthy();
+});
+
+test("an offer goes in Offers received, and a sale in Everything else", async () => {
+  const offer: Notification = {
+    ...sale,
+    id: "offer-notification",
+    kind: "offer",
+    order: null,
+    offer: { id: "offer-id", seller_id: "seller-id", amount_pence: 3000, counter_pence: null, listing: { title: "Silk scarf", front_photo_path: null } },
+  };
+  jest.mocked(getNotifications).mockResolvedValue({ ok: true, value: [offer, sale] });
+  await render(<Inbox />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Notifications" }));
+
+  const offerText = await screen.findByText("A buyer offered £30 for Silk scarf. Accept, counter or decline within 48 hours.");
+  const texts = screen.getAllByText(/./).map((node) => node.props.children);
+  const order = (text: string) => texts.findIndex((child) => child === text);
+  expect(order("Offers received")).toBeLessThan(order(offerText.props.children));
+  expect(order(offerText.props.children)).toBeLessThan(order("Everything else"));
+  expect(screen.queryByText("Example")).toBeNull();
 });
 
 test("an inbox that won't load says so", async () => {

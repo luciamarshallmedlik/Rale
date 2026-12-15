@@ -147,6 +147,18 @@ test("I can remove a piece", async () => {
   expect(await screen.findByText("Your bag is empty")).toBeOnTheScreen();
 });
 
+test("an empty bag shows faded example sellers and pieces that can't be tapped", async () => {
+  jest.mocked(getBag).mockResolvedValue({ ok: true, value: [] });
+  await render(<Bag />);
+
+  expect(await screen.findByText("Your bag is empty")).toBeOnTheScreen();
+  expect(screen.getByText("Example")).toBeOnTheScreen();
+  expect(screen.getByText("Cobalt beanie", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("Rosa Bennett", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+});
+
 test("a failed change is explained and the piece stays", async () => {
   jest.mocked(getBag).mockResolvedValue({ ok: true, value: [flats] });
   jest.mocked(removeFromBag).mockResolvedValue({ ok: false, message: "We couldn't update your bag. Try again." });

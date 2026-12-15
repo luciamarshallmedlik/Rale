@@ -74,7 +74,7 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
           </View>
           <TextInput
             accessibilityLabel="Occasion name"
-            placeholder="Example: Office Outfits"
+            placeholder="Office Outfits"
             placeholderTextColor={colors.muted}
             value={name}
             onChangeText={setName}
@@ -94,7 +94,7 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
             <>
               <TextInput
                 accessibilityLabel="What are you looking for?"
-                placeholder="Example: Outfits for the office..."
+                placeholder="Tailored fits in neutrals"
                 placeholderTextColor={colors.muted}
                 value={brief}
                 onChangeText={setBrief}

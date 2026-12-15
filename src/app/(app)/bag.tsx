@@ -7,7 +7,9 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
+import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { PageHeader } from "@/components/page-header";
+import { EXAMPLE_BAG } from "@/constants/examples";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   availableItems,
@@ -97,12 +99,17 @@ export default function Bag() {
               {groups.length > 0 ? (
                 <Text style={styles.note}>Check out one seller at a time. Pieces from the same seller share postage.</Text>
               ) : (
-                <View style={styles.card}>
-                  <Text style={styles.empty}>Your bag is empty</Text>
-                  <Link href="/shop" style={styles.link}>
-                    Go to Shop
-                  </Link>
-                </View>
+                <>
+                  <View style={styles.card}>
+                    <Text style={styles.empty}>Your bag is empty</Text>
+                    <Text style={styles.small}>Pieces you add show here, grouped by seller so they share postage.</Text>
+                    <Link href="/shop" style={styles.link}>
+                      Go to Shop
+                    </Link>
+                  </View>
+                  <ExampleTag inline />
+                  <ExampleBag />
+                </>
               )}
               <FormError message={error} />
               {groups.map((group) => (
@@ -125,10 +132,88 @@ export default function Bag() {
               ) : null}
             </View>
             {chosen && state.status === "loaded" ? <Summary key={chosen.sellerId} group={chosen} postage={state.postage} wide={wide} /> : null}
+            {groups.length === 0 && wide ? <ExampleSummary /> : null}
           </View>
         ) : null}
       </View>
     </ScrollView>
+  );
+}
+
+const hidden = { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const;
+
+/** Faded example sellers and pieces from the prototype, until my bag has pieces. Nothing in them can be tapped. */
+function ExampleBag() {
+  return (
+    <View style={styles.list} {...hidden}>
+      {EXAMPLE_BAG.map((example, index) => (
+        <View key={example.seller} style={[styles.card, styles.sellerCard, index === 0 && styles.cardChosen, { opacity: EXAMPLE_OPACITY }]}>
+          <View style={styles.sellerRow}>
+            <View style={styles.radio}>{index === 0 ? <View style={styles.radioDot} /> : null}</View>
+            <Image source={example.avatar} contentFit="cover" style={styles.exampleAvatar} />
+            <Text style={styles.sellerName}>{example.seller}</Text>
+            <Text style={styles.small}>Secondhand</Text>
+          </View>
+          {example.pieces.map((piece) => (
+            <View key={piece.title} style={styles.row}>
+              <Image source={piece.photo} contentFit="cover" style={styles.photo} />
+              <View style={styles.rowText}>
+                <Text style={styles.itemTitle}>{piece.title}</Text>
+                <Text style={styles.small}>{piece.size}</Text>
+                <Text style={[styles.laterLabel, styles.later]}>Save for later</Text>
+              </View>
+              <Text style={styles.price}>{piece.price}</Text>
+              <View style={styles.remove}>
+                <Icon name="close" size={14} color={colors.ink} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The summary beside the faded examples: the first example seller's pieces, with standard delivery. */
+function ExampleSummary() {
+  const [first] = EXAMPLE_BAG;
+  return (
+    <View style={[styles.card, styles.summary, styles.summaryWide, { opacity: EXAMPLE_OPACITY }]} {...hidden}>
+      <Text style={styles.small}>From {first.seller}</Text>
+      {first.pieces.map((piece) => (
+        <View key={piece.title} style={styles.summaryItem}>
+          <Image source={piece.photo} contentFit="cover" style={styles.thumb} />
+          <Text style={styles.summaryTitle}>{piece.title}</Text>
+          <Text style={styles.summaryPrice}>{piece.price}</Text>
+        </View>
+      ))}
+      <View style={styles.divider} />
+      <Text style={styles.summaryPrice}>Delivery</Text>
+      <View style={styles.speeds}>
+        <View style={[styles.speed, styles.speedChosen]}>
+          <Text style={[styles.speedLabel, styles.speedLabelChosen]}>Standard · £3.50</Text>
+        </View>
+        <View style={styles.speed}>
+          <Text style={styles.speedLabel}>Next day · £5.95</Text>
+        </View>
+      </View>
+      <View style={styles.divider} />
+      <View style={styles.totalRow}>
+        <Text style={styles.summaryPrice}>2 pieces</Text>
+        <Text style={styles.summaryPrice}>£38.00</Text>
+      </View>
+      <View style={styles.totalRow}>
+        <Text style={styles.summaryPrice}>Delivery</Text>
+        <Text style={styles.summaryPrice}>£3.50</Text>
+      </View>
+      <View style={[styles.totalRow, styles.grandTotal]}>
+        <Text style={styles.total}>Total</Text>
+        <Text style={styles.total}>£41.50</Text>
+      </View>
+      <View style={[styles.checkout, styles.exampleButton]}>
+        <Text style={styles.exampleButtonLabel}>Check out Hattie’s pieces</Text>
+      </View>
+    </View>
   );
 }
 
@@ -339,6 +424,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.ink,
   },
+  exampleAvatar: { width: 30, height: 30, borderRadius: 15 },
+  exampleButton: { minHeight: 52, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.ink },
+  exampleButtonLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.background },
   empty: {
     fontFamily: fonts.serifItalic,
     fontSize: 28,

@@ -240,7 +240,7 @@ As a buyer, I want to save pieces for later.
 **D5 [M3] Occasions**
 As a buyer, I want personal feeds for moments in my life, like "Work" or "Bella's 30th".
 - I can create, rename and delete occasions.
-- A new occasion starts with its name (its box shows "Example: Office Outfits") and "What are you looking for?" (optional, up to 200 characters). Its box shows "Example: Outfits for the office...", and I can tap Tops, Bottoms, Outerwear and Shoes to add or remove them (changed 16 December 2026). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
+- A new occasion starts with its name (its box shows "Office Outfits") and "What are you looking for?" (optional, up to 200 characters). Its box shows "Tailored fits in neutrals", and I can tap Tops, Bottoms, Outerwear and Shoes to add or remove them (changed 16 December 2026). Claude turns these into a few search terms, and the occasion shows pieces that match any of them. If that fails, the occasion still opens and says it shows everything in its filters.
 - A new occasion's filters start from my Fitting answers for that kind of occasion: colours, shapes, fabrics and patterns.
 - I can change the filters, and also set size, price, sold by, condition and delivery speed.
 - The occasion shows live listings that match, best match first. Each occasion learns only from what I do inside it: opening a piece, saving it, and More like this or Not for this under each piece. Not for this hides that piece. Until it has learned anything, newest first. (Changed 14 December 2026; scrolling past and buying aren't signals yet.)
@@ -258,6 +258,7 @@ As a buyer, I want to collect pieces before paying.
 - I check out one seller at a time. Pieces from the same seller share one postage charge.
 - I can move a piece to Saved.
 - If a piece sells or becomes unavailable while it's in my bag, it's marked "No longer available" and can't be bought.
+- An empty bag shows faded example sellers and pieces from the prototype, marked Example, and on a wide screen an example summary beside them. None of it can be tapped. (Changed 16 December 2026.)
 
 **C2 [M1] Checkout**
 As a buyer, I want to pay quickly and safely.
@@ -346,6 +347,7 @@ As a buyer or seller, I want to ask and answer questions.
 - Admins can read a conversation when it's linked to a report or dispute.
 - Blocking someone from a conversation stops messages both ways and stops their offers on my pieces. The rest of blocking comes with A7.
 - Until I have a conversation, Inbox → Messages shows faded example conversations from the prototype, marked Example, and on a wide screen an example offer thread beside them. They can't be opened. (Changed 16 December 2026.)
+- Inbox → Notifications has two lists: Offers received (offers on my pieces and counters to my offers) and Everything else. Each empty list shows faded examples from the prototype, marked Example. (Changed 16 December 2026.)
 
 ### 4.7 Returns and disputes
 
