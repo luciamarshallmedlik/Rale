@@ -200,8 +200,12 @@ export default function Sell() {
         <MyListings listings={listings} views={views} isWide={isWide} onListFirst={chooseWay} />
         {userId ? <WardrobeValueCard userId={userId} inDemand={inDemand.map((item) => item.category)} isWide={isWide} /> : null}
         <View style={[styles.lists, isWide && styles.listsWide]}>
-          <MySales sales={sales} />
-          <InDemandNow items={inDemand} error={inDemandError} />
+          <View style={isWide && styles.listWide}>
+            <MySales sales={sales} />
+          </View>
+          <View style={isWide && styles.listWide}>
+            <InDemandNow items={inDemand} error={inDemandError} />
+          </View>
         </View>
       </View>
     </ScrollView>
@@ -312,6 +316,9 @@ const styles = StyleSheet.create({
   lists: {
     gap: 32,
     marginTop: 32,
+  },
+  listWide: {
+    flex: 1,
   },
   listsWide: {
     flexDirection: "row",

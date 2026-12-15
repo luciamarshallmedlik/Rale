@@ -83,7 +83,7 @@ export function MySales({ sales }: { sales: MySale[] }) {
 
 // Shared with In demand now, which uses the same rows.
 export const saleRowStyles = StyleSheet.create({
-  section: { flex: 1, gap: 14 },
+  section: { gap: 14 },
   heading: { fontFamily: fonts.body, fontSize: 22, lineHeight: 28, textTransform: "uppercase", color: colors.ink },
   headingSerif: { fontFamily: fonts.serifItalic, fontSize: 28, textTransform: "none" },
   card: { paddingHorizontal: 14, paddingVertical: 2, borderRadius: 14, backgroundColor: colors.surface },
