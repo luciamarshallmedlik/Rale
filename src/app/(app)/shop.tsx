@@ -6,12 +6,11 @@ import { FormError } from "@/components/form-error";
 import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
 import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
-import { KeywordChips, keywordsFrom } from "@/components/keyword-chips";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -23,6 +22,7 @@ import {
   type ShopListing,
   type ShopOptions,
 } from "@/lib/listings";
+import { searchClosest } from "@/lib/search-closest";
 import {
   createPlannedOccasion,
   getOccasionCovers,
@@ -36,11 +36,12 @@ import { type FittingAnswers, filtersFromFitting, getMyFitting, suggestedOccasio
 import { useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
-type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ShopListing[] };
+/** `closest`: nothing matched my search, so these are the closest pieces instead. */
+type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ShopListing[]; closest?: boolean };
 type Response = Exclude<Results, { status: "loading" }> & { request: string };
 
 const NO_TERMS: string[] = [];
-/** My search narrows the feed. Words saved to an occasion's feed only guide its order, so they aren't searched for. */
+/** My search narrows the feed for now; it isn't saved with an occasion. */
 function withSearch(filters: ShopFilters, searched: string): ShopFilters {
   return { ...filters, query: searched };
 }
@@ -114,15 +115,18 @@ export default function Shop() {
 
   useEffect(() => {
     let current = true;
-    searchShop(withSearch(filters, searched), looksFor).then((result) => {
+    (async () => {
+      const result = await searchShop(withSearch(filters, searched), looksFor);
+      const closest = result.ok && result.value.length === 0 && searched !== "";
+      const shown = closest ? await searchClosest(filters, searched, looksFor) : result;
       if (current) {
         setResponse(
-          result.ok
-            ? { request, status: "loaded", listings: result.value }
-            : { request, status: "error", message: result.message },
+          shown.ok
+            ? { request, status: "loaded", listings: shown.value, closest }
+            : { request, status: "error", message: shown.message },
         );
       }
-    });
+    })();
     return () => {
       current = false;
     };
@@ -161,15 +165,6 @@ export default function Shop() {
   function search(text: string) {
     setTyped(text);
     setSearched(text.replace(/,/g, " ").trim());
-  }
-
-  async function addSearchToOccasion() {
-    const keywords = keywordsFrom(filters.query);
-    const keyword = searched.toLowerCase();
-    search("");
-    if (!keywords.includes(keyword)) {
-      await applyFilters({ ...filters, query: [...keywords, keyword].join(", ") });
-    }
   }
 
   function selectOccasion(id: string | null) {
@@ -227,22 +222,13 @@ export default function Shop() {
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
   const searchBar = (
-    <View style={[styles.search, wide && styles.searchWide]}>
-      <SearchField
-        label={`Search ${title}`}
-        value={typed}
-        onChangeText={(text) => (text === "" ? search("") : setTyped(text))}
-        onSubmit={() => search(typed)}
-        style={styles.searchField}
-      />
-      {selected && searched ? (
-        <Pressable accessibilityRole="button" onPress={addSearchToOccasion} style={styles.addSearch}>
-          <Text style={styles.addSearchText} numberOfLines={1}>
-            Add words to feed {selected.name}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <SearchField
+      label={`Search ${title}`}
+      value={typed}
+      onChangeText={(text) => (text === "" ? search("") : setTyped(text))}
+      onSubmit={() => search(typed)}
+      style={wide && styles.searchWide}
+    />
   );
   const toolbar = (
     <ShopToolbar
@@ -271,7 +257,6 @@ export default function Shop() {
           {toolbar}
           {searchBar}
         </View>
-        <KeywordChips query={filters.query} onChange={(next) => applyFilters({ ...filters, query: next })} />
         {openPanel === "delivery" ? (
           <DeliveryPanel
             selected={deliverySpeed}
@@ -283,11 +268,12 @@ export default function Shop() {
         ) : null}
         <FormError message={error ?? saveError} />
         <ShopResults
-          results={results.status === "loaded" && selected ? { ...results, listings: rankForOccasion(results.listings, signals, keywordsFrom(filters.query)) } : results}
+          results={results.status === "loaded" && selected ? { ...results, listings: rankForOccasion(results.listings, signals) } : results}
           savedIds={savedIds}
           onToggleSave={selected ? toggleSaveHere : toggleSave}
           onOpen={selected ? (listingId) => void recordSignal(listingId, "opened") : undefined}
           onFeedback={selected ? (listingId: string, feedback: ListingFeedback) => void recordSignal(listingId, feedback) : undefined}
+          searched={searched}
           onClearFilters={() => {
             search("");
             void applyFilters(NO_FILTERS);
@@ -316,10 +302,11 @@ type ShopResultsProps = {
   onToggleSave: (listingId: string) => void;
   onOpen?: (listingId: string) => void;
   onFeedback?: (listingId: string, feedback: ListingFeedback) => void;
+  searched: string;
   onClearFilters: () => void;
 };
 
-function ShopResults({ results, savedIds, onToggleSave, onOpen, onFeedback, onClearFilters }: ShopResultsProps) {
+function ShopResults({ results, savedIds, onToggleSave, onOpen, onFeedback, searched, onClearFilters }: ShopResultsProps) {
   if (results.status === "loading") {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
   }
@@ -336,10 +323,16 @@ function ShopResults({ results, savedIds, onToggleSave, onOpen, onFeedback, onCl
       </View>
     );
   }
-  return <ListingGrid listings={results.listings} savedIds={savedIds} onToggleSave={onToggleSave} onOpen={onOpen} onFeedback={onFeedback} />;
+  return (
+    <>
+      {results.closest ? <Text style={styles.closest}>Nothing matches “{searched}” exactly, so here are the closest pieces.</Text> : null}
+      <ListingGrid listings={results.listings} savedIds={savedIds} onToggleSave={onToggleSave} onOpen={onOpen} onFeedback={onFeedback} />
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
+  closest: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -363,11 +356,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   toolbarRowWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
-  search: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchWide: { flexBasis: 480, flexShrink: 1, minWidth: 240 },
-  searchField: { flex: 1 },
-  addSearch: { minHeight: 44, justifyContent: "center", maxWidth: 320, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.ink },
-  addSearchText: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
   titleWide: {
     fontSize: 52,
     lineHeight: 56,

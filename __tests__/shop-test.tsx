@@ -85,38 +85,20 @@ test("searching looks for the words I typed", async () => {
   expect(search).toHaveBeenLastCalledWith({ ...NO_FILTERS, query: "pink blouse" }, []);
 });
 
-test("searching narrows the feed; words I add to an occasion's feed guide its order without hiding anything", async () => {
-  const blazer = { ...blouse, id: "blazer-id", title: "Wool blazer" };
-  search.mockResolvedValue({ ok: true, value: [blouse, blazer] });
+test("in an occasion, searching only narrows the feed; nothing is saved to the occasion", async () => {
   occasions.mockResolvedValue({ ok: true, value: [work] });
-  jest.mocked(saveOccasionFilters).mockResolvedValue({ ok: true, value: null });
   await render(<Shop />);
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
 
   await fireEvent.changeText(screen.getByLabelText("Search Work"), "blazer");
   await fireEvent(screen.getByLabelText("Search Work"), "submitEditing");
+
   expect(search).toHaveBeenLastCalledWith({ ...work.filters, query: "blazer" }, []);
   expect(saveOccasionFilters).not.toHaveBeenCalled();
-
-  await fireEvent.press(screen.getByRole("button", { name: "Add words to feed Work" }));
-  expect(saveOccasionFilters).toHaveBeenCalledWith("work-id", { ...work.filters, query: "blazer" });
-  expect(screen.getByLabelText("Search Work")).toHaveDisplayValue("");
-  expect(screen.getByRole("button", { name: "Remove blazer" })).toBeOnTheScreen();
-  expect(search).toHaveBeenLastCalledWith(work.filters, []);
-  const titles = (await screen.findAllByText(/Wool blazer|Frill collar pink blouse/)).map((node) => node.props.children);
-  expect(titles).toEqual(["Wool blazer", "Frill collar pink blouse"]);
-
-  await fireEvent.press(screen.getByRole("button", { name: "Remove blazer" }));
-  expect(saveOccasionFilters).toHaveBeenLastCalledWith("work-id", work.filters);
-});
-
-test("on All a search can't be added anywhere, so there's nothing to add it to", async () => {
-  await render(<Shop />);
-
-  await fireEvent.changeText(screen.getByLabelText("Search All"), "blazer");
-  await fireEvent(screen.getByLabelText("Search All"), "submitEditing");
-
   expect(screen.queryByRole("button", { name: /^Add words/ })).toBeNull();
+
+  await fireEvent.changeText(screen.getByLabelText("Search Work"), "");
+  expect(search).toHaveBeenLastCalledWith(work.filters, []);
 });
 
 test("filters combine and apply as soon as I choose them", async () => {
@@ -142,6 +124,27 @@ test("choosing a delivery speed shows only pieces that can arrive that fast", as
 
   await fireEvent.press(screen.getByRole("button", { name: /Standard/ }));
   expect(search).toHaveBeenLastCalledWith(NO_FILTERS, []);
+});
+
+test("if nothing matches my search, I see the closest pieces: any of its words first, then the whole feed", async () => {
+  search.mockImplementation(async (filters, looksFor = []) => {
+    if (filters.query !== "") {
+      return { ok: true, value: [] };
+    }
+    return { ok: true, value: looksFor.includes("blouse") ? [blouse] : [] };
+  });
+  await render(<Shop />);
+
+  await fireEvent.changeText(screen.getByLabelText("Search All"), "zebra blouses");
+  await fireEvent(screen.getByLabelText("Search All"), "submitEditing");
+
+  expect(await screen.findByText("Nothing matches “zebra blouses” exactly, so here are the closest pieces.")).toBeOnTheScreen();
+  expect(screen.getByText("Frill collar pink blouse")).toBeOnTheScreen();
+  expect(search).toHaveBeenCalledWith(NO_FILTERS, ["zebra", "blouse"]);
+
+  await fireEvent.changeText(screen.getByLabelText("Search All"), "zebra");
+  await fireEvent(screen.getByLabelText("Search All"), "submitEditing");
+  await waitFor(() => expect(search).toHaveBeenLastCalledWith(NO_FILTERS, []));
 });
 
 test("no results says so and offers to clear my filters", async () => {

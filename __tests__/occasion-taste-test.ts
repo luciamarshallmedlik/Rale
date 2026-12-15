@@ -41,9 +41,3 @@ test("saving counts for more than opening", () => {
   const ranked = rankForOccasion([dress, shorts], [signal(dress, "opened"), signal(shorts, "saved")]);
   expect(ranked.map((item) => item.id)).toEqual(["shorts", "dress"]);
 });
-
-test("words added to an occasion's feed lift pieces that mention them, without hiding the rest", () => {
-  const ranked = rankForOccasion([shorts, jersey, dress], [], ["silk", "blue tops"]);
-
-  expect(ranked.map((item) => item.id)).toEqual(["jersey", "dress", "shorts"]);
-});
