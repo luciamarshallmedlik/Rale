@@ -12,7 +12,7 @@ import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
-import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   type Creator,
   creatorsIn,
@@ -191,9 +191,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 32,
-  },  contentWide: {
-    paddingHorizontal: WIDE_PAGE_MARGIN,
   },
+  contentWide: widePage,
 
   titleRow: {
     flexDirection: "row",

@@ -7,7 +7,7 @@ import { BagButton } from "@/components/bag-button";
 import { Icon } from "@/components/icon";
 import { InboxButton } from "@/components/inbox-button";
 import { Logo } from "@/components/logo";
-import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 
 /**
  * The logo bar at the top of each screen, with the inbox and bag. On phones it also holds Settings, which wide screens keep in the sidebar.
@@ -74,9 +74,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.background,
   },
-  headerWide: {
-    paddingHorizontal: WIDE_PAGE_MARGIN,
-  },
+  headerWide: widePage,
   actions: {
     flexDirection: "row",
     gap: 4,

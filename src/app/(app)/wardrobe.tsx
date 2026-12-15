@@ -14,7 +14,7 @@ import { ReferencesTab } from "@/components/references-tab";
 import { RulesTab } from "@/components/rules-tab";
 import { UploadActions } from "@/components/upload-actions";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
-import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
 import { getFollowing } from "@/lib/follows";
 import type { ListingSummary } from "@/lib/listings";
@@ -118,7 +118,7 @@ export default function Wardrobe() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { gap: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96 },
-  contentWide: { paddingHorizontal: WIDE_PAGE_MARGIN, paddingTop: 32 },
+  contentWide: { ...widePage, paddingTop: 32 },
   title: { fontFamily: fonts.body, fontSize: 44, lineHeight: 50, textTransform: "uppercase", color: colors.ink },
   titleItalic: { fontFamily: fonts.serifItalic, fontSize: 53, textTransform: "none" },
   tabRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },

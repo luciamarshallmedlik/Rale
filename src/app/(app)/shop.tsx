@@ -10,7 +10,7 @@ import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -24,12 +24,10 @@ import {
 } from "@/lib/listings";
 import {
   createOccasion,
-  deleteOccasion,
   getOccasionCovers,
   getOccasions,
   type Occasion,
   planOccasion,
-  renameOccasion,
   saveOccasionFilters,
 } from "@/lib/occasions";
 import { addOccasionSignal, getOccasionSignals } from "@/lib/occasion-signals";
@@ -40,7 +38,6 @@ import { useSession } from "@/lib/session";
 
 type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ShopListing[] };
 type Response = Exclude<Results, { status: "loading" }> & { request: string };
-type Dialog = { kind: "new" } | { kind: "rename"; occasion: Occasion } | null;
 
 const BRIEF_EXAMPLES = ["Light layers, nothing white", "Something pink, not too short", "Smart but comfortable", "Warm and waterproof"];
 const NO_TERMS: string[] = [];
@@ -61,9 +58,8 @@ export default function Shop() {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ShopOptions | null>(null);
   const [openPanel, setOpenPanel] = useState<ShopPanel | null>(null);
-  const [editing, setEditing] = useState(false);
   const [fitting, setFitting] = useState<FittingAnswers | null>(null);
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<Response | null>(null);
   const [loadedSignals, setLoadedSignals] = useState<{ occasionId: string; list: OccasionSignal[] } | null>(null);
@@ -214,30 +210,6 @@ export default function Shop() {
     toggleSave(listingId);
   }
 
-  async function rename(occasion: Occasion, name: string): Promise<Result<unknown>> {
-    const result = await renameOccasion(occasion.id, name);
-    if (result.ok) {
-      setOccasions((list) => list.map((item) => (item.id === occasion.id ? { ...item, name: name.trim() } : item)));
-    }
-    return result;
-  }
-
-  async function remove(occasion: Occasion) {
-    const result = await deleteOccasion(occasion.id);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    const remaining = occasions.filter((item) => item.id !== occasion.id);
-    setOccasions(remaining);
-    if (remaining.length === 0) {
-      setEditing(false);
-    }
-    if (selectedId === occasion.id) {
-      selectOccasion(null);
-    }
-  }
-
   const startingFilters = fitting ? filtersFromFitting(fitting) : NO_FILTERS;
   const startsFromFitting = startingFilters.colours.length + startingFilters.fabrics.length > 0;
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
@@ -268,12 +240,8 @@ export default function Shop() {
           covers={covers}
           occasions={occasions}
           selectedId={selectedId}
-          editing={editing}
           onSelect={selectOccasion}
-          onAdd={() => setDialog({ kind: "new" })}
-          onToggleEdit={() => setEditing((on) => !on)}
-          onRename={(occasion) => setDialog({ kind: "rename", occasion })}
-          onRemove={remove}
+          onAdd={() => setCreating(true)}
         />
         <View style={styles.titleRow}>
           <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
@@ -304,7 +272,7 @@ export default function Shop() {
           onClearFilters={() => applyFilters(NO_FILTERS)}
         />
       </View>
-      {dialog?.kind === "new" ? (
+      {creating ? (
         <OccasionNameDialog
           title="What’s the occasion?"
           initialName=""
@@ -313,16 +281,7 @@ export default function Shop() {
           briefExamples={BRIEF_EXAMPLES}
           suggestions={fitting ? suggestedOccasions(fitting, occasions.map((occasion) => occasion.name)) : []}
           note={startsFromFitting ? "It starts with your Fitting colours and fabrics. Change them in Filters." : undefined}
-          onClose={() => setDialog(null)}
-        />
-      ) : null}
-      {dialog?.kind === "rename" ? (
-        <OccasionNameDialog
-          title="Rename occasion"
-          initialName={dialog.occasion.name}
-          submitLabel="Save name"
-          onSubmit={(name) => rename(dialog.occasion, name)}
-          onClose={() => setDialog(null)}
+          onClose={() => setCreating(false)}
         />
       ) : null}
     </ScrollView>
@@ -370,8 +329,8 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   contentWide: {
+    ...widePage,
     gap: 18,
-    paddingHorizontal: WIDE_PAGE_MARGIN,
     paddingTop: 32,
     paddingBottom: 96,
   },

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Shop from "@/app/(app)/shop";
 import { getShopOptions, NO_FILTERS, type ShopListing, searchShop } from "@/lib/listings";
-import { createOccasion, deleteOccasion, getOccasionCovers,
+import { createOccasion, getOccasionCovers,
   getOccasions, type Occasion, planOccasion, saveOccasionFilters } from "@/lib/occasions";
 import { addOccasionSignal, getOccasionSignals } from "@/lib/occasion-signals";
 import { getMyFitting } from "@/lib/fitting";
@@ -36,9 +36,7 @@ jest.mock("@/lib/occasions", () => ({
   getOccasions: jest.fn(),
   getOccasionCovers: jest.fn(),
   createOccasion: jest.fn(),
-  renameOccasion: jest.fn(),
   saveOccasionFilters: jest.fn(),
-  deleteOccasion: jest.fn(),
   planOccasion: jest.fn(),
 }));
 jest.mock("@/lib/occasion-signals", () => ({ getOccasionSignals: jest.fn(), addOccasionSignal: jest.fn() }));
@@ -194,16 +192,12 @@ test("filters I choose inside an occasion are saved to it", async () => {
   expect(search).toHaveBeenLastCalledWith(expected, []);
 });
 
-test("I can remove an occasion while editing", async () => {
+test("there's no way to edit occasions on the Shop, as in the prototype", async () => {
   occasions.mockResolvedValue({ ok: true, value: [work] });
-  jest.mocked(deleteOccasion).mockResolvedValue({ ok: true, value: null });
   await render(<Shop />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Edit occasions" }));
-  await fireEvent.press(screen.getByRole("button", { name: "Remove Work" }));
-
-  expect(deleteOccasion).toHaveBeenCalledWith("work-id");
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Work" })).not.toBeOnTheScreen());
+  expect(await screen.findByRole("button", { name: "Work" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Edit occasions" })).toBeNull();
 });
 
 test("the Shop has Delivery speed and Filters, but no My rules or Saved", async () => {

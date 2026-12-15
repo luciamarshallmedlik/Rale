@@ -37,5 +37,7 @@ export const radius = {
 
 // Screens wider than this get the sidebar instead of the bottom tab bar.
 export const WIDE_SCREEN = 768;
-// Space at each side of the main pages on wide screens, as in the prototype.
-export const WIDE_PAGE_MARGIN = 92;
+// As in the prototype, main pages on wide screens are a centred column at most 1360 wide, 24 in from each side.
+export const WIDE_PAGE_MARGIN = 24;
+export const WIDE_PAGE_MAX_WIDTH = 1360;
+export const widePage = { width: "100%", maxWidth: WIDE_PAGE_MAX_WIDTH, alignSelf: "center", paddingHorizontal: WIDE_PAGE_MARGIN } as const;

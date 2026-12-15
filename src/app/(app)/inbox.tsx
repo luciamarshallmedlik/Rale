@@ -8,7 +8,7 @@ import { ConversationPanel } from "@/components/conversation-thread";
 import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, WIDE_PAGE_MARGIN, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
 import {
   getNotifications,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 24,
-    paddingHorizontal: WIDE_PAGE_MARGIN,
+    ...widePage,
   },
   content: {
     gap: 2,

@@ -98,21 +98,8 @@ async function updateOccasion(id: string, changes: OccasionChanges, action: stri
   return { ok: true, value: null };
 }
 
-export function renameOccasion(id: string, name: string): Promise<Result<null>> {
-  return updateOccasion(id, { name: name.trim() }, "Renaming occasion");
-}
-
 export function saveOccasionFilters(id: string, filters: ShopFilters): Promise<Result<null>> {
   return updateOccasion(id, toColumns(filters), "Saving occasion filters");
-}
-
-export async function deleteOccasion(id: string): Promise<Result<null>> {
-  const { error } = await supabase.from("occasions").delete().eq("id", id);
-  if (error) {
-    console.error("Removing occasion failed", error);
-    return { ok: false, message: "We couldn't remove that occasion. Try again." };
-  }
-  return { ok: true, value: null };
 }
 
 /** D5: Claude turns the occasion's name and brief into search terms, saved on the occasion. Returns the terms. */
