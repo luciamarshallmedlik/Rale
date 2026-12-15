@@ -224,7 +224,7 @@ As a buyer, I want to browse listings.
 
 **D2 [M0] Search**
 As a buyer, I want to search.
-- I can search listings by title, brand, colour, fabric and category. Below the title I add keywords, which show as chips I can remove; every keyword must match. Before I add any, examples show to tap: what Claude is looking for in an occasion, or a few general ones. (Changed 16 December 2026.)
+- I can search listings by title, brand, colour, fabric and category. The search bar sits on the right, beside Delivery speed and Filters, and narrows the feed without changing anything. In an occasion I can add my search to it with "Add to {occasion}": it becomes a saved keyword, shown as a chip I can remove, and every saved keyword must match. (Changed 16 December 2026.)
 - From M2, search also covers posts. The Shop searches listings; Inspiration searches posts. (Creator search was removed with Popular creators on 14 December 2026.)
 - No results shows "Nothing matches that yet" and a link to clear my filters.
 

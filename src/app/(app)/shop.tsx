@@ -6,11 +6,12 @@ import { FormError } from "@/components/form-error";
 import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
 import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
-import { KEYWORD_EXAMPLES, KeywordSearch } from "@/components/keyword-search";
+import { KeywordChips, keywordsFrom } from "@/components/keyword-chips";
 import { PageHeader } from "@/components/page-header";
+import { SearchField } from "@/components/search-field";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -39,6 +40,11 @@ type Results = { status: "loading" } | { status: "error"; message: string } | { 
 type Response = Exclude<Results, { status: "loading" }> & { request: string };
 
 const NO_TERMS: string[] = [];
+/** My search narrows the feed on top of an occasion's saved keywords, until I add it to the occasion. */
+function withSearch(filters: ShopFilters, searched: string): ShopFilters {
+  return searched ? { ...filters, query: [...keywordsFrom(filters.query), searched].join(", ") } : filters;
+}
+
 export default function Shop() {
   const { session } = useSession();
   const userId = session?.user.id;
@@ -54,6 +60,8 @@ export default function Shop() {
   const [openPanel, setOpenPanel] = useState<ShopPanel | null>(null);
   const [fitting, setFitting] = useState<FittingAnswers | null>(null);
   const [creating, setCreating] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [searched, setSearched] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<Response | null>(null);
   const [loadedSignals, setLoadedSignals] = useState<{ occasionId: string; list: OccasionSignal[] } | null>(null);
@@ -64,7 +72,7 @@ export default function Shop() {
   const title = selected ? selected.name : "All";
   const looksFor = selected ? selected.looksFor : NO_TERMS;
   const signals = loadedSignals && loadedSignals.occasionId === selectedId ? loadedSignals.list : [];
-  const request = JSON.stringify({ filters, looksFor });
+  const request = JSON.stringify({ feedFilters: withSearch(filters, searched), looksFor });
   const results: Results = response?.request === request ? response : { status: "loading" };
 
   useEffect(() => {
@@ -106,7 +114,7 @@ export default function Shop() {
 
   useEffect(() => {
     let current = true;
-    searchShop(filters, looksFor).then((result) => {
+    searchShop(withSearch(filters, searched), looksFor).then((result) => {
       if (current) {
         setResponse(
           result.ok
@@ -118,7 +126,7 @@ export default function Shop() {
     return () => {
       current = false;
     };
-  }, [request, filters, looksFor]);
+  }, [request, filters, searched, looksFor]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -150,8 +158,23 @@ export default function Shop() {
     setError(result.ok ? null : result.message);
   }
 
+  function search(text: string) {
+    setTyped(text);
+    setSearched(text.replace(/,/g, " ").trim());
+  }
+
+  async function addSearchToOccasion() {
+    const keywords = keywordsFrom(filters.query);
+    const keyword = searched.toLowerCase();
+    search("");
+    if (!keywords.includes(keyword)) {
+      await applyFilters({ ...filters, query: [...keywords, keyword].join(", ") });
+    }
+  }
+
   function selectOccasion(id: string | null) {
     setSelectedId(id);
+    search("");
     setOpenPanel(null);
   }
 
@@ -175,6 +198,7 @@ export default function Shop() {
     const { occasion, planError } = result.value;
     setOccasions((list) => [...list, occasion]);
     setSelectedId(occasion.id);
+    search("");
     setError(planError);
     return result;
   }
@@ -202,7 +226,24 @@ export default function Shop() {
   const startsFromFitting = startingFilters.colours.length + startingFilters.fabrics.length > 0;
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
-  const capitalise = (term: string) => `${term.charAt(0).toUpperCase()}${term.slice(1)}`;
+  const searchBar = (
+    <View style={[styles.search, wide && styles.searchWide]}>
+      <SearchField
+        label={`Search ${title}`}
+        value={typed}
+        onChangeText={(text) => (text === "" ? search("") : setTyped(text))}
+        onSubmit={() => search(typed)}
+        style={styles.searchField}
+      />
+      {selected && searched ? (
+        <Pressable accessibilityRole="button" onPress={addSearchToOccasion} style={styles.addSearch}>
+          <Text style={styles.addSearchText} numberOfLines={1}>
+            Add to {selected.name}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
   const toolbar = (
     <ShopToolbar
       openPanel={openPanel}
@@ -226,13 +267,11 @@ export default function Shop() {
         <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
           {title}
         </Text>
-        <KeywordSearch
-          label={`Search ${title}`}
-          query={filters.query}
-          examples={looksFor.length > 0 ? looksFor.map(capitalise) : KEYWORD_EXAMPLES}
-          onChange={(next) => applyFilters({ ...filters, query: next })}
-        />
-        {toolbar}
+        <View style={wide && styles.toolbarRowWide}>
+          {toolbar}
+          {searchBar}
+        </View>
+        <KeywordChips query={filters.query} onChange={(next) => applyFilters({ ...filters, query: next })} />
         {openPanel === "delivery" ? (
           <DeliveryPanel
             selected={deliverySpeed}
@@ -249,7 +288,10 @@ export default function Shop() {
           onToggleSave={selected ? toggleSaveHere : toggleSave}
           onOpen={selected ? (listingId) => void recordSignal(listingId, "opened") : undefined}
           onFeedback={selected ? (listingId: string, feedback: ListingFeedback) => void recordSignal(listingId, feedback) : undefined}
-          onClearFilters={() => applyFilters(NO_FILTERS)}
+          onClearFilters={() => {
+            search("");
+            void applyFilters(NO_FILTERS);
+          }}
         />
       </View>
       {creating ? (
@@ -320,6 +362,12 @@ const styles = StyleSheet.create({
     lineHeight: 40,
     color: colors.ink,
   },
+  toolbarRowWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
+  search: { flexDirection: "row", alignItems: "center", gap: 8 },
+  searchWide: { flexBasis: 480, flexShrink: 1, minWidth: 240 },
+  searchField: { flex: 1 },
+  addSearch: { minHeight: 44, justifyContent: "center", maxWidth: 220, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.ink },
+  addSearchText: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
   titleWide: {
     fontSize: 52,
     lineHeight: 56,
