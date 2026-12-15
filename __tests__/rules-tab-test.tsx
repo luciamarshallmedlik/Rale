@@ -58,7 +58,7 @@ test("a group opens its rules, with suggestions marked, and goes back to the ove
 
   await openGroup("Colours");
   expect(screen.getByRole("header", { name: "Colours" })).toBeOnTheScreen();
-  expect(screen.getByText("Suggested")).toBeOnTheScreen();
+  expect(screen.getByText("01  ·  SUGGESTED")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Accept Cobalt" })).toBeOnTheScreen();
 
   await backToRules();
@@ -155,12 +155,12 @@ test("my rules show as pictures: photos for what the Fitting can picture, colour
   await render(<RulesTab userId="u1" photos={[]} />);
 
   await openGroup("Patterns");
-  expect(screen.getByLabelText("Zebra print")).toBeOnTheScreen();
+  expect(screen.getByText("Zebra print")).toBeOnTheScreen();
   expect(screen.getAllByTestId("picture-photo")).toHaveLength(1);
 
   await backToRules();
   await openGroup("Fits");
-  expect(screen.getByLabelText("Tailored but never stiff")).toBeOnTheScreen();
+  expect(screen.getByText("Tailored but never stiff")).toBeOnTheScreen();
   expect(screen.queryAllByTestId("picture-photo")).toHaveLength(0);
 
   await backToRules();
@@ -194,4 +194,23 @@ test("the overview's cards are filled with photos, from my rules and then from w
   expect(within(screen.getByRole("button", { name: "Materials" })).getAllByTestId("group-photo")).toHaveLength(1);
   expect(within(screen.getByRole("button", { name: "Fits" })).queryAllByTestId("group-photo")).toHaveLength(0);
   expect(screen.getAllByTestId("lead-photo")).toHaveLength(2);
+});
+
+test("a group's page numbers its rules, with how to wear each and pictures, as in the prototype", async () => {
+  jest.mocked(getRules).mockResolvedValue({
+    ok: true,
+    value: [
+      { id: "f1", group: "Fits", body: "Oversized on top, wide on the bottom", detail: "Size up in shirts so they fall past the hip.", swatch: null, suggested: false },
+      { id: "f2", group: "Fits", body: "Relaxed through the waist", swatch: null, suggested: true },
+    ],
+  });
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: { shape_tops: ["Oversized"] }, finishedAt: null, skippedAt: null } });
+  await render(<RulesTab userId="u1" photos={[]} />);
+  await openGroup("Fits");
+
+  expect(screen.getByText("01")).toBeOnTheScreen();
+  expect(screen.getByText("02  ·  SUGGESTED")).toBeOnTheScreen();
+  expect(screen.getByText("Oversized on top, wide on the bottom")).toBeOnTheScreen();
+  expect(screen.getByText("Size up in shirts so they fall past the hip.")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Accept Relaxed through the waist" })).toBeOnTheScreen();
 });

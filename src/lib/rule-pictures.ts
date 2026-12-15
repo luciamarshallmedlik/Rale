@@ -51,7 +51,21 @@ function pickedPhotos(answers: FittingAnswers, matches: (id: string) => boolean)
  */
 export function groupPhotos(group: RuleGroup, rules: StyleRule[], answers: FittingAnswers): AssetPhoto[] {
   const fromRules = rules.map(rulePicture).filter(isPhoto);
+  return [...new Set([...fromRules, ...fittingPhotos(group, answers)])];
+}
+
+/** What I picked for a group's part of the Fitting: the looks I liked, for Styles. */
+export function fittingPhotos(group: RuleGroup, answers: FittingAnswers): AssetPhoto[] {
   const matches = GROUP_QUESTIONS[group];
-  const fromFitting = group === "Styles" ? likedLooks(answers) : matches ? pickedPhotos(answers, matches) : [];
-  return [...new Set([...fromRules, ...fromFitting])];
+  return group === "Styles" ? likedLooks(answers) : matches ? pickedPhotos(answers, matches) : [];
+}
+
+/**
+ * W4: the pictures beside a rule on its group's page, joined with "+" as in the prototype: its own picture, then
+ * up to three of the group's Fitting photos, a different pair for each rule.
+ */
+export function rulePictures(rule: StyleRule, index: number, photos: AssetPhoto[]): Picture[] {
+  const own = rulePicture(rule);
+  const extra = photos.length === 0 ? [] : [0, 1].map((step) => photos[(index * 2 + step) % photos.length]);
+  return [...new Set([...(own === null ? [] : [own]), ...extra])].slice(0, 3);
 }

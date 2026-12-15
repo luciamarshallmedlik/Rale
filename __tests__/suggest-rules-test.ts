@@ -12,10 +12,20 @@ test("Claude's rules are checked: known groups, no dashes, once each, swatches o
     ],
   });
   expect(rules).toEqual([
-    { category: "Colours", body: "Cobalt", swatch: "#2340D9" },
-    { category: "Fits", body: "High waisted, relaxed", swatch: null },
-    { category: "Colours", body: "Oat", swatch: null },
+    { category: "Colours", body: "Cobalt", detail: null, swatch: "#2340D9" },
+    { category: "Fits", body: "High waisted, relaxed", detail: null, swatch: null },
+    { category: "Colours", body: "Oat", detail: null, swatch: null },
   ]);
+});
+
+test("each rule keeps a short explanation of how to wear it, without dashes", () => {
+  const [rule] = toRules({
+    rules: [{ category: "Fits", body: "Oversized on top", detail: `Size up in shirts so they fall past the hip-bone. ${"x".repeat(300)}`, swatch: null }],
+  }) ?? [];
+
+  expect(rule.detail?.startsWith("Size up in shirts so they fall past the hip bone.")).toBe(true);
+  expect(rule.detail?.length).toBeLessThanOrEqual(200);
+  expect(toRules({ rules: [{ category: "Fits", body: "Relaxed", detail: "  ", swatch: null }] })?.[0].detail).toBeNull();
 });
 
 test("no more than the most rules, each kept short", () => {

@@ -5,6 +5,7 @@ import { FormError } from "@/components/form-error";
 import { Grid } from "@/components/grid";
 import { MyOccasions } from "@/components/my-occasions";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
+import { RuleArticle } from "@/components/rule-article";
 import { RuleTile } from "@/components/rule-tile";
 import { RulesOverview } from "@/components/rules-overview";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
@@ -22,6 +23,7 @@ import {
   suggestRules,
 } from "@/lib/rules";
 import { type FittingAnswers, getMyFitting } from "@/lib/fitting";
+import { fittingPhotos, rulePictures } from "@/lib/rule-pictures";
 import { useSession } from "@/lib/session";
 
 type Outcome = { ok: true } | { ok: false; message: string };
@@ -117,8 +119,7 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
           <Pressable accessibilityRole="button" accessibilityLabel="Back to rules" onPress={() => setOpen(null)} style={styles.back}>
             <Text style={styles.backText}>‹ Rules</Text>
           </Pressable>
-          <Group group={open} rules={rules.filter((rule) => rule.group === open)} run={run} accept={accept} isWide={isWide} />
-          {open === "Occasions" ? <MyOccasions /> : null}
+          <Group group={open} rules={rules.filter((rule) => rule.group === open)} answers={answers} run={run} accept={accept} isWide={isWide} />
         </View>
       )}
     </View>
@@ -127,25 +128,52 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
 
 type RuleProps = { run: (action: () => Promise<Outcome>) => Promise<boolean>; accept: (id: string) => Promise<Outcome> };
 
-function Group({ group, rules, run, accept, isWide }: { group: RuleGroup; rules: StyleRule[]; isWide: boolean } & RuleProps) {
+// Nevers stay as crossed tiles; every other group's page lists its rules as numbered cards, as in the prototype.
+const AS_TILES: RuleGroup[] = ["Nevers"];
+
+type GroupProps = { group: RuleGroup; rules: StyleRule[]; answers: FittingAnswers; isWide: boolean } & RuleProps;
+
+function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
   const [adding, setAdding] = useState("");
+  const photos = fittingPhotos(group, answers);
+  const palette = group === "Colours" ? rules.filter((rule) => rule.swatch) : [];
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[styles.heading, isWide && styles.headingWide]}>
-        {group}
-      </Text>
-      <Grid columns={isWide ? 5 : 2} gap={12} rowGap={18}>
-        {rules.map((rule) => (
-          <RuleCard key={rule.id} rule={rule} run={run} accept={accept} />
-        ))}
-      </Grid>
+      <View style={[styles.headingRow, isWide && styles.headingRowWide]}>
+        <Text accessibilityRole="header" style={[styles.heading, isWide && styles.headingWide]}>
+          {group}
+        </Text>
+        {palette.length > 0 ? (
+          <View style={[styles.palette, isWide && styles.paletteWide]}>
+            {palette.map((rule) => (
+              <View key={rule.id} style={[styles.paletteSwatch, { backgroundColor: rule.swatch ?? colors.placeholder }]} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+      {group === "Occasions" ? <MyOccasions /> : null}
+      {AS_TILES.includes(group) ? (
+        <Grid columns={isWide ? 5 : 2} gap={12} rowGap={18}>
+          {rules.map((rule) => (
+            <RuleCard key={rule.id} rule={rule} run={run} accept={accept} />
+          ))}
+        </Grid>
+      ) : (
+        <View style={styles.articles}>
+          {rules.map((rule, index) => (
+            <RuleArticle key={rule.id} rule={rule} number={index + 1} pictures={rulePictures(rule, index, photos)} isWide={isWide}>
+              <RuleControls rule={rule} run={run} accept={accept} />
+            </RuleArticle>
+          ))}
+        </View>
+      )}
       <View style={styles.addRow}>
         <TextInput
           accessibilityLabel={`Add a rule to ${group}`}
           value={adding}
           onChangeText={setAdding}
           maxLength={MAX_RULE_LENGTH}
-          placeholder="Add your own"
+          placeholder={`+ Add a rule to ${group}`}
           placeholderTextColor={colors.muted}
           style={styles.input}
         />
@@ -163,8 +191,19 @@ function Group({ group, rules, run, accept, isWide }: { group: RuleGroup; rules:
   );
 }
 
-/** A rule as a picture, with its actions below. */
+/** A never as a crossed picture, with its controls below. */
 function RuleCard({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
+  return (
+    <View style={[styles.rule, rule.suggested && styles.suggested]}>
+      <RuleTile rule={rule} />
+      {rule.suggested ? <Text style={styles.label}>Suggested</Text> : null}
+      <RuleControls rule={rule} run={run} accept={accept} />
+    </View>
+  );
+}
+
+/** Accept, Edit and Delete, or the edit box while I change the rule's words. */
+function RuleControls({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
   const [editing, setEditing] = useState<string | null>(null);
 
   if (editing !== null) {
@@ -183,14 +222,10 @@ function RuleCard({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
     );
   }
   return (
-    <View style={[styles.rule, rule.suggested && styles.suggested]}>
-      <RuleTile rule={rule} />
-      {rule.suggested ? <Text style={styles.label}>Suggested</Text> : null}
-      <View style={styles.actions}>
-        {rule.suggested ? <Action label="Accept" a11y={`Accept ${rule.body}`} onPress={() => run(() => accept(rule.id))} /> : null}
-        <Action label="Edit" a11y={`Edit ${rule.body}`} onPress={() => setEditing(rule.body)} />
-        <Action label="×" a11y={`Delete ${rule.body}`} onPress={() => run(() => deleteRule(rule.id))} />
-      </View>
+    <View style={styles.actions}>
+      {rule.suggested ? <Action label="Accept" a11y={`Accept ${rule.body}`} onPress={() => run(() => accept(rule.id))} /> : null}
+      <Action label="Edit" a11y={`Edit ${rule.body}`} onPress={() => setEditing(rule.body)} />
+      <Action label="Delete" a11y={`Delete ${rule.body}`} onPress={() => run(() => deleteRule(rule.id))} />
     </View>
   );
 }
@@ -210,6 +245,12 @@ const styles = StyleSheet.create({
   back: { alignSelf: "flex-start", minHeight: 38, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
   backText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   group: { gap: 14 },
+  headingRow: { gap: 14 },
+  headingRowWide: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 24 },
+  palette: { flexDirection: "row", height: 56, borderRadius: 16, overflow: "hidden" },
+  paletteWide: { width: 420, height: 64 },
+  paletteSwatch: { flex: 1 },
+  articles: { gap: 12 },
   heading: { fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 52, color: colors.ink },
   headingWide: { fontSize: 84, lineHeight: 76 },
   rule: { gap: 4 },
@@ -219,7 +260,16 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textTransform: "uppercase", letterSpacing: 1 },
   action: { minHeight: 32, minWidth: 32, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
   actionText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink, textDecorationLine: "underline" },
-  addRow: { flexDirection: "row", gap: 8, alignItems: "center" },
+  addRow: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    padding: 14,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "#BDB5A8",
+    borderRadius: 22,
+  },
   input: {
     flex: 1,
     fontFamily: fonts.body,

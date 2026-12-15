@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
@@ -40,8 +40,25 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }
 
 type TileProps = { label: string; photos: string[]; width: number; selected: boolean; onPress: () => void };
 
-function Tile({ label, photos, width, selected, onPress }: TileProps) {
+/** Three photos of pieces an occasion matches: a big one and two small, as in the prototype. */
+export function Collage({ photos, style }: { photos: string[]; style?: StyleProp<ViewStyle> }) {
   const [main, second = main, third = main] = photos;
+  return (
+    <View style={[styles.collage, style]}>
+      {main ? (
+        <>
+          <Image source={photoUrl(main)} contentFit="cover" style={styles.main} />
+          <View style={styles.side}>
+            <Image source={photoUrl(second)} contentFit="cover" style={styles.small} />
+            <Image source={photoUrl(third)} contentFit="cover" style={styles.small} />
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function Tile({ label, photos, width, selected, onPress }: TileProps) {
   return (
     <View style={{ width }}>
       <Pressable
@@ -50,17 +67,7 @@ function Tile({ label, photos, width, selected, onPress }: TileProps) {
         accessibilityState={{ selected }}
         onPress={onPress}
       >
-        <View style={[styles.collage, selected && styles.selected]}>
-          {main ? (
-            <>
-              <Image source={photoUrl(main)} contentFit="cover" style={styles.main} />
-              <View style={styles.side}>
-                <Image source={photoUrl(second)} contentFit="cover" style={styles.small} />
-                <Image source={photoUrl(third)} contentFit="cover" style={styles.small} />
-              </View>
-            </>
-          ) : null}
-        </View>
+        <Collage photos={photos} style={selected && styles.selected} />
         <Text style={styles.name} numberOfLines={1}>
           {label}
         </Text>

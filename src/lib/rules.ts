@@ -6,21 +6,22 @@ import { supabase } from "@/lib/supabase";
 export const RULE_GROUPS = ["Colours", "Styles", "Fits", "Materials", "Patterns", "Occasions", "Nevers"] as const;
 export type RuleGroup = (typeof RULE_GROUPS)[number];
 
-export type StyleRule = { id: string; group: RuleGroup; body: string; swatch: string | null; suggested: boolean };
+/** `detail`: a sentence or two on how to wear it, from Claude. Rules I add myself have none. */
+export type StyleRule = { id: string; group: RuleGroup; body: string; detail?: string | null; swatch: string | null; suggested: boolean };
 
 export const MAX_RULE_LENGTH = 80;
 const LOAD_ERROR = "We couldn't load your rules. Check your connection and try again.";
 const SAVE_ERROR = "We couldn't save that. Check your connection and try again.";
 
-type RuleRow = { id: string; category: string; body: string; swatch: string | null; status: string };
+type RuleRow = { id: string; category: string; body: string; detail?: string | null; swatch: string | null; status: string };
 
 function toRule(row: RuleRow): StyleRule[] {
   const group = RULE_GROUPS.find((name) => name === row.category);
-  return group ? [{ id: row.id, group, body: row.body, swatch: row.swatch, suggested: row.status === "suggested" }] : [];
+  return group ? [{ id: row.id, group, body: row.body, detail: row.detail ?? null, swatch: row.swatch, suggested: row.status === "suggested" }] : [];
 }
 
 export async function getRules(): Promise<Result<StyleRule[]>> {
-  const { data, error } = await supabase.from("style_rules").select("id, category, body, swatch, status").order("created_at");
+  const { data, error } = await supabase.from("style_rules").select("id, category, body, detail, swatch, status").order("created_at");
   if (error) {
     console.error("Loading rules failed", error);
     return { ok: false, message: LOAD_ERROR };

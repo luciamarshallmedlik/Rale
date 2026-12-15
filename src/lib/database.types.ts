@@ -2749,6 +2749,7 @@ export type Database = {
           body: string
           category: string
           created_at: string
+          detail: string | null
           id: string
           source: string
           status: string
@@ -2760,6 +2761,7 @@ export type Database = {
           body: string
           category: string
           created_at?: string
+          detail?: string | null
           id?: string
           source?: string
           status?: string
@@ -2770,6 +2772,7 @@ export type Database = {
           body?: string
           category?: string
           created_at?: string
+          detail?: string | null
           id?: string
           source?: string
           status?: string
