@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 
 import { FormError } from "@/components/form-error";
 import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
-import { OccasionNameDialog } from "@/components/occasion-name-dialog";
+import { BRIEF_EXAMPLES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { SearchField } from "@/components/search-field";
 import { PageHeader } from "@/components/page-header";
@@ -23,11 +23,10 @@ import {
   type ShopOptions,
 } from "@/lib/listings";
 import {
-  createOccasion,
+  createPlannedOccasion,
   getOccasionCovers,
   getOccasions,
   type Occasion,
-  planOccasion,
   saveOccasionFilters,
 } from "@/lib/occasions";
 import { addOccasionSignal, getOccasionSignals } from "@/lib/occasion-signals";
@@ -39,11 +38,7 @@ import { useSession } from "@/lib/session";
 type Results = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; listings: ShopListing[] };
 type Response = Exclude<Results, { status: "loading" }> & { request: string };
 
-const BRIEF_EXAMPLES = ["Light layers, nothing white", "Something pink, not too short", "Smart but comfortable", "Warm and waterproof"];
 const NO_TERMS: string[] = [];
-const PLAN_FAILED =
-  "Your occasion is made, but we couldn’t work out what to look for, so it shows everything in your filters. Change them in Filters.";
-
 export default function Shop() {
   const { session } = useSession();
   const userId = session?.user.id;
@@ -178,16 +173,15 @@ export default function Shop() {
   }
 
   async function addOccasion(name: string, brief: string): Promise<Result<unknown>> {
-    const result = await createOccasion(name, startingFilters, brief);
+    const result = await createPlannedOccasion(name, startingFilters, brief);
     if (!result.ok) {
       return result;
     }
-    const planned = await planOccasion(result.value.id, brief);
-    const occasion = planned.ok ? { ...result.value, looksFor: planned.value } : result.value;
+    const { occasion, planError } = result.value;
     setOccasions((list) => [...list, occasion]);
     setSelectedId(occasion.id);
     setQuery("");
-    setError(planned.ok ? null : PLAN_FAILED);
+    setError(planError);
     return result;
   }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
+import { MyOccasions } from "@/components/my-occasions";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { RulesOverview } from "@/components/rules-overview";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
@@ -107,6 +108,7 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
             <Text style={styles.backText}>‹ Rules</Text>
           </Pressable>
           <Group group={open} rules={rules.filter((rule) => rule.group === open)} run={run} accept={accept} isWide={isWide} />
+          {open === "Occasions" ? <MyOccasions /> : null}
         </View>
       )}
     </View>

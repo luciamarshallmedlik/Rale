@@ -98,6 +98,19 @@ async function updateOccasion(id: string, changes: OccasionChanges, action: stri
   return { ok: true, value: null };
 }
 
+export function renameOccasion(id: string, name: string): Promise<Result<null>> {
+  return updateOccasion(id, { name: name.trim() }, "Renaming occasion");
+}
+
+export async function deleteOccasion(id: string): Promise<Result<null>> {
+  const { error } = await supabase.from("occasions").delete().eq("id", id);
+  if (error) {
+    console.error("Removing occasion failed", error);
+    return { ok: false, message: "We couldn't remove that occasion. Try again." };
+  }
+  return { ok: true, value: null };
+}
+
 export function saveOccasionFilters(id: string, filters: ShopFilters): Promise<Result<null>> {
   return updateOccasion(id, toColumns(filters), "Saving occasion filters");
 }
@@ -114,6 +127,28 @@ export async function planOccasion(occasionId: string, brief: string): Promise<R
     return { ok: false, message: "We couldn't plan this occasion. Try again." };
   }
   return { ok: true, value: looksFor };
+}
+
+export const PLAN_FAILED =
+  "Your occasion is saved, but we couldn’t work out what to look for, so it shows everything in its filters. Change them in Filters.";
+
+/** D5: makes an occasion, then has Claude plan its search. If only the planning fails, the occasion is still made. */
+export async function createPlannedOccasion(
+  name: string,
+  filters: ShopFilters,
+  brief: string,
+): Promise<Result<{ occasion: Occasion; planError: string | null }>> {
+  const created = await createOccasion(name, filters, brief);
+  if (!created.ok) {
+    return created;
+  }
+  const planned = await planOccasion(created.value.id, brief);
+  return {
+    ok: true,
+    value: planned.ok
+      ? { occasion: { ...created.value, looksFor: planned.value }, planError: null }
+      : { occasion: created.value, planError: PLAN_FAILED },
+  };
 }
 
 const COVER_PHOTOS = 3;

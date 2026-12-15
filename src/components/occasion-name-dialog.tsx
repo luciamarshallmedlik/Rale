@@ -12,6 +12,7 @@ import { MAX_NAME_LENGTH } from "@/lib/occasions";
 type OccasionNameDialogProps = {
   title: string;
   initialName: string;
+  initialBrief?: string;
   submitLabel: string;
   onSubmit: (name: string, brief: string) => Promise<Result<unknown>>;
   onClose: () => void;
@@ -23,11 +24,12 @@ type OccasionNameDialogProps = {
 };
 
 export const MAX_BRIEF_LENGTH = 200;
+export const BRIEF_EXAMPLES = ["Light layers, nothing white", "Something pink, not too short", "Smart but comfortable", "Warm and waterproof"];
 
 /** The prototype's "What's the occasion?" dialog, also used to rename one. */
-export function OccasionNameDialog({ title, initialName, submitLabel, onSubmit, onClose, suggestions = [], note, briefExamples }: OccasionNameDialogProps) {
+export function OccasionNameDialog({ title, initialName, initialBrief = "", submitLabel, onSubmit, onClose, suggestions = [], note, briefExamples }: OccasionNameDialogProps) {
   const [name, setName] = useState(initialName);
-  const [brief, setBrief] = useState("");
+  const [brief, setBrief] = useState(initialBrief);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

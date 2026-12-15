@@ -93,23 +93,26 @@ export default function Inspiration() {
     </ScrollView>
   );
 
+  // On wide screens these sit in the header bar; phones have no room there, so they head the page.
+  const createButtons = userId ? (
+    <>
+      <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={[styles.sell, isWide ? styles.sellWide : styles.sellPhone]}>
+        <Icon name="video" size={18} color={colors.surface} />
+        <Text style={styles.sellLabel} numberOfLines={2}>
+          Sell your wardrobe in one upload
+        </Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push("/new-post")} style={styles.newPost}>
+        <Text style={styles.newPostLabel}>New post</Text>
+      </Pressable>
+    </>
+  ) : null;
+
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader />
+      <PageHeader actions={isWide ? createButtons : undefined} />
       <View style={[styles.content, isWide && styles.contentWide]}>
-        {userId ? (
-          <View style={styles.titleRow}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={[styles.sell, isWide ? styles.sellWide : styles.sellPhone]}>
-              <Icon name="video" size={18} color={colors.surface} />
-              <Text style={styles.sellLabel} numberOfLines={2}>
-                Sell your wardrobe in one upload
-              </Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/new-post")} style={styles.newPost}>
-              <Text style={styles.newPostLabel}>New post</Text>
-            </Pressable>
-          </View>
-        ) : null}
+        {isWide || !createButtons ? null : <View style={styles.titleRow}>{createButtons}</View>}
         <CampaignBanner />
         {userId ? <FittingInvite /> : null}
         {creators.length > 0 ? (
@@ -201,7 +204,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sell: {
-    minHeight: 46,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -214,7 +217,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sellWide: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 18,
   },
   sellLabel: {
     flexShrink: 1,
@@ -224,7 +227,7 @@ const styles = StyleSheet.create({
     color: colors.surface,
   },
   newPost: {
-    minHeight: 46,
+    minHeight: 42,
     justifyContent: "center",
     paddingHorizontal: 16,
     borderRadius: radius.pill,

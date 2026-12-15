@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import Shop from "@/app/(app)/shop";
 import { getShopOptions, NO_FILTERS, type ShopListing, searchShop } from "@/lib/listings";
-import { createOccasion, getOccasionCovers,
-  getOccasions, type Occasion, planOccasion, saveOccasionFilters } from "@/lib/occasions";
+import { createPlannedOccasion, getOccasionCovers,
+  getOccasions, type Occasion, PLAN_FAILED, saveOccasionFilters } from "@/lib/occasions";
 import { addOccasionSignal, getOccasionSignals } from "@/lib/occasion-signals";
 import { getMyFitting } from "@/lib/fitting";
 
@@ -35,9 +35,8 @@ jest.mock("@/lib/occasions", () => ({
   ...jest.requireActual("@/lib/occasions"),
   getOccasions: jest.fn(),
   getOccasionCovers: jest.fn(),
-  createOccasion: jest.fn(),
+  createPlannedOccasion: jest.fn(),
   saveOccasionFilters: jest.fn(),
-  planOccasion: jest.fn(),
 }));
 jest.mock("@/lib/occasion-signals", () => ({ getOccasionSignals: jest.fn(), addOccasionSignal: jest.fn() }));
 jest.mock("@/lib/saved", () => ({
@@ -59,7 +58,6 @@ beforeEach(() => {
   search.mockResolvedValue({ ok: true, value: [blouse] });
   occasions.mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: {} });
-  jest.mocked(planOccasion).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getOccasionSignals).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(addOccasionSignal).mockResolvedValue({ ok: true, value: null });
   options.mockResolvedValue({
@@ -153,25 +151,28 @@ test("a link to an occasion opens it", async () => {
 });
 
 test("I can create an occasion and it opens straight away", async () => {
-  jest.mocked(createOccasion).mockResolvedValue({ ok: true, value: { id: "b-id", name: "Bella’s 30th", filters: NO_FILTERS, brief: "", looksFor: [] } });
+  jest.mocked(createPlannedOccasion).mockResolvedValue({
+    ok: true,
+    value: { occasion: { id: "b-id", name: "Bella’s 30th", filters: NO_FILTERS, brief: "", looksFor: [] }, planError: null },
+  });
   await render(<Shop />);
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Bella’s 30th");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
-  expect(createOccasion).toHaveBeenCalledWith("Bella’s 30th", NO_FILTERS, "");
+  expect(createPlannedOccasion).toHaveBeenCalledWith("Bella’s 30th", NO_FILTERS, "");
   expect(await screen.findByRole("header", { name: "Bella’s 30th" })).toBeOnTheScreen();
 });
 
 test("an occasion needs a name, and a duplicate name is explained", async () => {
-  jest.mocked(createOccasion).mockResolvedValue({ ok: false, message: "You already have an occasion with that name." });
+  jest.mocked(createPlannedOccasion).mockResolvedValue({ ok: false, message: "You already have an occasion with that name." });
   await render(<Shop />);
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Give the occasion a name.");
-  expect(createOccasion).not.toHaveBeenCalled();
+  expect(createPlannedOccasion).not.toHaveBeenCalled();
 
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Work");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
@@ -218,7 +219,10 @@ test("a new occasion starts from my Fitting colours and fabrics, and suggests my
       skippedAt: null,
     },
   });
-  jest.mocked(createOccasion).mockResolvedValue({ ok: true, value: { id: "w-id", name: "Weddings", filters: NO_FILTERS, brief: "", looksFor: [] } });
+  jest.mocked(createPlannedOccasion).mockResolvedValue({
+    ok: true,
+    value: { occasion: { id: "w-id", name: "Weddings", filters: NO_FILTERS, brief: "", looksFor: [] }, planError: null },
+  });
   await render(<Shop />);
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
@@ -226,7 +230,7 @@ test("a new occasion starts from my Fitting colours and fabrics, and suggests my
   await fireEvent.press(screen.getByRole("button", { name: "Weddings" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
-  const [name, filters] = jest.mocked(createOccasion).mock.calls[0];
+  const [name, filters] = jest.mocked(createPlannedOccasion).mock.calls[0];
   expect(name).toBe("Weddings");
   expect(filters?.colours).toEqual(expect.arrayContaining(["Blue", "Cream"]));
   expect(filters?.colours).not.toContain("Black");
@@ -250,8 +254,7 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
 
 test("a new occasion asks what I'm looking for, and Claude's search terms find its pieces", async () => {
   const cycling: Occasion = { id: "c-id", name: "Cycling weekend", filters: NO_FILTERS, brief: "Padded shorts, light layers", looksFor: [] };
-  jest.mocked(createOccasion).mockResolvedValue({ ok: true, value: cycling });
-  jest.mocked(planOccasion).mockResolvedValue({ ok: true, value: ["padded shorts", "jersey"] });
+  jest.mocked(createPlannedOccasion).mockResolvedValue({ ok: true, value: { occasion: { ...cycling, looksFor: ["padded shorts", "jersey"] }, planError: null } });
   await render(<Shop />);
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
@@ -261,15 +264,16 @@ test("a new occasion asks what I'm looking for, and Claude's search terms find i
   await fireEvent.changeText(screen.getByLabelText("What are you looking for?"), "Padded shorts, light layers");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
-  expect(createOccasion).toHaveBeenCalledWith("Cycling weekend", NO_FILTERS, "Padded shorts, light layers");
-  expect(planOccasion).toHaveBeenCalledWith("c-id", "Padded shorts, light layers");
+  expect(createPlannedOccasion).toHaveBeenCalledWith("Cycling weekend", NO_FILTERS, "Padded shorts, light layers");
   expect(await screen.findByRole("header", { name: "Cycling weekend" })).toBeOnTheScreen();
   await waitFor(() => expect(search).toHaveBeenLastCalledWith(NO_FILTERS, ["padded shorts", "jersey"]));
 });
 
 test("if Claude can't plan the occasion, it still opens and says why it shows everything", async () => {
-  jest.mocked(createOccasion).mockResolvedValue({ ok: true, value: { id: "h-id", name: "Hen do", filters: NO_FILTERS, brief: "", looksFor: [] } });
-  jest.mocked(planOccasion).mockResolvedValue({ ok: false, message: "Couldn't plan this occasion. Try again." });
+  jest.mocked(createPlannedOccasion).mockResolvedValue({
+    ok: true,
+    value: { occasion: { id: "h-id", name: "Hen do", filters: NO_FILTERS, brief: "", looksFor: [] }, planError: PLAN_FAILED },
+  });
   await render(<Shop />);
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
@@ -277,7 +281,7 @@ test("if Claude can't plan the occasion, it still opens and says why it shows ev
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
   expect(await screen.findByRole("header", { name: "Hen do" })).toBeOnTheScreen();
-  expect(screen.getByRole("alert")).toHaveTextContent(/^Your occasion is made, but we couldn’t work out what to look for/);
+  expect(screen.getByRole("alert")).toHaveTextContent(/^Your occasion is saved, but we couldn’t work out what to look for/);
 });
 
 test("inside an occasion I can say More like this or Not for this, and Not for this hides the piece", async () => {

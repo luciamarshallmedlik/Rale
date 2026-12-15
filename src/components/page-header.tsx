@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,9 +12,9 @@ import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme"
 
 /**
  * The logo bar at the top of each screen, with the inbox and bag. On phones it also holds Settings, which wide screens keep in the sidebar.
- * Screens below the main tabs show the prototype's black Back pill before the logo.
+ * Screens below the main tabs show the prototype's black Back pill before the logo. `actions` sit in the bar before the inbox.
  */
-export function PageHeader({ showBack = false }: { showBack?: boolean }) {
+export function PageHeader({ showBack = false, actions }: { showBack?: boolean; actions?: ReactNode }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -28,6 +29,7 @@ export function PageHeader({ showBack = false }: { showBack?: boolean }) {
         <Logo size={18} />
       </View>
       <View style={styles.actions}>
+        {actions ? <View style={styles.extra}>{actions}</View> : null}
         <InboxButton />
         <BagButton />
         {width < WIDE_SCREEN ? (
@@ -75,6 +77,12 @@ const styles = StyleSheet.create({
     color: colors.background,
   },
   headerWide: widePage,
+  extra: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginRight: 10,
+  },
   actions: {
     flexDirection: "row",
     gap: 4,
