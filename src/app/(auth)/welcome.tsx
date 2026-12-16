@@ -1,11 +1,11 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { Logo } from "@/components/logo";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, radius, WIDE_SCREEN } from "@/constants/theme";
 
 const PHOTOS = [
   require("../../../assets/images/welcome/welcome-1.jpg"),
@@ -16,7 +16,7 @@ const PHOTOS = [
   require("../../../assets/images/welcome/welcome-6.jpg"),
 ];
 
-/** As in the prototype: photos, the logo, "Dress from what already exists", then Create account and Log in. Side by side on wide screens. */
+/** As in the prototype: photos, the logo, then Create account and Log in. Side by side on wide screens. */
 export default function Welcome() {
   const insets = useSafeAreaInsets();
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
@@ -25,9 +25,6 @@ export default function Welcome() {
     <View style={[styles.panel, isWide && styles.panelWide]}>
       <View style={styles.intro}>
         <Logo size={26} />
-        <Text accessibilityRole="header" style={[styles.headline, isWide && styles.headlineWide]}>
-          Dress from what already exists
-        </Text>
       </View>
       <View style={styles.actions}>
         <Button label="Create account" onPress={() => router.push("/sign-up")} />
@@ -125,16 +122,6 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: 18,
-  },
-  headline: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 44,
-    lineHeight: 44,
-    color: colors.ink,
-  },
-  headlineWide: {
-    fontSize: 64,
-    lineHeight: 64,
   },
   actions: {
     gap: 8,
