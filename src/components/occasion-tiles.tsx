@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 
-import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
+import { Icon } from "@/components/icon";
+import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
 import type { Occasion } from "@/lib/occasions";
 
@@ -31,8 +32,11 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }
           onPress={() => onSelect(selectedId === occasion.id ? null : occasion.id)}
         />
       ))}
-      <Pressable accessibilityRole="button" onPress={onAdd} style={[styles.add, { width }]}>
-        <Text style={styles.label}>+ New occasion</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="New occasion" onPress={onAdd} style={[styles.add, { width }]}>
+        <View style={styles.plus}>
+          <Icon name="plus" size={18} color={colors.surface} />
+        </View>
+        <Text style={styles.label}>New occasion</Text>
       </Pressable>
     </ScrollView>
   );
@@ -105,18 +109,26 @@ const styles = StyleSheet.create({
   small: {
     flex: 1,
   },
+  // A white card like the rest of the app, with the round black add button used elsewhere.
   add: {
     aspectRatio: 4 / 3,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.ink,
+    gap: 8,
     borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  plus: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
   },
   label: {
     fontFamily: fonts.body,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.ink,
   },
 });

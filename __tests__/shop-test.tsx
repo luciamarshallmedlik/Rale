@@ -196,7 +196,7 @@ test("I can create an occasion and it opens straight away", async () => {
   });
   await render(<Shop />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
+  await fireEvent.press(screen.getByRole("button", { name: "New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Bella’s 30th");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
@@ -208,7 +208,7 @@ test("an occasion needs a name, and a duplicate name is explained", async () => 
   jest.mocked(createPlannedOccasion).mockResolvedValue({ ok: false, message: "You already have an occasion with that name." });
   await render(<Shop />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
+  await fireEvent.press(screen.getByRole("button", { name: "New occasion" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Give the occasion a name.");
   expect(createPlannedOccasion).not.toHaveBeenCalled();
@@ -264,7 +264,7 @@ test("a new occasion starts from my Fitting colours and fabrics, and suggests my
   });
   await render(<Shop />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
+  await fireEvent.press(screen.getByRole("button", { name: "New occasion" }));
   expect(await screen.findByText("It starts with your Fitting colours and fabrics. Change them in Filters.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Weddings" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
@@ -289,7 +289,7 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
 
   await fireEvent.press(screen.getByRole("button", { name: "Work" }));
   expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "+ New occasion" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "New occasion" })).toBeOnTheScreen();
 });
 
 test("a new occasion has a name and categories to tap but no description box, and Claude's search terms find its pieces", async () => {
@@ -297,7 +297,7 @@ test("a new occasion has a name and categories to tap but no description box, an
   jest.mocked(createPlannedOccasion).mockResolvedValue({ ok: true, value: { occasion: { ...cycling, looksFor: ["padded shorts", "jersey"] }, planError: null } });
   await render(<Shop />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
+  await fireEvent.press(screen.getByRole("button", { name: "New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Cycling weekend");
   expect(screen.getByLabelText("Occasion name").props.placeholder).toBe("Office Outfits");
   expect(screen.queryByLabelText("What are you looking for?")).toBeNull();
@@ -324,7 +324,7 @@ test("if Claude can't plan the occasion, it still opens and says why it shows ev
   });
   await render(<Shop />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
+  await fireEvent.press(screen.getByRole("button", { name: "New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Hen do");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
