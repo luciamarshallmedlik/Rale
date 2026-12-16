@@ -347,13 +347,13 @@ const styles = StyleSheet.create({
   title: {
     ...italicRoom,
     fontFamily: fonts.serifItalic,
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: 28,
+    lineHeight: 32,
     color: colors.ink,
   },
   titleWide: {
-    fontSize: 26,
-    lineHeight: 30,
+    fontSize: 40,
+    lineHeight: 46,
   },
   loading: {
     marginTop: 32,
