@@ -8,6 +8,7 @@ import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { RuleArticle } from "@/components/rule-article";
 import { RuleTile } from "@/components/rule-tile";
 import { RulesOverview } from "@/components/rules-overview";
+import { Icon } from "@/components/icon";
 import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   acceptRule,
@@ -27,11 +28,12 @@ import { useSession } from "@/lib/session";
 type Outcome = { ok: true } | { ok: false; message: string };
 
 /** W4: my rules by group. Suggestions wait for me to accept them; I can edit or delete any rule and add my own. */
-export function RulesTab({ userId, photos }: { userId: string; photos: string[] }) {
+type RulesTabProps = { userId: string; photos: string[]; open: RuleGroup | null; onOpen: (group: RuleGroup | null) => void };
+
+export function RulesTab({ userId, photos, open, onOpen }: RulesTabProps) {
   const styleTags = useSession().profile?.style_tags ?? [];
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [rules, setRules] = useState<StyleRule[] | null>(null);
-  const [open, setOpen] = useState<RuleGroup | null>(null);
   const [rulesPublic, setRulesPublicState] = useState(true);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,15 +104,10 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
           photos={photos}
           answers={answers}
           fittingDone={fittingDone}
-          onOpen={setOpen}
+          onOpen={onOpen}
         />
       ) : (
-        <View style={styles.detail}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to rules" onPress={() => setOpen(null)} style={styles.back}>
-            <Text style={styles.backText}>‹ Rules</Text>
-          </Pressable>
-          <Group group={open} rules={rules.filter((rule) => rule.group === open)} answers={answers} run={run} accept={accept} isWide={isWide} />
-        </View>
+        <Group group={open} rules={rules.filter((rule) => rule.group === open)} answers={answers} run={run} accept={accept} isWide={isWide} />
       )}
     </View>
   );
@@ -230,9 +227,6 @@ function Action({ label, a11y, onPress }: { label: string; a11y: string; onPress
 
 const styles = StyleSheet.create({
   box: { gap: 14 },
-  detail: { gap: 16 },
-  back: { alignSelf: "flex-start", minHeight: 38, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
-  backText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   group: { gap: 14 },
   headingRow: { gap: 14 },
   headingRowWide: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 24 },
@@ -273,4 +267,17 @@ const styles = StyleSheet.create({
   small: { minHeight: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.ink, justifyContent: "center" },
   smallText: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
   disabled: { opacity: 0.4 },
+});
+
+/** Sits before the Wardrobe's tabs while a rules group is open, and takes me back to the overview. */
+export function BackToRules({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Back to rules" onPress={onPress} style={backStyles.button}>
+      <Icon name="arrowLeft" size={16} color={colors.surface} />
+    </Pressable>
+  );
+}
+
+const backStyles = StyleSheet.create({
+  button: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.ink },
 });

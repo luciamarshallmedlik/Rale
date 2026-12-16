@@ -49,6 +49,7 @@ const ICONS = {
   play: <Path d="M8 5v14l11-7z" />,
   chevronDown: <Path d="M6 9l6 6 6-6" />,
   chevronUp: <Path d="M6 15l6-6 6 6" />,
+  arrowLeft: <Path d="M19 12H5M11 6l-6 6 6 6" />,
   arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
   camera: (
     <>

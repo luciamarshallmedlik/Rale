@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { useState } from "react";
 
-import { RulesTab } from "@/components/rules-tab";
+import { BackToRules, RulesTab } from "@/components/rules-tab";
 import { getMyFitting } from "@/lib/fitting";
-import { acceptRule, addRule, deleteRule, editRule, getRules, getRulesPublic, setRulesPublic, type StyleRule } from "@/lib/rules";
+import { acceptRule, addRule, deleteRule, editRule, getRules, getRulesPublic, setRulesPublic, type RuleGroup, type StyleRule } from "@/lib/rules";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/rules", () => ({
@@ -21,6 +22,17 @@ jest.mock("@/lib/fitting", () => ({ ...jest.requireActual("@/lib/fitting"), getM
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 let mockStyleTags = ["Tonal", "Soft", "Relaxed"];
 jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: { style_tags: mockStyleTags } }) }));
+
+// The Wardrobe holds which group is open and shows Back to rules before its tabs; this stands in for it.
+function Rules() {
+  const [open, setOpen] = useState<RuleGroup | null>(null);
+  return (
+    <>
+      {open ? <BackToRules onPress={() => setOpen(null)} /> : null}
+      <RulesTab userId="u1" photos={[]} open={open} onOpen={setOpen} />
+    </>
+  );
+}
 
 async function openGroup(name: string) {
   await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
@@ -46,7 +58,7 @@ beforeEach(() => {
 });
 
 test("rules open on an overview of my look and a card per group, as in the prototype", async () => {
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   expect(await screen.findByText("Tonal, soft, relaxed.")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Colours, 1 suggested" })).toBeOnTheScreen();
@@ -57,7 +69,7 @@ test("rules open on an overview of my look and a card per group, as in the proto
 });
 
 test("a group opens its rules, with suggestions marked, and goes back to the overview", async () => {
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Colours");
   expect(screen.getByRole("header", { name: "Colours" })).toBeOnTheScreen();
@@ -70,7 +82,7 @@ test("a group opens its rules, with suggestions marked, and goes back to the ove
 });
 
 test("I accept, edit and delete rules", async () => {
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
@@ -91,7 +103,7 @@ test("I accept, edit and delete rules", async () => {
 });
 
 test("I add my own rule to a group", async () => {
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Fits");
   expect(await screen.findByRole("button", { name: "Add to Fits" })).toBeDisabled();
@@ -102,7 +114,7 @@ test("I add my own rule to a group", async () => {
 });
 
 test("there's no button to ask for rule suggestions: the Fitting suggests them", async () => {
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   expect(await screen.findByRole("button", { name: "Colours, 1 suggested" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Suggest again" })).toBeNull();
@@ -112,7 +124,7 @@ test("there's no button to ask for rule suggestions: the Fitting suggests them",
 test("before I have a style, the overview is headed Your Fitting with Start if I haven't done the Fitting", async () => {
   mockStyleTags = [];
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   expect(await screen.findByText("Your Fitting")).toBeOnTheScreen();
   expect(screen.queryByText("Your style, in rules.")).toBeNull();
@@ -124,14 +136,14 @@ test("before I have a style, the overview is headed Your Fitting with Start if I
 test("once I've done the Fitting, the button says Edit", async () => {
   mockStyleTags = [];
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: "2026-12-14T10:00:00Z", skippedAt: null } });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   expect(await screen.findByRole("link", { name: "Edit" })).toBeOnTheScreen();
   expect(screen.queryByRole("link", { name: "Start" })).toBeNull();
 });
 
 test("accepting a rule while my rules are private asks whether to publish them", async () => {
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
@@ -143,7 +155,7 @@ test("accepting a rule while my rules are private asks whether to publish them",
 
 test("keeping them private asks again next time I accept a rule", async () => {
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, { ...cobalt, id: "r3", body: "Oat" }] });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
@@ -155,7 +167,7 @@ test("keeping them private asks again next time I accept a rule", async () => {
 
 test("once my rules are published, accepting doesn't ask", async () => {
   jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: true });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Colours");
   await fireEvent.press(await screen.findByRole("button", { name: "Accept Cobalt" }));
@@ -167,7 +179,7 @@ test("my rules show as pictures: photos for what the Fitting can picture, colour
   const zebra: StyleRule = { id: "r3", group: "Patterns", body: "Zebra print", swatch: null, suggested: false };
   const tailored: StyleRule = { id: "r4", group: "Fits", body: "Tailored but never stiff", swatch: null, suggested: false };
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, acrylic, zebra, tailored] });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   await openGroup("Patterns");
   expect(screen.getByText("Zebra print")).toBeOnTheScreen();
@@ -192,7 +204,7 @@ test("the overview's cards are filled with photos, from my rules and then from w
     ok: true,
     value: { answers: { look_1: ["Like"], look_2: ["Not me"], look_3: ["Like"], fabrics: ["Linen"], occasions: ["Work"] }, finishedAt: null, skippedAt: null },
   });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
 
   expect(within(await screen.findByRole("button", { name: "Styles" })).getAllByTestId("group-photo")).toHaveLength(2);
   expect(within(screen.getByRole("button", { name: "Patterns" })).getAllByTestId("group-photo")).toHaveLength(1);
@@ -210,7 +222,7 @@ test("a group's page numbers its rules, with how to wear each and pictures, as i
     ],
   });
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: { shape_tops: ["Oversized"] }, finishedAt: null, skippedAt: null } });
-  await render(<RulesTab userId="u1" photos={[]} />);
+  await render(<Rules />);
   await openGroup("Fits");
 
   expect(screen.getByText("01")).toBeOnTheScreen();

@@ -407,3 +407,28 @@ test("someone who finished or skipped the Fitting isn't asked again in the Wardr
   await screen.findByRole("button", { name: "Pieces" });
   expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
 });
+
+test("opening a rules group shows a back button before the tabs instead of a Rules link", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  await render(<Wardrobe />);
+  expect(screen.queryByRole("button", { name: "Back to rules" })).toBeNull();
+
+  await fireEvent.press(await screen.findByRole("button", { name: /^Colours/ }));
+
+  expect(screen.queryByText("‹ Rules")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Back to rules" }));
+  expect(await screen.findByRole("button", { name: /^Colours/ })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Back to rules" })).toBeNull();
+});
+
+test("choosing another tab closes the open rules group", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
+  await render(<Wardrobe />);
+  await fireEvent.press(await screen.findByRole("button", { name: /^Colours/ }));
+
+  await fireEvent.press(screen.getByRole("button", { name: "Pieces" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Rules" }));
+
+  expect(await screen.findByRole("button", { name: /^Colours/ })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Back to rules" })).toBeNull();
+});

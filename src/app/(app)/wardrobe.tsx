@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { PillTab } from "@/components/pill-tab";
 import { ReferencesTab } from "@/components/references-tab";
-import { RulesTab } from "@/components/rules-tab";
+import { BackToRules, RulesTab } from "@/components/rules-tab";
 import { UploadActions } from "@/components/upload-actions";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
@@ -21,6 +21,7 @@ import { getFollowing } from "@/lib/follows";
 import type { ListingSummary } from "@/lib/listings";
 import { getReferenceCards, type Reference } from "@/lib/references";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
+import type { RuleGroup } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
@@ -35,6 +36,7 @@ export default function Wardrobe() {
   const userId = useSession().session?.user.id;
   const opened = useLocalSearchParams<{ tab?: string }>().tab;
   const [tab, setTab] = useState<Tab>(opened === "Saved" ? "Saved" : (TABS.find((name) => name === opened) ?? "Rules"));
+  const [openGroup, setOpenGroup] = useState<RuleGroup | null>(null);
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [state, setState] = useState<State>({ status: "loading" });
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
@@ -64,6 +66,11 @@ export default function Wardrobe() {
     }, [userId]),
   );
 
+  function chooseTab(name: Tab) {
+    setTab(name);
+    setOpenGroup(null);
+  }
+
   return (
     <ScrollView style={styles.screen}>
       <PageHeader />
@@ -85,8 +92,9 @@ export default function Wardrobe() {
           style={!isWide && styles.tabRowPhone}
           contentContainerStyle={[styles.tabs, !isWide && styles.tabsPhone]}
         >
+          {tab === "Rules" && openGroup ? <BackToRules onPress={() => setOpenGroup(null)} /> : null}
           {TABS.map((name) => (
-            <PillTab key={name} label={name} selected={tab === name} onPress={() => setTab(name)} />
+            <PillTab key={name} label={name} selected={tab === name} onPress={() => chooseTab(name)} />
           ))}
         </ScrollView>
         <FormError message={saveError} />
@@ -94,7 +102,7 @@ export default function Wardrobe() {
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && userId ? (
           <>
-            {tab === "Rules" ? <RulesTab userId={userId} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
+            {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab onChoosePiece={() => setTab("Pieces")} /> : null}
             {tab === "References" ? <ReferencesTab references={state.references} /> : null}
