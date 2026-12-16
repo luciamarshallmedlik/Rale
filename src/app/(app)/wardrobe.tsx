@@ -71,7 +71,7 @@ export default function Wardrobe() {
         {userId ? <FittingInvite /> : null}
         <View style={styles.titleBlock}>
           <Pressable accessibilityRole="button" accessibilityLabel="Purchases" onPress={() => router.push("/purchases")} style={styles.purchases}>
-            <Icon name="shop" size={16} color={colors.background} />
+            <Icon name="shop" size={16} color={colors.surface} />
             <Text style={styles.purchasesLabel}>Purchases</Text>
           </Pressable>
           <Text accessibilityRole="header" style={[styles.title, isWide && styles.titleWide]}>
@@ -143,9 +143,9 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.cobalt,
   },
-  purchasesLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
+  purchasesLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.surface },
   section: { fontFamily: fonts.body, fontSize: 18, color: colors.ink },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
 });
