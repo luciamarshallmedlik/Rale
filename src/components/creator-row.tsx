@@ -14,7 +14,6 @@ export function CreatorRow({ creators }: CreatorRowProps) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {creators.map((creator) => {
-        const tag = creator.style_tags[0];
         return (
           <Pressable
             key={creator.id}
@@ -33,7 +32,6 @@ export function CreatorRow({ creators }: CreatorRowProps) {
             <Text style={styles.name} numberOfLines={2}>
               {creator.display_name}
             </Text>
-            {tag ? <Text style={styles.tag}>{tag}</Text> : null}
           </Pressable>
         );
       })}
@@ -76,10 +74,5 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 26,
     color: colors.ink,
-  },
-  tag: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.muted,
   },
 });

@@ -91,7 +91,6 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
                 <Text style={styles.name} numberOfLines={2}>
                   {creator.display_name}
                 </Text>
-                {creator.style_tags[0] ? <Text style={styles.tag}>{creator.style_tags[0]}</Text> : null}
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -120,7 +119,6 @@ const styles = StyleSheet.create({
   photo: { aspectRatio: 3 / 4, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden", backgroundColor: colors.placeholder },
   initial: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 48, color: colors.muted },
   name: { marginTop: 8, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },
-  tag: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   follow: { minHeight: 34, alignItems: "center", justifyContent: "center", marginTop: 8, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
   followOff: { backgroundColor: colors.ink },
   followLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
