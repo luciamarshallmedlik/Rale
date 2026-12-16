@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
@@ -62,8 +62,10 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.card}>
+      {/* Lifts the dialog above the keyboard, and scrolls it when it's taller than the space left. */}
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.backdrop}>
+        <ScrollView contentContainerStyle={styles.centre} keyboardShouldPersistTaps="handled">
+          <View style={styles.card}>
           <View style={styles.top}>
             <Text accessibilityRole="header" style={styles.title}>
               {title}
@@ -112,8 +114,9 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
           {note ? <Text style={styles.note}>{note}</Text> : null}
           <FormError message={error} />
           <Button label={submitLabel} onPress={submit} busy={busy} />
-        </View>
-      </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -121,10 +124,13 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
+    backgroundColor: "rgba(21,20,19,0.55)",
+  },
+  centre: {
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "rgba(21,20,19,0.55)",
   },
   card: {
     width: "100%",
