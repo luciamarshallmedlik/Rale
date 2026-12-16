@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
-import { type ListingFeedback, ListingGrid } from "@/components/listing-grid";
+import { ListingGrid } from "@/components/listing-grid";
 import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { PageHeader } from "@/components/page-header";
@@ -269,7 +269,6 @@ export default function Shop() {
           savedIds={savedIds}
           onToggleSave={selected ? toggleSaveHere : toggleSave}
           onOpen={selected ? (listingId) => void recordSignal(listingId, "opened") : undefined}
-          onFeedback={selected ? (listingId: string, feedback: ListingFeedback) => void recordSignal(listingId, feedback) : undefined}
           searched={searched}
           onClearFilters={() => {
             search("");
@@ -298,12 +297,11 @@ type ShopResultsProps = {
   savedIds: Set<string>;
   onToggleSave: (listingId: string) => void;
   onOpen?: (listingId: string) => void;
-  onFeedback?: (listingId: string, feedback: ListingFeedback) => void;
   searched: string;
   onClearFilters: () => void;
 };
 
-function ShopResults({ results, savedIds, onToggleSave, onOpen, onFeedback, searched, onClearFilters }: ShopResultsProps) {
+function ShopResults({ results, savedIds, onToggleSave, onOpen, searched, onClearFilters }: ShopResultsProps) {
   if (results.status === "loading") {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
   }
@@ -323,7 +321,7 @@ function ShopResults({ results, savedIds, onToggleSave, onOpen, onFeedback, sear
   return (
     <>
       {results.closest ? <Text style={styles.closest}>Nothing matches “{searched}” exactly, so here are the closest pieces.</Text> : null}
-      <ListingGrid listings={results.listings} savedIds={savedIds} onToggleSave={onToggleSave} onOpen={onOpen} onFeedback={onFeedback} />
+      <ListingGrid listings={results.listings} savedIds={savedIds} onToggleSave={onToggleSave} onOpen={onOpen} />
     </>
   );
 }

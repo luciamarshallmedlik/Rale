@@ -334,18 +334,14 @@ test("if Claude can't plan the occasion, it still opens and says why it shows ev
   expect(screen.getByRole("alert")).toHaveTextContent(/^Your occasion is saved, but we couldn’t work out what to look for/);
 });
 
-test("inside an occasion I can say More like this or Not for this, and Not for this hides the piece", async () => {
+test("pieces have no More like this or Not for this buttons, even inside an occasion", async () => {
   occasions.mockResolvedValue({ ok: true, value: [work] });
   await render(<Shop />);
-  expect(screen.queryByRole("button", { name: "More like Frill collar pink blouse" })).toBeNull();
 
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
-  await fireEvent.press(await screen.findByRole("button", { name: "More like Frill collar pink blouse" }));
-  expect(addOccasionSignal).toHaveBeenCalledWith("work-id", "blouse-id", "more");
-
-  await fireEvent.press(screen.getByRole("button", { name: "Frill collar pink blouse is not for this" }));
-  expect(addOccasionSignal).toHaveBeenCalledWith("work-id", "blouse-id", "less");
-  expect(screen.queryByText("Frill collar pink blouse")).toBeNull();
+  expect(await screen.findByText("Frill collar pink blouse")).toBeOnTheScreen();
+  expect(screen.queryByText("More like this")).toBeNull();
+  expect(screen.queryByText("Not for this")).toBeNull();
 });
 
 test("opening a piece inside an occasion teaches that occasion", async () => {

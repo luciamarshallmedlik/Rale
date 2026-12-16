@@ -6,15 +6,12 @@ import { SaveButton } from "@/components/save-button";
 import { colors, fonts, radius, WIDE_PAGE_MARGIN, WIDE_PAGE_MAX_WIDTH, WIDE_SCREEN } from "@/constants/theme";
 import { fastestDelivery, formatPrice, type ListingSummary, photoUrl } from "@/lib/listings";
 
-export type ListingFeedback = "more" | "less";
-
 type ListingGridProps = {
   listings: ListingSummary[];
   savedIds: Set<string>;
   onToggleSave: (listingId: string) => void;
-  /** Inside an occasion: told when I open a piece, and shows More like this / Not for this under each one. */
+  /** Inside an occasion: told when I open a piece. */
   onOpen?: (listingId: string) => void;
-  onFeedback?: (listingId: string, feedback: ListingFeedback) => void;
 };
 
 // On wide screens tiles stay about this wide, as in the prototype, rather than stretching.
@@ -31,7 +28,7 @@ function columnsFor(windowWidth: number): number {
 }
 
 /** Photo tiles with price, size and delivery speed: two across on phones, three to six on wide screens. */
-export function ListingGrid({ listings, savedIds, onToggleSave, onOpen, onFeedback }: ListingGridProps) {
+export function ListingGrid({ listings, savedIds, onToggleSave, onOpen }: ListingGridProps) {
   const columns = columnsFor(useWindowDimensions().width);
 
   return (
@@ -44,7 +41,6 @@ export function ListingGrid({ listings, savedIds, onToggleSave, onOpen, onFeedba
             onToggleSave={() => onToggleSave(listing.id)}
             onOpen={onOpen && (() => onOpen(listing.id))}
           />
-          {onFeedback ? <FeedbackButtons title={listing.title} onFeedback={(feedback) => onFeedback(listing.id, feedback)} /> : null}
         </View>
       ))}
     </View>
@@ -79,21 +75,6 @@ export function ListingTile({ listing, saved, onToggleSave, onOpen }: ListingTil
         <Text style={styles.meta}>{tileDetails(listing)}</Text>
       </Pressable>
       <SaveButton title={listing.title} saved={saved} onPress={onToggleSave} />
-    </View>
-  );
-}
-
-type FeedbackButtonsProps = { title: string; onFeedback: (feedback: ListingFeedback) => void };
-
-function FeedbackButtons({ title, onFeedback }: FeedbackButtonsProps) {
-  return (
-    <View style={styles.feedback}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`More like ${title}`} onPress={() => onFeedback("more")} style={styles.feedbackButton}>
-        <Text style={styles.feedbackLabel}>More like this</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${title} is not for this`} onPress={() => onFeedback("less")} style={styles.feedbackButton}>
-        <Text style={styles.feedbackLabel}>Not for this</Text>
-      </Pressable>
     </View>
   );
 }
@@ -154,25 +135,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 11,
     color: colors.muted,
-  },
-  feedback: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 8,
-  },
-  feedbackButton: {
-    minHeight: 30,
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-  },
-  feedbackLabel: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.ink,
   },
 });
