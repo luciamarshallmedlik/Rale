@@ -2,6 +2,7 @@ import { Tabs } from "expo-router/js-tabs";
 import { type ColorValue, useWindowDimensions } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
+import { SellTabButton } from "@/components/sell-tab-button";
 import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
 
 // Screens that live inside the tabs but have no tab button. (`href: null` would turn the route off entirely.)
@@ -41,6 +42,7 @@ export default function AppLayout() {
     >
       <Tabs.Screen name="shop" options={{ title: "Shop", tabBarIcon: tabIcon("shop") }} />
       <Tabs.Screen name="inspiration" options={{ title: "Inspiration", tabBarIcon: tabIcon("inspiration") }} />
+      <Tabs.Screen name="film" options={{ title: "Sell", tabBarButton: SellTabButton }} />
       <Tabs.Screen name="wardrobe" options={{ title: "Wardrobe", tabBarIcon: tabIcon("wardrobe") }} />
       <Tabs.Screen name="sell" options={{ title: "Sell", tabBarIcon: tabIcon("sell") }} />
       <Tabs.Screen

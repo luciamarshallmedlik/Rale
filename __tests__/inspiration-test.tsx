@@ -153,12 +153,11 @@ test("creators for you come from the top of For you, once each, without me", () 
   expect(creatorsIn(feed, "me").map((creator) => creator.display_name)).toEqual(["Hattie Blake", "Ama Owusu"]);
 });
 
-test("Sell is a button in the top bar that opens the camera, and there's no New post button", async () => {
+test("Inspiration's top bar has no Sell or New post button: Sell is in the bottom bar", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
   await render(<Inspiration />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Sell" }));
-
-  expect(router.push).toHaveBeenCalledWith("/capture");
+  await screen.findByText("Nothing here yet. Check back soon.");
+  expect(screen.queryByRole("button", { name: "Sell" })).toBeNull();
   expect(screen.queryByText("New post")).toBeNull();
 });

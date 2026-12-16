@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -7,7 +7,6 @@ import { Chip } from "@/components/chip";
 import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
-import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
@@ -92,16 +91,9 @@ export default function Inspiration() {
     </ScrollView>
   );
 
-  const sellButton = userId ? (
-    <Pressable accessibilityRole="button" accessibilityLabel="Sell" onPress={() => router.push("/capture")} style={styles.sell}>
-      <Icon name="video" size={16} color={colors.surface} />
-      <Text style={styles.sellLabel}>Sell</Text>
-    </Pressable>
-  ) : null;
-
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader actions={sellButton} />
+      <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
         <CampaignBanner />
         {creators.length > 0 ? (
@@ -186,21 +178,6 @@ const styles = StyleSheet.create({
   },
   contentWide: widePage,
 
-  sell: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    backgroundColor: colors.cobalt,
-  },
-  sellLabel: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.surface,
-  },
   filtersRowWide: {
     flexDirection: "row",
     alignItems: "center",
