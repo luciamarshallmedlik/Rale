@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddOutfitToBag } from "@/components/add-outfit-to-bag";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
+import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
+import { EXAMPLE_LISTINGS, EXAMPLE_WARDROBE } from "@/constants/examples";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
-import { getListing, photoUrl } from "@/lib/listings";
+import { formatPrice, getListing, photoUrl } from "@/lib/listings";
 import { forSale, MAX_ADDED, type OutfitPiece, saveOutfit } from "@/lib/outfits";
 import { getSavedListings } from "@/lib/saved";
 import { useSession } from "@/lib/session";
@@ -87,7 +89,7 @@ export default function CreateOutfit() {
   }
 
   const board = (
-    <View style={styles.boardColumn}>
+    <View style={[styles.boardColumn, !isWide && styles.boardColumnPhone]}>
       <View style={styles.board}>
         {outfit.map((item, index) => (
           <View key={item.id} style={[styles.slot, { width: isWide ? "48%" : "23%" }]}>
@@ -150,9 +152,15 @@ export default function CreateOutfit() {
               </View>
               {added.length === MAX_ADDED ? <Text style={styles.text}>An outfit has up to 4 pieces. Take one out to add another.</Text> : null}
               {choices.length === 0 ? (
-                <Text style={styles.text}>
-                  {source === "mine" ? "Pieces you've saved to your wardrobe will appear here." : "Pieces you save in Shop will appear here."}
-                </Text>
+                <>
+                  <View style={styles.note}>
+                    <ExampleTag inline />
+                    <Text style={[styles.text, styles.noteText]}>
+                      {source === "mine" ? "Pieces you've saved to your wardrobe will appear here." : "Pieces you save in Shop will appear here."}
+                    </Text>
+                  </View>
+                  <ExampleChoices source={source} isWide={isWide} />
+                </>
               ) : (
                 <View style={styles.grid}>
                   {choices.map((choice) => {
@@ -167,6 +175,9 @@ export default function CreateOutfit() {
                         style={[styles.choice, { width: isWide ? "23.8%" : "32%" }, chosen && styles.chosen]}
                       >
                         <Photo url={choice.photoUrl} label={choice.name} />
+                        {choice.kind === "listing" && choice.pricePence !== null ? (
+                          <Text style={styles.price}>{formatPrice(choice.pricePence)}</Text>
+                        ) : null}
                       </Pressable>
                     );
                   })}
@@ -186,6 +197,26 @@ function close() {
   } else {
     router.replace("/shop");
   }
+}
+
+/** Before I have any pieces to choose from, a faded grid shows what will appear, as in the prototype. */
+function ExampleChoices({ source, isWide }: { source: "mine" | "shop"; isWide: boolean }) {
+  const examples =
+    source === "mine"
+      ? EXAMPLE_WARDROBE.map((example) => ({ title: example.title, photo: example.photo, price: null }))
+      : EXAMPLE_LISTINGS.map((example) => ({ title: example.title, photo: example.photo, price: example.price }));
+  return (
+    <View style={[styles.grid, { opacity: EXAMPLE_OPACITY }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {examples.map((example) => (
+        <View key={example.title} style={[styles.choice, { width: isWide ? "23.8%" : "32%" }]}>
+          <View style={[styles.photo, styles.noPhoto]}>
+            {example.photo ? <Image source={example.photo} contentFit="cover" style={[StyleSheet.absoluteFill, styles.examplePhoto]} /> : null}
+          </View>
+          {example.price ? <Text style={styles.price}>{example.price}</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function SourceButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
@@ -273,6 +304,8 @@ const styles = StyleSheet.create({
   bodyWide: { flexDirection: "row", alignItems: "flex-start", gap: 24 },
   bodyPhone: { gap: 16 },
   boardColumn: { width: 280, maxWidth: "100%", alignSelf: "flex-start" },
+  // On phones the board fills the sheet, as in the prototype.
+  boardColumnPhone: { width: "100%" },
   board: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, padding: 10, borderRadius: 14, backgroundColor: colors.background },
   slot: { aspectRatio: 3 / 4, borderRadius: 10, overflow: "hidden" },
   empty: { borderWidth: 1, borderStyle: "dashed", borderColor: "#BDB5A8" },
@@ -315,4 +348,20 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   choice: { borderRadius: 10, borderWidth: 3, borderColor: "transparent" },
   chosen: { borderColor: colors.highlight },
+  examplePhoto: { borderRadius: 10 },
+  note: { flexDirection: "row", alignItems: "center", gap: 8 },
+  noteText: { flex: 1 },
+  price: {
+    position: "absolute",
+    left: 4,
+    bottom: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: radius.pill,
+    overflow: "hidden",
+    fontFamily: fonts.body,
+    fontSize: 10,
+    color: colors.ink,
+    backgroundColor: colors.background,
+  },
 });
