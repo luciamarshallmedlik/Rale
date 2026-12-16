@@ -9,7 +9,7 @@ import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { ReturnBooking } from "@/components/return-booking";
 import { TextField } from "@/components/text-field";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { actOnDispute, bookReturnBy, type Dispute, type DisputeAction, disputePhotoUrls, disputeStage, getDispute, reasonLabel } from "@/lib/disputes";
 import { formatPrice } from "@/lib/listings";
 import { formatDeadline } from "@/lib/notifications";
@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

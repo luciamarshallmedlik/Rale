@@ -8,7 +8,7 @@ import { DisputePhotoPicker } from "@/components/dispute-photo-picker";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { TextField } from "@/components/text-field";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import { DISPUTE_REASONS, type DisputeReason, openDispute } from "@/lib/disputes";
 import { useSession } from "@/lib/session";
 
@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

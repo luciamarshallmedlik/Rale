@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { PayoutsCard } from "@/components/payouts-card";
 import { TaxCard } from "@/components/tax-card";
 import { WardrobeValueCard } from "@/components/wardrobe-value-card";
-import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import { requestCapturePermissions } from "@/lib/capture-permissions";
 import { getDrafts } from "@/lib/drafts";
 import type { ListingSummary } from "@/lib/listings";
@@ -326,6 +326,7 @@ const styles = StyleSheet.create({
     marginTop: 44,
   },
   title: {
+    ...italicRoom,
     paddingBottom: 6,
     fontFamily: fonts.serifItalic,
     fontSize: 34,
@@ -380,6 +381,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   draftsCount: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 56,
     lineHeight: 56,
@@ -424,6 +426,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   uploadTitle: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 26,
     lineHeight: 28,
@@ -467,6 +470,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   phoneTitle: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 44,
     lineHeight: 46,
@@ -520,6 +524,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
   },
   orText: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 24,
     color: colors.ink,

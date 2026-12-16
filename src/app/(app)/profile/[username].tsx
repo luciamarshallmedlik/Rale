@@ -9,7 +9,7 @@ import { CreatorPosts } from "@/components/creator-posts";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { ProfileWardrobe } from "@/components/profile-wardrobe";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { type FollowSummary, getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
@@ -247,6 +247,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   name: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     color: colors.ink,

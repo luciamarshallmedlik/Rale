@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { TextField } from "@/components/text-field";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { addToBag } from "@/lib/bag";
 import { parsePrice } from "@/lib/drafts";
 import { formatPrice, photoUrl } from "@/lib/listings";
@@ -161,6 +161,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,
@@ -206,6 +207,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   amount: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 34,
     lineHeight: 38,

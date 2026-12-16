@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 
 /** A4: Settings → Payment methods. Payments go through Stripe at checkout, so RALE keeps no cards. */
 export default function PaymentMethodsScreen() {
@@ -37,6 +37,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

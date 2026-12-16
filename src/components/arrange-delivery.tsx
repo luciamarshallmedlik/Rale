@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { AddressForm } from "@/components/delivery-speeds";
 import { FormError } from "@/components/form-error";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { arrangeDelivery, type CollectionChoices, declineRequest, formatDay, formatWindow, getCollectionChoices } from "@/lib/delivery";
 import type { Sale } from "@/lib/notifications";
 import { NEW_SELLER_SETTINGS } from "@/lib/seller";
@@ -169,6 +169,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   cardTitle: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 26,
     lineHeight: 30,

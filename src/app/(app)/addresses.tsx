@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { AddressForm } from "@/components/delivery-speeds";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import { type DeliveryAddress, getLastAddress } from "@/lib/checkout";
 import { getSellerSettings, type SellerSettings } from "@/lib/seller";
 import { useSession } from "@/lib/session";
@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

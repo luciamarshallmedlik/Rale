@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { PictureTile } from "@/components/picture-tile";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import type { Picture } from "@/lib/fitting";
 import type { StyleRule } from "@/lib/rules";
 
@@ -43,11 +43,11 @@ const styles = StyleSheet.create({
   words: { gap: 8 },
   wordsWide: { flex: 5 },
   number: { fontFamily: fonts.body, fontSize: 12, letterSpacing: 1.4, color: colors.muted },
-  title: { fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 38, color: colors.ink },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 38, color: colors.ink },
   titlePhone: { fontSize: 30, lineHeight: 31 },
   detail: { maxWidth: 440, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: "#3E3A35" },
   pictures: { flexDirection: "row", alignItems: "center", gap: 10 },
   picturesWide: { flex: 7 },
   picture: { flex: 1, minWidth: 0, maxWidth: 220 },
-  plus: { fontFamily: fonts.serifItalic, fontSize: 30, color: "#9A948A" },
+  plus: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 30, color: "#9A948A" },
 });

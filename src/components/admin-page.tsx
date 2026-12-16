@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 
 /** A page of the admin app: a title and its content, wide enough for tables. */
 export function AdminPage({ title, children }: { title: string; children: ReactNode }) {
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
     maxWidth: 1100,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 36,
     color: colors.ink,

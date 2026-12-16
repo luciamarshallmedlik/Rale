@@ -8,7 +8,7 @@ import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { RuleArticle } from "@/components/rule-article";
 import { RuleTile } from "@/components/rule-tile";
 import { RulesOverview } from "@/components/rules-overview";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   acceptRule,
   addRule,
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   paletteWide: { width: 420, height: 64 },
   paletteSwatch: { flex: 1 },
   articles: { gap: 12 },
-  heading: { fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 52, color: colors.ink },
+  heading: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 52, color: colors.ink },
   headingWide: { fontSize: 84, lineHeight: 76 },
   rule: { gap: 4 },
   suggested: { opacity: 0.75 },

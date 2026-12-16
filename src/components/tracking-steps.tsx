@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import type { Database } from "@/lib/database.types";
 
 type Stage = Database["public"]["Enums"]["tracking_stage"];
@@ -45,6 +45,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 26,
     lineHeight: 30,

@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { colors, fonts, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, WIDE_SCREEN } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
 import { getSavedPayoutSetup, type Payout, totalPence, weeklyEarnings } from "@/lib/payouts";
 
@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   amount: {
+    ...italicRoom,
     marginTop: 10,
     fontFamily: fonts.serifItalic,
     fontSize: 56,

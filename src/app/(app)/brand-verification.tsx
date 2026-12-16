@@ -5,7 +5,7 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { TextField } from "@/components/text-field";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import { type BrandVerificationRequest, getMyBrandVerification, requestBrandVerification } from "@/lib/brand-verification";
 import { useSession } from "@/lib/session";
 
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

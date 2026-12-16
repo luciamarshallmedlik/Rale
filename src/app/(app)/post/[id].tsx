@@ -10,7 +10,7 @@ import { LikeButton } from "@/components/like-button";
 import { PageHeader } from "@/components/page-header";
 import { PostComments } from "@/components/post-comments";
 import { SaveToReferences } from "@/components/save-to-references";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import { recordQuickSkip } from "@/lib/feed";
 import { getPostCounts, type PostCounts } from "@/lib/comments";
 import { formatPrice, photoUrl } from "@/lib/listings";
@@ -348,6 +348,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 36,
     lineHeight: 40,

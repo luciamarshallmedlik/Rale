@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
 import { avatarUrl } from "@/lib/profiles";
 
@@ -64,11 +64,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.placeholder,
   },
   initial: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 48,
     color: colors.muted,
   },
   name: {
+    ...italicRoom,
     marginTop: 8,
     fontFamily: fonts.serifItalic,
     fontSize: 24,

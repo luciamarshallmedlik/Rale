@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import type { FittingAnswers } from "@/lib/fitting";
 import { groupPhotos, likedLooks } from "@/lib/rule-pictures";
 import { type RuleGroup, type StyleRule } from "@/lib/rules";
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   cross: { marginTop: 3, fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   previewText: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },
   cardFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 14 },
-  cardName: { fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
+  cardName: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
   waiting: {
     paddingHorizontal: 9,
     paddingVertical: 3,

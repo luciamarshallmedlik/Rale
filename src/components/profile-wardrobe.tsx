@@ -6,7 +6,7 @@ import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { PublicPieces } from "@/components/public-pieces";
 import { PublishedRules } from "@/components/published-rules";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { getPublishedRules, type StyleRule } from "@/lib/rules";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   heading: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 28,
     color: colors.ink,

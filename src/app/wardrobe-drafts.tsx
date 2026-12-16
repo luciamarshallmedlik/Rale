@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { WardrobePieceForm } from "@/components/wardrobe-piece-form";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import { requestWardrobeDraft } from "@/lib/ai-drafts";
 import { type DraftOptions, getDraftOptions } from "@/lib/drafts";
 import { useSession } from "@/lib/session";
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, gap: 16, maxWidth: 640, width: "100%", alignSelf: "center" },
   brand: { fontFamily: fonts.body, fontSize: 13, letterSpacing: 2, color: colors.ink },
-  title: { fontFamily: fonts.serifItalic, fontSize: 40, lineHeight: 42, color: colors.ink },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 40, lineHeight: 42, color: colors.ink },
   muted: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
 });

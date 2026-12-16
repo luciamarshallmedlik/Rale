@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { TextField } from "@/components/text-field";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { submitTaxDetails, type TaxIdKind } from "@/lib/tax";
 
 const KINDS: { kind: TaxIdKind; label: string; field: string; placeholder: string }[] = [
@@ -91,6 +91,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

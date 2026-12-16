@@ -8,7 +8,7 @@ import { Chip } from "@/components/chip";
 import { DeliverySpeeds } from "@/components/delivery-speeds";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import {
   type Brand,
   confirmDraft,
@@ -450,6 +450,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 24,
     lineHeight: 28,

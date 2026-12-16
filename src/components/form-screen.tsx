@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 
 type FormScreenProps = {
   title: string;
@@ -44,6 +44,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   title: {
+    ...italicRoom,
     marginBottom: 8,
     fontFamily: fonts.serifItalic,
     fontSize: 40,

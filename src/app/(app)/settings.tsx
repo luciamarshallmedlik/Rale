@@ -8,7 +8,7 @@ import { FormError } from "@/components/form-error";
 import { NotificationSwitches } from "@/components/notification-switches";
 import { PageHeader } from "@/components/page-header";
 import { RulesPrivacySwitch } from "@/components/rules-privacy-switch";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 44,
     lineHeight: 50,
@@ -170,6 +171,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   name: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 24,
     color: colors.ink,

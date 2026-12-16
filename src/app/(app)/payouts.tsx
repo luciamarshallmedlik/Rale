@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
 import {
   getPayouts,
@@ -199,6 +199,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   cardTitle: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 28,
     lineHeight: 32,

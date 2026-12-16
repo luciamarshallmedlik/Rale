@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DetailChips } from "@/components/detail-chips";
 import { Icon } from "@/components/icon";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { compressPhoto, newPieceKey } from "@/lib/capture-queue";
 import { DETAILS, mentionedDetails, missingDetailsMessage, type SpokenCommand } from "@/lib/dictation";
 import { getDraftOptions } from "@/lib/drafts";
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(21, 20, 19, 0.7)",
   },
   message: { fontFamily: fonts.body, fontSize: 14, color: colors.highlight, textAlign: "center" },
-  side: { fontFamily: fonts.serifItalic, fontSize: 30, lineHeight: 32, color: LIGHT },
+  side: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 30, lineHeight: 32, color: LIGHT },
   strip: { gap: 6 },
   stripPhoto: { width: 36, height: 48, borderRadius: radius.small, backgroundColor: "#333333" },
   stripHalf: { opacity: 0.6 },

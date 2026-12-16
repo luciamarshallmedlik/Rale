@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DetailChips } from "@/components/detail-chips";
 import { Icon } from "@/components/icon";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { compressPhoto, newPieceKey } from "@/lib/capture-queue";
 import { DETAILS, mentionedDetails, missingDetailsMessage, type SpokenCommand, WARDROBE_DETAILS } from "@/lib/dictation";
 import { getDraftOptions } from "@/lib/drafts";
@@ -325,6 +325,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   side: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 34,
     lineHeight: 36,

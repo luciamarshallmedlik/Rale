@@ -10,7 +10,7 @@ import { Icon } from "@/components/icon";
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { PageHeader } from "@/components/page-header";
 import { EXAMPLE_BAG } from "@/constants/examples";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   availableItems,
   type BagGroup,
@@ -428,6 +428,7 @@ const styles = StyleSheet.create({
   exampleButton: { minHeight: 52, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.ink },
   exampleButtonLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.background },
   empty: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 28,
     color: colors.ink,

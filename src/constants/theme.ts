@@ -41,3 +41,9 @@ export const WIDE_SCREEN = 768;
 export const WIDE_PAGE_MARGIN = 24;
 export const WIDE_PAGE_MAX_WIDTH = 1360;
 export const widePage = { width: "100%", maxWidth: WIDE_PAGE_MAX_WIDTH, alignSelf: "center", paddingHorizontal: WIDE_PAGE_MARGIN } as const;
+
+/**
+ * Room for the slanted serif to lean past its edges. On iPhones text is cut off at its own box, which
+ * clipped the first letter of headings like "All". The padding widens the box; the negative margin keeps it in place.
+ */
+export const italicRoom = { paddingHorizontal: 6, marginHorizontal: -6 } as const;

@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { Grid } from "@/components/grid";
 import { EXAMPLE_WARDROBE } from "@/constants/examples";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
 import { getWardrobePieces, getWardrobeValue, type WardrobePiece, type WardrobeValue } from "@/lib/wardrobe";
 
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   topWide: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   summary: { flexShrink: 1, gap: 6 },
   label: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
-  amount: { fontFamily: fonts.serifItalic, fontSize: 48, lineHeight: 54, color: colors.ink },
+  amount: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 48, lineHeight: 54, color: colors.ink },
   amountWide: { fontSize: 84, lineHeight: 90 },
   text: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.ink },
   links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 14 },

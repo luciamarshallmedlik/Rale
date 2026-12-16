@@ -6,7 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { type Campaign, campaignImageUrl, getCampaign } from "@/lib/campaigns";
 import { useSavedIds } from "@/lib/saved";
 
@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 40,
     lineHeight: 42,

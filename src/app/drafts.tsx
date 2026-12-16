@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import { isBeingDrafted, requestAiDraft } from "@/lib/ai-drafts";
 import { confirmDraft, deleteListing, type Draft, getDrafts, missingFields } from "@/lib/drafts";
 import { formatPrice, photoUrl } from "@/lib/listings";
@@ -284,6 +284,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 24,
     lineHeight: 28,

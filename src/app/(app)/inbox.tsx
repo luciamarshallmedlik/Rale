@@ -11,7 +11,7 @@ import { EXAMPLE_NOTIFICATIONS, EXAMPLE_OFFERS_RECEIVED } from "@/constants/exam
 import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, italicRoom, WIDE_SCREEN, widePage } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
 import {
   getNotifications,
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.muted,
   },
-  section: { marginBottom: 4, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
+  section: { ...italicRoom, marginBottom: 4, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
   sectionLater: { marginTop: 22 },
   muted: {
     fontFamily: fonts.body,

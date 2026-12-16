@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { checkFit, type FitCheck } from "@/lib/fit-check";
 import { getOccasions, type Occasion } from "@/lib/occasions";
 import { getRules } from "@/lib/rules";
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   openerLabel: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
   card: { gap: 12, padding: 16, borderRadius: radius.card, backgroundColor: colors.surface },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  question: { fontFamily: fonts.serifItalic, fontSize: 24, color: colors.ink },
+  question: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 24, color: colors.ink },
   text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   check: { gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.divider },

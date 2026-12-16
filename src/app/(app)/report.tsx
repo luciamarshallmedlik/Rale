@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { REPORT_REASONS_BY_KIND, reportContent, type ReportKind } from "@/lib/reports";
 
 const REPORT_TITLES: Record<ReportKind, string> = {
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

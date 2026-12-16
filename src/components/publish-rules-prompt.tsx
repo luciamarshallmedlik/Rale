@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { setRulesPublic } from "@/lib/rules";
 
 /** W6: asks whether to publish my rules on my profile, with publishing as the encouraged choice. */
@@ -39,6 +39,6 @@ export function PublishRulesPrompt({ userId, onAnswered }: { userId: string; onA
 
 const styles = StyleSheet.create({
   card: { gap: 10, padding: 16, borderRadius: radius.card, backgroundColor: colors.surface },
-  title: { fontFamily: fonts.serifItalic, fontSize: 26, color: colors.ink },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 26, color: colors.ink },
   text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
 });

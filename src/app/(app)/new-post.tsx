@@ -11,7 +11,7 @@ import { FormError } from "@/components/form-error";
 import { LinkListings } from "@/components/link-listings";
 import { PageHeader } from "@/components/page-header";
 import { TextField } from "@/components/text-field";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import {
   formatDuration,
   type GuideSectionInput,
@@ -291,6 +291,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

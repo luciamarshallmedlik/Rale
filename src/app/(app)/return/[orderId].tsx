@@ -7,7 +7,7 @@ import { Chip } from "@/components/chip";
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
 import { ReturnBooking } from "@/components/return-booking";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatPrice, getPostagePrices } from "@/lib/listings";
 import { changeOfMindRefund, getReturnDetails, requestChangeOfMindReturn, type ReturnDetails } from "@/lib/returns";
 import { useSession } from "@/lib/session";
@@ -194,6 +194,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

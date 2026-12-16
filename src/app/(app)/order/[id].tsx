@@ -8,7 +8,7 @@ import { MessageButton } from "@/components/message-button";
 import { TrackingSteps } from "@/components/tracking-steps";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { canOpenDispute } from "@/lib/disputes";
 import { canReturnForChangeOfMind } from "@/lib/returns";
 import { formatArrival, getOrder, openPaymentPage, type Order, payForRequest } from "@/lib/checkout";
@@ -285,12 +285,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
   },
   headline: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 60,
     lineHeight: 64,
     color: colors.ink,
   },
   notPlaced: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     color: colors.ink,

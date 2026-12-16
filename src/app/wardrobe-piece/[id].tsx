@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BackButton } from "@/components/back-button";
 import { FormError } from "@/components/form-error";
 import { WardrobePieceForm } from "@/components/wardrobe-piece-form";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import { type DraftOptions, getDraftOptions } from "@/lib/drafts";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
@@ -61,5 +61,5 @@ export default function EditWardrobePiece() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, gap: 16, maxWidth: 640, width: "100%", alignSelf: "center" },
-  title: { fontFamily: fonts.serifItalic, fontSize: 40, lineHeight: 42, color: colors.ink },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 40, lineHeight: 42, color: colors.ink },
 });

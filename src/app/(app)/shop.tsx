@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, italicRoom, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -350,6 +350,7 @@ const styles = StyleSheet.create({
     paddingBottom: 96,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 36,
     lineHeight: 40,

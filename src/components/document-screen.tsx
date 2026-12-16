@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 
 type DocumentScreenProps = {
   title: string;
@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 40,
     lineHeight: 44,
@@ -79,6 +80,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   heading: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 24,
     lineHeight: 28,

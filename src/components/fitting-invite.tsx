@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
 
 /** W1: asks people who haven't taken the Fitting, or skipped it, to take it. A failed check just hides the card. */
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     color: colors.ink,

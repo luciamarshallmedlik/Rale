@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
 import { getFollowers, setFollowing } from "@/lib/follows";
 import { avatarUrl } from "@/lib/profiles";
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -8 },
   photo: { aspectRatio: 3 / 4, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden", backgroundColor: colors.placeholder },
-  initial: { fontFamily: fonts.serifItalic, fontSize: 48, color: colors.muted },
+  initial: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 48, color: colors.muted },
   name: { marginTop: 8, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },
   tag: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   follow: { minHeight: 34, alignItems: "center", justifyContent: "center", marginTop: 8, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },

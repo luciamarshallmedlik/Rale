@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, italicRoom } from "@/constants/theme";
 import { getPostsBy, type PostSummary } from "@/lib/posts";
 
 const NO_SAVED = new Set<string>();
@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   heading: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 28,
     color: colors.ink,

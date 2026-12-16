@@ -9,7 +9,7 @@ import { FilmWardrobe } from "@/components/film-wardrobe";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { FormError } from "@/components/form-error";
 import { PictureTile } from "@/components/picture-tile";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
   addOwnWord,
   CHAPTERS,
@@ -558,6 +558,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,

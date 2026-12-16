@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { EXAMPLE_CONVERSATIONS } from "@/constants/examples";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 
 /** M2: faded example conversations, as in the prototype's Inbox, until I have my own. */
 export function ExampleConversations() {
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   view: { fontFamily: fonts.body, fontSize: 13, color: colors.ink, textDecorationLine: "underline" },
   message: { paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
   offer: { alignSelf: "flex-start", gap: 8, width: 270, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 16 },
-  amount: { fontFamily: fonts.serifItalic, fontSize: 34, lineHeight: 36, color: colors.ink },
+  amount: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 34, lineHeight: 36, color: colors.ink },
   pending: {
     alignSelf: "flex-start",
     paddingHorizontal: 9,

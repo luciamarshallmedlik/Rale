@@ -8,7 +8,7 @@ import { FormError } from "@/components/form-error";
 import { MessageButton } from "@/components/message-button";
 import { TrackingSteps } from "@/components/tracking-steps";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatArrival } from "@/lib/checkout";
 import { formatPrice } from "@/lib/listings";
 import { formatDeadline, getSale, type Sale, saleDelivery } from "@/lib/notifications";
@@ -156,6 +156,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   cardTitle: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 26,
     lineHeight: 30,

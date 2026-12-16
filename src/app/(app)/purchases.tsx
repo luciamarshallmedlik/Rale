@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { FormError } from "@/components/form-error";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatPrice, photoUrl } from "@/lib/listings";
 import { getPurchases, type Purchase, purchaseSection, type PurchaseSection, purchaseStatus, purchaseTitle } from "@/lib/purchases";
 import { useSession } from "@/lib/session";
@@ -110,6 +110,7 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
+    ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 32,
     lineHeight: 36,
