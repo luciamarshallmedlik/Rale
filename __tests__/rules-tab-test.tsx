@@ -102,15 +102,26 @@ test("I accept, edit and delete rules", async () => {
   expect(getRules).toHaveBeenCalledTimes(4);
 });
 
-test("I add my own rule to a group", async () => {
+test("I add my own never in words", async () => {
   await render(<Rules />);
 
-  await openGroup("Fits");
-  expect(await screen.findByRole("button", { name: "Add to Fits" })).toBeDisabled();
-  await fireEvent.changeText(screen.getByLabelText("Add a rule to Fits"), "Relaxed through the waist");
-  await fireEvent.press(screen.getByRole("button", { name: "Add to Fits" }));
-  expect(addRule).toHaveBeenCalledWith("Fits", "Relaxed through the waist");
-  expect(screen.getByLabelText("Add a rule to Fits")).toHaveDisplayValue("");
+  await openGroup("Nevers");
+  expect(await screen.findByRole("button", { name: "Add to Nevers" })).toBeDisabled();
+  await fireEvent.changeText(screen.getByLabelText("Add a rule to Nevers"), "Never buy polyester");
+  await fireEvent.press(screen.getByRole("button", { name: "Add to Nevers" }));
+  expect(addRule).toHaveBeenCalledWith("Nevers", "Never buy polyester");
+  expect(screen.getByLabelText("Add a rule to Nevers")).toHaveDisplayValue("");
+});
+
+test("only Nevers lets me write a rule in words", async () => {
+  await render(<Rules />);
+
+  for (const group of ["Colours", "Styles", "Fits", "Materials", "Patterns"]) {
+    await openGroup(group);
+    expect(await screen.findByRole("header", { name: group })).toBeOnTheScreen();
+    expect(screen.queryByLabelText(`Add a rule to ${group}`)).toBeNull();
+    await backToRules();
+  }
 });
 
 test("there's no button to ask for rule suggestions: the Fitting suggests them", async () => {

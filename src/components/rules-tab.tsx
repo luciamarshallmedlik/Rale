@@ -154,6 +154,8 @@ function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
           ))}
         </View>
       )}
+      {/* Only nevers are written in words; every other group comes from the Fitting and my pieces. */}
+      {group === "Nevers" ? (
       <View style={styles.addRow}>
         <TextInput
           accessibilityLabel={`Add a rule to ${group}`}
@@ -174,6 +176,7 @@ function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
           <Text style={styles.smallText}>Add</Text>
         </Pressable>
       </View>
+      ) : null}
     </View>
   );
 }
