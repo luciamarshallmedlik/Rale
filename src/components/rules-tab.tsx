@@ -17,10 +17,8 @@ import {
   getRules,
   getRulesPublic,
   MAX_RULE_LENGTH,
-  NOTHING_TO_SUGGEST,
   type RuleGroup,
   type StyleRule,
-  suggestRules,
 } from "@/lib/rules";
 import { type FittingAnswers, getMyFitting } from "@/lib/fitting";
 import { fittingPhotos, rulePictures } from "@/lib/rule-pictures";
@@ -36,9 +34,9 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
   const [open, setOpen] = useState<RuleGroup | null>(null);
   const [rulesPublic, setRulesPublicState] = useState(true);
   const [asking, setAsking] = useState(false);
-  const [suggesting, setSuggesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<FittingAnswers>({});
+  const [fittingDone, setFittingDone] = useState(false);
 
   const show = useCallback((result: Awaited<ReturnType<typeof getRules>>) => {
     setError(result.ok ? null : result.message);
@@ -50,7 +48,12 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
     let current = true;
     getRules().then((result) => current && show(result));
     getRulesPublic(userId).then((result) => current && result.ok && setRulesPublicState(result.value));
-    getMyFitting().then((result) => current && result.ok && setAnswers(result.value?.answers ?? {}));
+    getMyFitting().then((result) => {
+      if (current && result.ok) {
+        setAnswers(result.value?.answers ?? {});
+        setFittingDone(Boolean(result.value?.finishedAt));
+      }
+    });
     return () => {
       current = false;
     };
@@ -76,14 +79,6 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
     return true;
   }
 
-  async function suggest() {
-    setSuggesting(true);
-    await run(async () => {
-      const result = await suggestRules();
-      return result.ok && result.value === 0 ? { ok: false, message: NOTHING_TO_SUGGEST } : result;
-    });
-    setSuggesting(false);
-  }
 
   if (!rules) {
     return <ActivityIndicator color={colors.ink} />;
@@ -106,9 +101,7 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
           styleTags={styleTags}
           photos={photos}
           answers={answers}
-          suggestLabel={rules.some((rule) => rule.suggested) ? "Suggest again" : "Suggest rules"}
-          suggesting={suggesting}
-          onSuggest={suggest}
+          fittingDone={fittingDone}
           onOpen={setOpen}
         />
       ) : (

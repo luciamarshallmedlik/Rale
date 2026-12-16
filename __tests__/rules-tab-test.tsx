@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import { RulesTab } from "@/components/rules-tab";
 import { getMyFitting } from "@/lib/fitting";
-import { acceptRule, addRule, deleteRule, editRule, getRules, getRulesPublic, setRulesPublic, type StyleRule, suggestRules } from "@/lib/rules";
+import { acceptRule, addRule, deleteRule, editRule, getRules, getRulesPublic, setRulesPublic, type StyleRule } from "@/lib/rules";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/rules", () => ({
@@ -18,7 +19,8 @@ jest.mock("@/lib/rules", () => ({
 }));
 jest.mock("@/lib/fitting", () => ({ ...jest.requireActual("@/lib/fitting"), getMyFitting: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
-jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: { style_tags: ["Tonal", "Soft", "Relaxed"] } }) }));
+let mockStyleTags = ["Tonal", "Soft", "Relaxed"];
+jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: { style_tags: mockStyleTags } }) }));
 
 async function openGroup(name: string) {
   await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
@@ -34,6 +36,7 @@ const done = { ok: true as const, value: null };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockStyleTags = ["Tonal", "Soft", "Relaxed"];
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, acrylic] });
   jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: false });
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
@@ -98,21 +101,33 @@ test("I add my own rule to a group", async () => {
   expect(screen.getByLabelText("Add a rule to Fits")).toHaveDisplayValue("");
 });
 
-test("I ask for new suggestions, and see why if it fails", async () => {
-  jest.mocked(suggestRules).mockResolvedValue({ ok: false, message: "You can ask for new suggestions 5 times a day. Try again tomorrow." });
+test("there's no button to ask for rule suggestions: the Fitting suggests them", async () => {
   await render(<RulesTab userId="u1" photos={[]} />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Suggest again" }));
-  expect(suggestRules).toHaveBeenCalled();
-  expect(await screen.findByText("You can ask for new suggestions 5 times a day. Try again tomorrow.")).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Colours, 1 suggested" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Suggest again" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Suggest rules" })).toBeNull();
 });
 
-test("with no rules yet, there's no Fitting explainer, just the button to suggest rules", async () => {
+test("before I have a style, the overview is headed Your Fitting with Start if I haven't done the Fitting", async () => {
+  mockStyleTags = [];
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
   await render(<RulesTab userId="u1" photos={[]} />);
 
-  expect(await screen.findByRole("button", { name: "Suggest rules" })).toBeOnTheScreen();
+  expect(await screen.findByText("Your Fitting")).toBeOnTheScreen();
+  expect(screen.queryByText("Your style, in rules.")).toBeNull();
   expect(screen.queryByText(/Take the Fitting and RALE will suggest rules/)).toBeNull();
+  await fireEvent.press(screen.getByRole("link", { name: "Start" }));
+  expect(router.push).toHaveBeenCalledWith("/fitting");
+});
+
+test("once I've done the Fitting, the button says Edit", async () => {
+  mockStyleTags = [];
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: "2026-12-14T10:00:00Z", skippedAt: null } });
+  await render(<RulesTab userId="u1" photos={[]} />);
+
+  expect(await screen.findByRole("link", { name: "Edit" })).toBeOnTheScreen();
+  expect(screen.queryByRole("link", { name: "Start" })).toBeNull();
 });
 
 test("accepting a rule while my rules are private asks whether to publish them", async () => {
@@ -166,16 +181,6 @@ test("my rules show as pictures: photos for what the Fitting can picture, colour
   await backToRules();
   await openGroup("Nevers");
   expect(screen.getByLabelText("Never: Never buy acrylic knits")).toBeOnTheScreen();
-});
-
-test("if my answers give RALE nothing to suggest, I'm told so rather than nothing happening", async () => {
-  jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
-  jest.mocked(suggestRules).mockResolvedValue({ ok: true, value: 0 });
-  await render(<RulesTab userId="u1" photos={[]} />);
-
-  await fireEvent.press(await screen.findByRole("button", { name: "Suggest rules" }));
-
-  expect(await screen.findByText("We couldn’t suggest any rules from your answers yet. Answer a few more questions in the Fitting and try again.")).toBeOnTheScreen();
 });
 
 test("the overview's cards are filled with photos, from my rules and then from what I picked in the Fitting", async () => {

@@ -14,9 +14,7 @@ type RulesOverviewProps = {
   styleTags: string[];
   photos: string[];
   answers: FittingAnswers;
-  suggestLabel: string;
-  suggesting: boolean;
-  onSuggest: () => void;
+  fittingDone: boolean;
   onOpen: (group: RuleGroup) => void;
 };
 
@@ -29,14 +27,15 @@ const SHOWN: Record<RuleGroup, number> = { Colours: 0, Styles: 2, Fits: 1, Mater
 
 function headline(styleTags: string[]): string {
   if (styleTags.length === 0) {
-    return "Your style, in rules.";
+    return "Your Fitting";
   }
   const text = styleTags.join(", ").toLowerCase();
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
 /** W4: the prototype's Rules overview. A big card for my look, then one card per group that opens its rules. */
-export function RulesOverview({ rules, styleTags, photos, answers, suggestLabel, suggesting, onSuggest, onOpen }: RulesOverviewProps) {
+export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, onOpen }: RulesOverviewProps) {
+  const fittingAction = fittingDone ? "Edit" : "Start";
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const colours = rules.filter((rule) => rule.group === "Colours" && rule.swatch);
   const accepted = colours.filter((rule) => !rule.suggested);
@@ -51,20 +50,12 @@ export function RulesOverview({ rules, styleTags, photos, answers, suggestLabel,
     <View style={[styles.lead, isWide ? styles.leadWide : styles.leadPhone]}>
       <View style={styles.leadTop}>
         <Text style={[styles.headline, !isWide && styles.headlinePhone]}>{headline(styleTags)}</Text>
-        <View style={styles.leadActions}>
-          <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")} style={styles.outline}>
-            <Text style={styles.outlineText}>Your Fitting · Edit</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: suggesting }}
-            disabled={suggesting}
-            onPress={onSuggest}
-            style={[styles.outline, styles.filled]}
-          >
-            <Text style={[styles.outlineText, styles.filledText]}>{suggesting ? "Suggesting…" : suggestLabel}</Text>
-          </Pressable>
-        </View>
+        {/* Start is filled to draw the eye before I've done the Fitting; Edit is outlined once I have. */}
+        <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")} style={[styles.outline, !fittingDone && styles.filled]}>
+          <Text style={[styles.outlineText, !fittingDone && styles.filledText]}>
+            {styleTags.length > 0 ? `Your Fitting · ${fittingAction}` : fittingAction}
+          </Text>
+        </Pressable>
       </View>
       {palette.length > 0 ? (
         <View style={[styles.palette, !isWide && styles.palettePhone]}>
@@ -218,7 +209,6 @@ const styles = StyleSheet.create({
   headline: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 78, color: colors.ink },
   headlinePhone: { fontSize: 40, lineHeight: 44 },
   leadPhone: { padding: 16, borderRadius: 16 },
-  leadActions: { alignItems: "flex-end", gap: 8 },
   outline: {
     minHeight: 36,
     justifyContent: "center",
