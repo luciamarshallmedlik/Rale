@@ -77,7 +77,7 @@ export function DeliveryPanel({ selected, onSelect }: DeliveryPanelProps) {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {DELIVERY_CHOICES.map((choice) => (
-          <Chip key={choice.label} label={choice.label} selected={choice.speed === selected} onPress={() => onSelect(choice.speed)} />
+          <Chip key={choice.label} label={choice.label} olive selected={choice.speed === selected} onPress={() => onSelect(choice.speed)} />
         ))}
       </ScrollView>
     );

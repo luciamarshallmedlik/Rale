@@ -6,17 +6,19 @@ type ChipProps = {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Selected shows olive with black text instead of black with light text. */
+  olive?: boolean;
 };
 
-export function Chip({ label, selected, onPress }: ChipProps) {
+export function Chip({ label, selected, onPress, olive = false }: ChipProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.selected]}
+      style={[styles.chip, selected && (olive ? styles.selectedOlive : styles.selected)]}
     >
-      <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+      <Text style={[styles.label, selected && !olive && styles.selectedLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -33,6 +35,10 @@ const styles = StyleSheet.create({
   selected: {
     borderColor: colors.ink,
     backgroundColor: colors.ink,
+  },
+  selectedOlive: {
+    borderColor: colors.highlight,
+    backgroundColor: colors.highlight,
   },
   label: {
     fontFamily: fonts.body,

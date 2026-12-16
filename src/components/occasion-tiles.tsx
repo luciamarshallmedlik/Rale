@@ -36,7 +36,7 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }
       ))}
       <Pressable accessibilityRole="button" accessibilityLabel="New occasion" onPress={onAdd} style={[styles.add, { width }]}>
         <View style={styles.plus}>
-          <Icon name="plus" size={18} color={colors.surface} />
+          <Icon name="plus" size={18} color={colors.ink} />
         </View>
         <Text style={styles.label}>New occasion</Text>
       </Pressable>
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   small: {
     flex: 1,
   },
-  // A white card like the rest of the app, with the round black add button used elsewhere.
+  // A white card like the rest of the app, with a round olive add button.
   add: {
     aspectRatio: TILE_RATIO,
     alignItems: "center",
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.pill,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.highlight,
   },
   // The occasion's name, always showing under its tile, in the serif italic the page title used.
   // Long names end in "…" about a letter short of the tile's right edge.
