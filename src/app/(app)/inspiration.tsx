@@ -6,7 +6,6 @@ import { CampaignBanner } from "@/components/campaign-banner";
 import { Chip } from "@/components/chip";
 import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
-import { FittingInvite } from "@/components/fitting-invite";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
@@ -105,7 +104,6 @@ export default function Inspiration() {
       <PageHeader actions={sellButton} />
       <View style={[styles.content, isWide && styles.contentWide]}>
         <CampaignBanner />
-        {userId ? <FittingInvite /> : null}
         {creators.length > 0 ? (
           <View style={styles.creators}>
             <SectionHeading plain="Creators" italic="for you" />

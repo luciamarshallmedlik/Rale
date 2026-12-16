@@ -135,22 +135,8 @@ describe("Inspiration is where the app opens", () => {
     await screen.findByText("Nothing here yet. Check back soon.");
   });
 
-  test("someone who hasn't taken the Fitting is invited, and Not now hides the invitation", async () => {
+  test("The Fitting isn't on Inspiration; it's at the top of the Wardrobe", async () => {
     jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
-    jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
-    await render(<Inspiration />);
-
-    expect(await screen.findByRole("header", { name: "The Fitting" })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Start" }));
-    expect(router.push).toHaveBeenCalledWith("/fitting");
-
-    await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
-    expect(skipFitting).toHaveBeenCalled();
-    expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
-  });
-
-  test("someone who finished or skipped the Fitting isn't asked again", async () => {
-    jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: "2026-12-14T10:00:00Z" } });
     await render(<Inspiration />);
 
     await screen.findByText("Nothing here yet. Check back soon.");

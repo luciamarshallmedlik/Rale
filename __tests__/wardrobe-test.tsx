@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Wardrobe from "@/app/(app)/wardrobe";
+import { getMyFitting, skipFitting } from "@/lib/fitting";
 import { getPostsBy } from "@/lib/posts";
 import { getReferenceCards } from "@/lib/references";
 import { addRule } from "@/lib/rules";
@@ -49,7 +50,8 @@ const piece = (id: string, status: WardrobePiece["status"], category: string | n
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/fitting", () => ({
   ...jest.requireActual("@/lib/fitting"),
-  getMyFitting: () => Promise.resolve({ ok: true, value: null }),
+  getMyFitting: jest.fn(() => Promise.resolve({ ok: true, value: null })),
+  skipFitting: jest.fn(),
 }));
 
 jest.mock("@/lib/saved", () => ({
@@ -383,4 +385,25 @@ test("Uploads opens a new post as photos or video, an article or a guide", async
   expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "article" } });
   await fireEvent.press(screen.getByRole("button", { name: "Create a guide" }));
   expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "guide" } });
+});
+
+test("someone who hasn't taken the Fitting is invited at the top of the Wardrobe, and Not now hides the invitation", async () => {
+  jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
+  await render(<Wardrobe />);
+
+  expect(await screen.findByRole("header", { name: "The Fitting" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Start" }));
+  expect(router.push).toHaveBeenCalledWith("/fitting");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
+  expect(skipFitting).toHaveBeenCalled();
+  expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
+});
+
+test("someone who finished or skipped the Fitting isn't asked again in the Wardrobe", async () => {
+  jest.mocked(getMyFitting).mockResolvedValueOnce({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: "2026-12-14T10:00:00Z" } });
+  await render(<Wardrobe />);
+
+  await screen.findByRole("button", { name: "Pieces" });
+  expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
 });

@@ -7,6 +7,7 @@ import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
+import { FittingInvite } from "@/components/fitting-invite";
 import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { PillTab } from "@/components/pill-tab";
@@ -67,6 +68,7 @@ export default function Wardrobe() {
     <ScrollView style={styles.screen}>
       <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
+        {userId ? <FittingInvite /> : null}
         <Text accessibilityRole="header" style={styles.title}>
           {"My "}
           <Text style={styles.titleItalic}>wardrobe</Text>
