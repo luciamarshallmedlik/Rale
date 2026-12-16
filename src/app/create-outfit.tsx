@@ -30,6 +30,8 @@ export default function CreateOutfit() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [source, setSource] = useState<"mine" | "shop">("mine");
   const [added, setAdded] = useState<OutfitPiece[]>([]);
+  // A piece for sale I've tapped on the board, to buy on its own instead of the whole outfit.
+  const [picked, setPicked] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,11 +61,15 @@ export default function CreateOutfit() {
 
   const { start, mine, shop } = loaded.choices;
   const outfit = [start, ...added];
-  const buyable = forSale(outfit);
+  const pickedPiece = outfit.find((item) => item.id === picked);
+  const buyable = forSale(pickedPiece ? [pickedPiece] : outfit);
   const choices = source === "mine" ? mine : shop;
 
   function toggle(choice: OutfitPiece) {
     setSaved(false);
+    if (choice.id === picked) {
+      setPicked(null);
+    }
     setAdded((current) =>
       current.some((item) => item.id === choice.id)
         ? current.filter((item) => item.id !== choice.id)
@@ -90,10 +96,21 @@ export default function CreateOutfit() {
 
   const board = (
     <View style={[styles.boardColumn, !isWide && styles.boardColumnPhone]}>
-      <View style={styles.board}>
+      <Pressable accessible={false} onPress={() => setPicked(null)} style={styles.board}>
         {outfit.map((item, index) => (
-          <View key={item.id} style={[styles.slot, { width: isWide ? "48%" : "23%" }]}>
-            <Photo url={item.photoUrl} label={item.name} />
+          <View key={item.id} style={[styles.slot, { width: isWide ? "48%" : "23%" }, item.id === picked && styles.slotPicked]}>
+            {item.kind === "listing" && item.forSale ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Pick ${item.name}`}
+                accessibilityState={{ selected: item.id === picked }}
+                onPress={() => setPicked(item.id === picked ? null : item.id)}
+              >
+                <Photo url={item.photoUrl} label={item.name} />
+              </Pressable>
+            ) : (
+              <Photo url={item.photoUrl} label={item.name} />
+            )}
             {index === 0 ? (
               <Text style={styles.thisPiece} numberOfLines={1}>
                 This piece
@@ -108,7 +125,7 @@ export default function CreateOutfit() {
         {Array.from({ length: MAX_ADDED - added.length }, (_, index) => (
           <View key={`empty-${index}`} style={[styles.slot, styles.empty, { width: isWide ? "48%" : "23%" }]} />
         ))}
-      </View>
+      </Pressable>
       <View style={isWide ? styles.actions : styles.actionsPhone}>
         {buyable.ids.length > 0 ? (
           <View style={styles.action}>
@@ -308,6 +325,7 @@ const styles = StyleSheet.create({
   boardColumnPhone: { width: "100%" },
   board: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, padding: 10, borderRadius: 14, backgroundColor: colors.background },
   slot: { aspectRatio: 3 / 4, borderRadius: 10, overflow: "hidden" },
+  slotPicked: { borderWidth: 3, borderColor: colors.highlight },
   empty: { borderWidth: 1, borderStyle: "dashed", borderColor: "#BDB5A8" },
   photo: { width: "100%", aspectRatio: 3 / 4, borderRadius: 10, backgroundColor: colors.placeholder },
   noPhoto: { backgroundColor: colors.placeholder },

@@ -112,6 +112,25 @@ test("I can put every piece for sale in my bag at once", async () => {
   expect(await screen.findByRole("button", { name: "Added to bag · view bag" })).toBeOnTheScreen();
 });
 
+test("tapping a piece for sale in the outfit picks just that one to buy, and tapping it again goes back to all", async () => {
+  await render(<CreateOutfit />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Add Jeans" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Shop" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Add Leather bag" }));
+  expect(screen.queryByRole("button", { name: "Pick Jeans" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Pick Leather bag" }));
+  expect(screen.getByRole("button", { name: "Pick Leather bag", selected: true })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Add 2 to bag · £60" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Pick Leather bag" }));
+  expect(screen.getByRole("button", { name: "Add 2 to bag · £60" })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Pick Leather bag" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Add 1 to bag · £42" }));
+  expect(addToBag).toHaveBeenCalledTimes(1);
+  expect(addToBag).toHaveBeenCalledWith("bag-id");
+});
+
 test("starting from my wardrobe, there's nothing to buy until I add a listing", async () => {
   mockParams = { piece: "jeans" };
   await render(<CreateOutfit />);
