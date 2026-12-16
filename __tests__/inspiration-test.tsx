@@ -178,3 +178,16 @@ test("For you, Following and Your uploads sit between the search and Creators", 
   expect(search).toBeLessThan(forYou);
   expect(forYou).toBeLessThan(creators);
 });
+
+test("Creators shows on For you and Following, but not on Your uploads or Saved", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, guide] });
+  await render(<Inspiration />);
+  expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
+
+  for (const tab of ["Your uploads", "Saved"]) {
+    await fireEvent.press(screen.getByRole("tab", { name: tab }));
+    expect(screen.queryByRole("header", { name: "Creators" })).toBeNull();
+  }
+  await fireEvent.press(screen.getByRole("tab", { name: "Following" }));
+  expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
+});

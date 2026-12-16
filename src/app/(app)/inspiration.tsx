@@ -110,7 +110,8 @@ export default function Inspiration() {
           ))}
         </ScrollView>
         <CampaignBanner />
-        {creators.length > 0 ? (
+        {/* Creators belongs with the feeds of other people's posts, not my own uploads or saves. */}
+        {creators.length > 0 && (tab === "for_you" || tab === "following") ? (
           <View style={styles.creators}>
             <Pressable accessibilityRole="link" accessibilityLabel="All creators" onPress={() => router.push("/creators")} style={styles.creatorsLink}>
               <SectionHeading plain="Creators" />
