@@ -203,3 +203,13 @@ test("Your uploads has a New post button; the other tabs don't", async () => {
 
   expect(router.push).toHaveBeenCalledWith("/new-post");
 });
+
+test("an empty Your uploads shows only the New post button, with no empty message", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
+  await render(<Inspiration />);
+
+  await fireEvent.press(screen.getByRole("tab", { name: "Your uploads" }));
+
+  expect(await screen.findByRole("button", { name: "New post" })).toBeOnTheScreen();
+  expect(screen.queryByText("Your posts will appear here.")).toBeNull();
+});

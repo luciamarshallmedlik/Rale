@@ -29,11 +29,14 @@ import { useSession } from "@/lib/session";
 type FeedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: FeedItem[] };
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
+// With no uploads yet, New post sits this far down the screen, about the middle of the space under the filters.
+const MIDDLE_OF_EMPTY_SPACE = 0.16;
 
 /** P7: For you, Following, Your uploads and Saved under the search, then creators (opening the full list), Following, Your uploads and Saved, filtered by type. D2: search posts. W1: the Fitting invitation. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
-  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
+  const { width, height } = useWindowDimensions();
+  const isWide = width >= WIDE_SCREEN;
   const [tab, setTab] = useState<FeedTab>("for_you");
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
@@ -136,23 +139,29 @@ export default function Inspiration() {
           </View>
         ) : null}
         {tab === "uploads" && !searched ? (
+          // With no posts yet it sits in the middle of the empty space; with posts, at the top of them.
+          <View style={feed.status === "loaded" && items.length === 0 && { paddingTop: height * MIDDLE_OF_EMPTY_SPACE }}>
           <Pressable accessibilityRole="button" accessibilityLabel="New post" onPress={() => router.push("/new-post")} style={styles.newPost}>
             <View style={styles.newPostPlus}>
               <Icon name="plus" size={20} color={colors.ink} />
             </View>
             <Text style={styles.newPostText}>New post</Text>
           </Pressable>
+          </View>
         ) : null}
         {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {feed.status === "error" ? <FormError message={feed.message} /> : null}
-        {feed.status === "loaded" && items.length === 0 ? <Text style={[styles.empty, tab === "uploads" && !searched && styles.emptyCentred]}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text> : null}
+        {feed.status === "loaded" && items.length === 0 && (searched || emptyMessage(tab, filter)) ? (
+          <Text style={styles.empty}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text>
+        ) : null}
         {items.length > 0 ? <FeedGrid items={items} savedIds={NO_SAVED} onToggleSave={() => undefined} /> : null}
       </View>
     </ScrollView>
   );
 }
 
-function emptyMessage(tab: FeedTab, filter: FeedFilter): string {
+/** Your uploads with nothing in it says nothing: the New post button is there instead. */
+function emptyMessage(tab: FeedTab, filter: FeedFilter): string | null {
   if (filter !== "all") {
     return "Nothing of this kind here yet.";
   }
@@ -160,7 +169,7 @@ function emptyMessage(tab: FeedTab, filter: FeedFilter): string {
     case "following":
       return "Follow people to see their posts here.";
     case "uploads":
-      return "Your posts will appear here.";
+      return null;
     case "saved":
       return "Posts you save to References appear here.";
     case "for_you":
@@ -204,16 +213,12 @@ const styles = StyleSheet.create({
   filters: {
     gap: 8,
   },
-  // A rounded square in the middle of where my posts show, like the New occasion tile on Shop.
+  // An olive plus with New post under it, in the middle of where my posts show.
   newPost: {
     alignSelf: "center",
-    width: 168,
-    aspectRatio: 1,
     alignItems: "center",
-    justifyContent: "center",
     gap: 10,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
+    paddingVertical: 24,
   },
   newPostPlus: {
     width: 44,
@@ -223,7 +228,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.highlight,
   },
-  emptyCentred: { textAlign: "center" },
   newPostText: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
   creatorsLink: {
     flexDirection: "row",
