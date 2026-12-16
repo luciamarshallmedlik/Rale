@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
@@ -44,6 +45,7 @@ const SUMMARY = STEPS.length + 1;
 
 /** W1: the Fitting, the prototype's short style quiz. Answers save as I go, and I can change them any time. */
 export default function Fitting() {
+  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(INTRO);
   const [answers, setAnswers] = useState<FittingAnswers>({});
@@ -126,7 +128,8 @@ export default function Fitting() {
         {step === SUMMARY && suggesting.status === "done" ? <AskToPublish /> : null}
         <FormError message={error} />
       </ScrollView>
-      <View style={styles.footer}>
+      {/* Keeps the buttons clear of the iPhone's home bar. */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
         {step === INTRO ? (
           <>
             <Button label="Start" onPress={() => moveTo(1)} />
