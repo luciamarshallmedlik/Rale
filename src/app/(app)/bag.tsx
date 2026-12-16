@@ -100,14 +100,16 @@ export default function Bag() {
                 <Text style={styles.note}>Check out one seller at a time. Pieces from the same seller share postage.</Text>
               ) : (
                 <>
-                  <View style={styles.card}>
+                  <View style={[styles.card, styles.emptyCard]}>
                     <Text style={styles.empty}>Your bag is empty</Text>
                     <Text style={styles.small}>Pieces you add show here, grouped by seller so they share postage.</Text>
                     <Link href="/shop" style={styles.link}>
                       Go to Shop
                     </Link>
                   </View>
-                  <ExampleTag inline />
+                  <View style={styles.exampleStart}>
+                    <ExampleTag inline />
+                  </View>
                   <ExampleBag />
                 </>
               )}
@@ -358,9 +360,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    gap: 16,
+    gap: 20,
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 24,
     paddingBottom: 32,
   },
   contentWide: {
@@ -398,6 +400,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 28,
   },
+  exampleStart: { marginTop: 14 },
+  emptyCard: { gap: 8 },
   list: {
     flex: 1,
     gap: 10,
