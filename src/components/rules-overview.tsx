@@ -2,6 +2,8 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
+import { EXAMPLE_OPACITY } from "@/components/example-tag";
+import { EXAMPLE_NEVERS, EXAMPLE_RULE_PHOTOS, EXAMPLE_SWATCHES } from "@/constants/examples";
 import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import type { FittingAnswers } from "@/lib/fitting";
 import { groupPhotos, likedLooks } from "@/lib/rule-pictures";
@@ -46,7 +48,7 @@ export function RulesOverview({ rules, styleTags, photos, answers, suggestLabel,
   );
 
   const lead = (
-    <View style={[styles.lead, isWide ? styles.leadWide : null]}>
+    <View style={[styles.lead, isWide ? styles.leadWide : styles.leadPhone]}>
       <View style={styles.leadTop}>
         <Text style={[styles.headline, !isWide && styles.headlinePhone]}>{headline(styleTags)}</Text>
         <View style={styles.leadActions}>
@@ -65,7 +67,7 @@ export function RulesOverview({ rules, styleTags, photos, answers, suggestLabel,
         </View>
       </View>
       {palette.length > 0 ? (
-        <View style={styles.palette}>
+        <View style={[styles.palette, !isWide && styles.palettePhone]}>
           {palette.slice(0, 6).map((rule) => (
             <View key={rule.id} style={[styles.paletteSwatch, { backgroundColor: rule.swatch ?? colors.placeholder }]}>
               <Text style={[styles.paletteName, { color: isDark(rule.swatch) ? colors.background : colors.ink }]} numberOfLines={1}>
@@ -120,7 +122,44 @@ function isDark(hex: string | null): boolean {
 
 type GroupCardProps = { group: RuleGroup; rules: StyleRule[]; answers: FittingAnswers; onOpen: (group: RuleGroup) => void; style?: object };
 
+/** Before a group has anything, its card shows faded example slots in the prototype's layout, ready for photos. */
+function ExampleMedia({ group }: { group: RuleGroup }) {
+  if (group === "Nevers") {
+    return (
+      <View style={[styles.preview, { opacity: EXAMPLE_OPACITY }]}>
+        {EXAMPLE_NEVERS.map((never) => (
+          <View key={never} style={styles.previewRow}>
+            <Text style={styles.cross}>×</Text>
+            <Text style={styles.previewText} numberOfLines={2}>
+              {never}
+            </Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
+  if (group === "Colours") {
+    return (
+      <View style={[styles.swatches, { opacity: EXAMPLE_OPACITY }]}>
+        {EXAMPLE_SWATCHES.map((swatch) => (
+          <View key={swatch} style={[styles.swatch, { backgroundColor: swatch }]} />
+        ))}
+      </View>
+    );
+  }
+  return (
+    <View testID="example-slots" style={[styles.media, { opacity: EXAMPLE_OPACITY }]}>
+      {EXAMPLE_RULE_PHOTOS[group].map((photo, index) => (
+        <View key={index} style={[styles.mediaPhoto, styles.slot]}>
+          {photo ? <Image source={photo} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const waiting = rules.filter((rule) => rule.suggested).length;
   const swatches = group === "Colours" ? rules.filter((rule) => rule.swatch).slice(0, 4) : [];
   const photos = groupPhotos(group, rules, answers).slice(0, SHOWN[group]);
@@ -143,9 +182,10 @@ function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
             <Image key={index} testID="group-photo" source={photo} contentFit="cover" style={styles.mediaPhoto} />
           ))}
         </View>
+      ) : rules.length === 0 ? (
+        <ExampleMedia group={group} />
       ) : (
         <View style={styles.preview}>
-          {rules.length === 0 ? <Text style={styles.nothing}>Nothing yet</Text> : null}
           {rules.slice(0, 3).map((rule) => (
             <View key={rule.id} style={styles.previewRow}>
               {group === "Nevers" ? <Text style={styles.cross}>×</Text> : null}
@@ -156,8 +196,8 @@ function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
           ))}
         </View>
       )}
-      <View style={styles.cardFoot}>
-        <Text style={styles.cardName}>{group}</Text>
+      <View style={[styles.cardFoot, !isWide && styles.cardFootPhone]}>
+        <Text style={[styles.cardName, !isWide && styles.cardNamePhone]}>{group}</Text>
         {waiting > 0 ? <Text style={styles.waiting}>{waiting} suggested</Text> : null}
       </View>
     </Pressable>
@@ -167,15 +207,17 @@ function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
 const styles = StyleSheet.create({
   wide: { gap: GAP },
   wideRow: { flexDirection: "row", gap: GAP },
-  phone: { gap: GAP },
-  phoneGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: GAP },
-  phoneHalf: { width: "48.5%", height: 190 },
-  phoneFull: { width: "100%", height: 190 },
+  // The prototype's phone grid: 170 high cards, 8 apart.
+  phone: { gap: 8 },
+  phoneGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
+  phoneHalf: { width: "48.8%", height: 170, borderRadius: 16 },
+  phoneFull: { width: "100%", height: 170, borderRadius: 16 },
   lead: { justifyContent: "space-between", gap: 14, padding: 24, borderRadius: 20, backgroundColor: colors.surface },
   leadWide: { flex: 2, height: CARD_HEIGHT * 2 + GAP },
   leadTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
   headline: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 78, color: colors.ink },
-  headlinePhone: { fontSize: 44, lineHeight: 42 },
+  headlinePhone: { fontSize: 40, lineHeight: 44 },
+  leadPhone: { padding: 16, borderRadius: 16 },
   leadActions: { alignItems: "flex-end", gap: 8 },
   outline: {
     minHeight: 36,
@@ -189,6 +231,7 @@ const styles = StyleSheet.create({
   filled: { backgroundColor: colors.ink },
   filledText: { color: colors.background },
   palette: { flexDirection: "row", height: 70, borderRadius: 14, overflow: "hidden" },
+  palettePhone: { height: 44 },
   paletteSwatch: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 8, paddingVertical: 6 },
   paletteName: { fontFamily: fonts.body, fontSize: 11 },
   photos: { flexDirection: "row", gap: 8 },
@@ -202,15 +245,18 @@ const styles = StyleSheet.create({
   swatches: { flex: 1, flexDirection: "row", flexWrap: "wrap" },
   swatch: { width: "50%", height: "50%" },
   preview: { flex: 1, gap: 8, paddingTop: 18, paddingHorizontal: 16, overflow: "hidden" },
-  nothing: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  slot: { backgroundColor: colors.placeholder },
   media: { flex: 1, flexDirection: "row", gap: 3 },
   mediaPhoto: { flex: 1, height: "100%", backgroundColor: colors.placeholder },
   previewRow: { flexDirection: "row", gap: 8 },
   cross: { marginTop: 3, fontFamily: fonts.body, fontSize: 13, color: colors.ink },
-  previewText: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },
+  previewText: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 19, color: colors.ink },
   cardFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 14 },
-  cardName: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
+  cardFootPhone: { paddingTop: 8, paddingHorizontal: 12, paddingBottom: 10 },
+  cardName: { ...italicRoom, flexShrink: 1, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
+  cardNamePhone: { fontSize: 22, lineHeight: 25 },
   waiting: {
+    flexShrink: 0,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: radius.pill,

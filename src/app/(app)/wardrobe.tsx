@@ -69,20 +69,20 @@ export default function Wardrobe() {
       <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
         {userId ? <FittingInvite /> : null}
-        <Text accessibilityRole="header" style={styles.title}>
-          {"My "}
-          <Text style={styles.titleItalic}>wardrobe</Text>
-        </Text>
-        <View style={[styles.tabRow, !isWide && styles.tabRowPhone]}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabs}>
-            {TABS.map((name) => (
-              <PillTab key={name} label={name} selected={tab === name} onPress={() => setTab(name)} />
-            ))}
-          </ScrollView>
+        <View style={styles.titleBlock}>
           <Pressable accessibilityRole="button" accessibilityLabel="Purchases" onPress={() => router.push("/purchases")} style={styles.purchases}>
             <Icon name="shop" size={16} color={colors.background} />
             <Text style={styles.purchasesLabel}>Purchases</Text>
           </Pressable>
+          <Text accessibilityRole="header" style={[styles.title, isWide && styles.titleWide]}>
+            {"My "}
+            <Text style={[styles.titleItalic, isWide && styles.titleItalicWide]}>wardrobe</Text>
+          </Text>
+        </View>
+        <View style={styles.tabs}>
+          {TABS.map((name) => (
+            <PillTab key={name} label={name} selected={tab === name} onPress={() => setTab(name)} />
+          ))}
         </View>
         <FormError message={saveError} />
         {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
@@ -121,18 +121,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { gap: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96 },
   contentWide: { ...widePage, paddingTop: 32 },
-  title: { fontFamily: fonts.body, fontSize: 44, lineHeight: 50, textTransform: "uppercase", color: colors.ink },
-  titleItalic: { fontFamily: fonts.serifItalic, fontSize: 53, textTransform: "none" },
-  tabRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  tabRowPhone: { flexDirection: "column-reverse", alignItems: "stretch" },
-  tabScroll: { flexShrink: 1 },
-  tabs: { gap: 6 },
+  // As in the prototype: Purchases sits on the right above the title, and the tabs wrap onto a second line.
+  titleBlock: { gap: 8 },
+  title: { fontFamily: fonts.body, fontSize: 28, lineHeight: 36, textTransform: "uppercase", color: colors.ink },
+  titleWide: { fontSize: 44, lineHeight: 50 },
+  titleItalic: { fontFamily: fonts.serifItalic, fontSize: 34, textTransform: "none" },
+  titleItalicWide: { fontSize: 53 },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   purchases: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-end",
     gap: 6,
-    minHeight: 42,
+    minHeight: 38,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
     backgroundColor: colors.ink,

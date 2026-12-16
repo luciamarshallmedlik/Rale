@@ -100,3 +100,17 @@ export const EXAMPLE_BAG = [
     pieces: [{ title: "Buckle clogs", size: "Size 5", price: "£24", photo: require("../../assets/images/examples/clogs.jpg") }],
   },
 ];
+
+// Faded image slots on the Wardrobe rule cards until a group has its own. One entry per slot the card shows.
+export const EXAMPLE_RULE_PHOTOS = {
+  Styles: [null, null],
+  Fits: [null],
+  Materials: [null],
+  Patterns: [null],
+  Occasions: [null, null, null],
+};
+
+// The prototype's example palette on the Colours card.
+export const EXAMPLE_SWATCHES = ["#1F2A44", "#4A2F24", "#7C7A3F", "#EDE6D3"];
+
+export const EXAMPLE_NEVERS = ["Never wear short sleeves", "Never wear yellow"];
