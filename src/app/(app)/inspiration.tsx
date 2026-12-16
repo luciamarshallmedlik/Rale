@@ -93,26 +93,17 @@ export default function Inspiration() {
     </ScrollView>
   );
 
-  // On wide screens these sit in the header bar; phones have no room there, so they head the page.
-  const createButtons = userId ? (
-    <>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={[styles.sell, isWide ? styles.sellWide : styles.sellPhone]}>
-        <Icon name="video" size={18} color={colors.surface} />
-        <Text style={styles.sellLabel} numberOfLines={2}>
-          Sell
-        </Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/new-post")} style={styles.newPost}>
-        <Text style={styles.newPostLabel}>New post</Text>
-      </Pressable>
-    </>
+  const sellButton = userId ? (
+    <Pressable accessibilityRole="button" accessibilityLabel="Sell" onPress={() => router.push("/capture")} style={styles.sell}>
+      <Icon name="video" size={16} color={colors.surface} />
+      <Text style={styles.sellLabel}>Sell</Text>
+    </Pressable>
   ) : null;
 
   return (
     <ScrollView style={styles.screen}>
-      <PageHeader actions={isWide ? createButtons : undefined} />
+      <PageHeader actions={sellButton} />
       <View style={[styles.content, isWide && styles.contentWide]}>
-        {isWide || !createButtons ? null : <View style={styles.titleRow}>{createButtons}</View>}
         <CampaignBanner />
         {userId ? <FittingInvite /> : null}
         {creators.length > 0 ? (
@@ -197,46 +188,20 @@ const styles = StyleSheet.create({
   },
   contentWide: widePage,
 
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
   sell: {
-    minHeight: 42,
+    minHeight: 36,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     backgroundColor: colors.cobalt,
   },
-  sellPhone: {
-    flex: 1,
-  },
-  sellWide: {
-    paddingHorizontal: 18,
-  },
   sellLabel: {
-    flexShrink: 1,
-    textAlign: "center",
     fontFamily: fonts.body,
     fontSize: 14,
     color: colors.surface,
-  },
-  newPost: {
-    minHeight: 42,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    backgroundColor: colors.ink,
-  },
-  newPostLabel: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.background,
   },
   filtersRowWide: {
     flexDirection: "row",
