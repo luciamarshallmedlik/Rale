@@ -1,10 +1,11 @@
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { Grid } from "@/components/grid";
+import { Icon } from "@/components/icon";
 import { EXAMPLE_WARDROBE } from "@/constants/examples";
 import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
@@ -23,6 +24,11 @@ function explain({ counted, leftOut }: WardrobeValue): string {
 
 const openPieces = () => router.push("/wardrobe?tab=Pieces");
 
+const WIDE_COLUMNS = 6;
+// As in the prototype's phone Sell page: tiles a third of the band wide, in a row that scrolls sideways.
+const BAND_EDGE = 32;
+const PHONE_TILE_SHARE = 0.34;
+
 type Props = { userId: string; inDemand: string[]; isWide: boolean };
 
 /**
@@ -33,6 +39,7 @@ export function WardrobeValueCard({ userId, inDemand, isWide }: Props) {
   const [value, setValue] = useState<WardrobeValue | null>(null);
   const [saved, setSaved] = useState<WardrobePiece[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const windowWidth = useWindowDimensions().width;
 
   useFocusEffect(
     useCallback(() => {
@@ -51,8 +58,42 @@ export function WardrobeValueCard({ userId, inDemand, isWide }: Props) {
     }, [userId]),
   );
 
-  const columns = isWide ? 6 : 3;
   const isEmpty = !value || value.counted + value.leftOut === 0;
+  const tileStyle = isWide ? undefined : { width: (windowWidth - BAND_EDGE) * PHONE_TILE_SHARE };
+  const tiles =
+    saved.length > 0
+      ? saved.slice(0, isWide ? WIDE_COLUMNS : undefined).map((piece) => (
+          <Pressable
+            key={piece.id}
+            accessibilityRole="link"
+            accessibilityLabel={piece.category ?? "Wardrobe piece"}
+            onPress={openPieces}
+            style={tileStyle}
+          >
+            <View style={styles.photo}>
+              {piece.frontPhotoUrl ? <Image source={piece.frontPhotoUrl} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
+              {piece.category && inDemand.includes(piece.category) ? <HighDemand /> : null}
+            </View>
+          </Pressable>
+        ))
+      : EXAMPLE_WARDROBE.slice(0, isWide ? WIDE_COLUMNS : undefined).map((example) => (
+          <View
+            key={example.title}
+            style={[tileStyle, { opacity: EXAMPLE_OPACITY }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View style={styles.photo}>
+              {example.photo ? <Image source={example.photo} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
+              {example.highDemand ? <HighDemand /> : null}
+              <View style={styles.add}>
+                <Icon name="plus" size={16} color={colors.surface} />
+              </View>
+            </View>
+            <Text style={styles.price}>{example.price}</Text>
+          </View>
+        ));
+
   return (
     <View style={[styles.band, isWide && styles.bandWide]}>
       <View style={[styles.top, isWide && styles.topWide]}>
@@ -76,61 +117,74 @@ export function WardrobeValueCard({ userId, inDemand, isWide }: Props) {
             <View style={styles.pill}>
               <Text style={styles.pillText}>{pieces(saved.length)} in your wardrobe</Text>
             </View>
-          ) : null}
+          ) : (
+            <ExampleTag inline />
+          )}
           <Pressable accessibilityRole="link" onPress={openPieces}>
             <Text style={styles.link}>{isEmpty ? "Film your wardrobe" : "See all"}</Text>
           </Pressable>
         </View>
       </View>
-      <Grid columns={columns} gap={14} rowGap={14}>
-        {saved.length > 0
-          ? saved.slice(0, columns).map((piece) => (
-              <Pressable key={piece.id} accessibilityRole="link" accessibilityLabel={piece.category ?? "Wardrobe piece"} onPress={openPieces}>
-                <View style={styles.photo}>
-                  {piece.frontPhotoUrl ? <Image source={piece.frontPhotoUrl} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
-                  {piece.category && inDemand.includes(piece.category) ? (
-                    <View style={styles.demand}>
-                      <Text style={styles.demandText}>High demand</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </Pressable>
-            ))
-          : EXAMPLE_WARDROBE.slice(0, columns).map((example) => (
-              <View key={example.title} style={[styles.photo, { opacity: EXAMPLE_OPACITY }]}>
-                <Image source={example.photo} contentFit="cover" style={StyleSheet.absoluteFill} />
-                <ExampleTag />
-              </View>
-            ))}
-      </Grid>
+      {isWide ? (
+        <Grid columns={WIDE_COLUMNS} gap={14} rowGap={14}>
+          {tiles}
+        </Grid>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowPhone} contentContainerStyle={styles.rowContent}>
+          {tiles}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function HighDemand() {
+  return (
+    <View style={styles.demand}>
+      <Text style={styles.demandText}>High demand</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { gap: 18, marginTop: 32, padding: 18, borderRadius: 18, backgroundColor: colors.sage },
+  band: { gap: 16, marginTop: 28, padding: 16, borderRadius: 18, backgroundColor: colors.sage },
   bandWide: { marginTop: 44, padding: 24 },
-  top: { gap: 12 },
+  top: { gap: 14 },
   topWide: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   summary: { flexShrink: 1, gap: 6 },
-  label: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
-  amount: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 48, lineHeight: 54, color: colors.ink },
+  label: { marginBottom: 4, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  // Taller than the text, so iPhones don't cut off the top of the £.
+  amount: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 64, color: colors.ink },
   amountWide: { fontSize: 84, lineHeight: 90 },
   text: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.ink },
   links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 14 },
-  pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.surface },
+  pill: { minHeight: 34, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.surface },
   pillText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   link: { fontFamily: fonts.body, fontSize: 13, color: colors.ink, textDecorationLine: "underline" },
   photo: { aspectRatio: 3 / 4, borderRadius: radius.photo, overflow: "hidden", backgroundColor: colors.placeholder },
+  rowPhone: { marginHorizontal: -16 },
+  rowContent: { gap: 8, paddingHorizontal: 16 },
+  price: { marginTop: 6, fontFamily: fonts.body, fontSize: 14, color: colors.ink },
+  add: {
+    position: "absolute",
+    right: 6,
+    bottom: 6,
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
   demand: {
     position: "absolute",
-    top: 8,
-    left: 8,
+    top: 6,
+    left: 6,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: radius.pill,
     backgroundColor: colors.highlight,
   },
-  demandText: { fontFamily: fonts.body, fontSize: 11, color: colors.ink },
+  demandText: { fontFamily: fonts.body, fontSize: 10, color: colors.ink },
   error: { fontFamily: fonts.body, fontSize: 13, color: colors.error },
 });

@@ -37,6 +37,7 @@ const ICONS = {
     </>
   ),
   close: <Path d="M6 6l12 12M18 6L6 18" />,
+  plus: <Path d="M12 5v14M5 12h14" />,
   mic: (
     <>
       <Rect x={9} y={3} width={6} height={11} rx={3} />

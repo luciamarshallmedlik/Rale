@@ -23,7 +23,7 @@ export function MySales({ sales }: { sales: MySale[] }) {
             {EXAMPLE_SALES.map((example, index) => (
               <View key={example.title} style={[styles.row, index > 0 && styles.rowLine]}>
                 <View style={styles.thumb}>
-                  <Image source={example.photo} contentFit="cover" style={StyleSheet.absoluteFill} />
+                  {example.photo ? <Image source={example.photo} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
                 </View>
                 <View style={styles.text}>
                   <Text numberOfLines={1} style={styles.title}>
@@ -31,7 +31,7 @@ export function MySales({ sales }: { sales: MySale[] }) {
                   </Text>
                   <Text style={styles.muted}>{example.date}</Text>
                 </View>
-                <Text style={styles.stage}>{example.stage}</Text>
+                <Text style={[styles.stage, stageColour(example.stage)]}>{example.stage}</Text>
                 <Text style={styles.price}>{example.price}</Text>
               </View>
             ))}
@@ -70,7 +70,7 @@ export function MySales({ sales }: { sales: MySale[] }) {
                   </Text>
                   <Text style={styles.muted}>{date}</Text>
                 </View>
-                <Text style={[styles.stage, stage === "To post" && styles.toPost]}>{stage}</Text>
+                <Text style={[styles.stage, stageColour(stage)]}>{stage}</Text>
                 <Text style={styles.price}>{formatPrice(sale.items_pence)}</Text>
               </Pressable>
             );
@@ -81,27 +81,36 @@ export function MySales({ sales }: { sales: MySale[] }) {
   );
 }
 
+/** As in the prototype: To post stands out in olive, Shipped is sage, everything else grey. */
+function stageColour(stage: string) {
+  if (stage === "To post") {
+    return styles.toPost;
+  }
+  return stage === "Shipped" ? styles.shipped : null;
+}
+
 // Shared with In demand now, which uses the same rows.
 export const saleRowStyles = StyleSheet.create({
   section: { gap: 14 },
-  heading: { fontFamily: fonts.body, fontSize: 22, lineHeight: 28, textTransform: "uppercase", color: colors.ink },
-  headingSerif: { fontFamily: fonts.serifItalic, fontSize: 28, textTransform: "none" },
+  heading: { fontFamily: fonts.body, fontSize: 20, lineHeight: 26, textTransform: "uppercase", color: colors.ink },
+  headingSerif: { fontFamily: fonts.serifItalic, fontSize: 25, textTransform: "none" },
   card: { paddingHorizontal: 14, paddingVertical: 2, borderRadius: 14, backgroundColor: colors.surface },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.divider },
   thumb: { width: 36, height: 48, borderRadius: 6, overflow: "hidden", backgroundColor: colors.placeholder },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: 1 },
   title: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
-  muted: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.chip },
+  muted: { fontFamily: fonts.body, fontSize: 11, color: colors.muted },
+  pill: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: "#E3DDD3" },
   price: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
 });
 
 const styles = {
   ...saleRowStyles,
   ...StyleSheet.create({
-    stage: { ...saleRowStyles.pill, overflow: "hidden", fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-    toPost: { color: colors.ink },
+    stage: { ...saleRowStyles.pill, overflow: "hidden", fontFamily: fonts.body, fontSize: 11, color: colors.ink },
+    toPost: { backgroundColor: colors.highlight },
+    shipped: { backgroundColor: colors.sage },
     note: { flexDirection: "row", alignItems: "center", gap: 8 },
   }),
 };
