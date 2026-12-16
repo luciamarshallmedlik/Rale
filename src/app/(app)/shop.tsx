@@ -250,10 +250,12 @@ export default function Shop() {
           onSelect={selectOccasion}
           onAdd={() => setCreating(true)}
         />
-        <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
-          {title}
-        </Text>
-        <View style={wide && styles.toolbarRowWide}>
+        {selected ? (
+          <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
+            {selected.name}
+          </Text>
+        ) : null}
+        <View style={wide ? styles.toolbarRowWide : styles.toolbarStack}>
           {toolbar}
           {searchBar}
         </View>
@@ -355,6 +357,7 @@ const styles = StyleSheet.create({
     lineHeight: 40,
     color: colors.ink,
   },
+  toolbarStack: { gap: 12 },
   toolbarRowWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
   searchWide: { flexBasis: 480, flexShrink: 1, minWidth: 240 },
   titleWide: {
