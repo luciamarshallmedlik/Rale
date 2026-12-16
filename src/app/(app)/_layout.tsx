@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router/js-tabs";
 import { type ColorValue, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { SellTabButton } from "@/components/sell-tab-button";
@@ -19,6 +20,7 @@ const PINNED_TO_BOTTOM = { marginTop: "auto" } as const;
 
 export default function AppLayout() {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -32,7 +34,9 @@ export default function AppLayout() {
         tabBarInactiveTintColor: colors.navInactive,
         tabBarActiveBackgroundColor: isWide ? colors.selected : undefined,
         tabBarLabelStyle: { fontFamily: fonts.body, fontSize: isWide ? 11 : 10 },
+        // On phones, tall enough that the blue Sell square has room above and below.
         tabBarStyle: {
+          ...(isWide ? null : { height: 68 + insets.bottom, paddingTop: 8 }),
           backgroundColor: colors.background,
           borderTopColor: colors.line,
           borderRightColor: colors.line,
