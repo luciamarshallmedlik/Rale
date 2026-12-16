@@ -7,6 +7,8 @@ import { photoUrl } from "@/lib/listings";
 import type { Occasion } from "@/lib/occasions";
 
 export const ALL_COVERS = "all";
+// 4:3, made 10% taller.
+const TILE_RATIO = 4 / 3 / 1.1;
 
 type OccasionTilesProps = {
   occasions: Occasion[];
@@ -93,7 +95,7 @@ const styles = StyleSheet.create({
   collage: {
     flexDirection: "row",
     gap: 2,
-    aspectRatio: 4 / 3,
+    aspectRatio: TILE_RATIO,
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
@@ -114,7 +116,7 @@ const styles = StyleSheet.create({
   },
   // A white card like the rest of the app, with the round black add button used elsewhere.
   add: {
-    aspectRatio: 4 / 3,
+    aspectRatio: TILE_RATIO,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
@@ -130,8 +132,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   // The occasion's name, always showing under its tile, in the serif italic the page title used.
+  // Long names end in "…" about a letter short of the tile's right edge.
   name: {
     ...italicRoom,
+    marginRight: 0,
+    paddingRight: 4,
     marginTop: 6,
     fontFamily: fonts.serifItalic,
     fontSize: 18,
