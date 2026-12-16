@@ -8,7 +8,7 @@ import { avatarUrl } from "@/lib/profiles";
 
 type CreatorRowProps = { creators: Creator[] };
 
-/** A row of creators as tall photo cards with their name underneath, each opening their page. */
+/** A row of creators as square photo cards with their name underneath, each opening their page. */
 export function CreatorRow({ creators }: CreatorRowProps) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   return (
@@ -53,8 +53,9 @@ const styles = StyleSheet.create({
   cardPhone: {
     width: 150,
   },
+  // Square, so the row takes less height than a portrait card.
   photo: {
-    aspectRatio: 3 / 4,
+    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.input,
