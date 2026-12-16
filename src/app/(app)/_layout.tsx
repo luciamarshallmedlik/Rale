@@ -39,8 +39,8 @@ export default function AppLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="inspiration" options={{ title: "Inspiration", tabBarIcon: tabIcon("inspiration") }} />
       <Tabs.Screen name="shop" options={{ title: "Shop", tabBarIcon: tabIcon("shop") }} />
+      <Tabs.Screen name="inspiration" options={{ title: "Inspiration", tabBarIcon: tabIcon("inspiration") }} />
       <Tabs.Screen name="wardrobe" options={{ title: "Wardrobe", tabBarIcon: tabIcon("wardrobe") }} />
       <Tabs.Screen name="sell" options={{ title: "Sell", tabBarIcon: tabIcon("sell") }} />
       <Tabs.Screen

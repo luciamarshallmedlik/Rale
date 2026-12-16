@@ -416,7 +416,7 @@ As a user, I want to save what inspires me.
 
 **P7 [M2] Inspiration and For you**
 As a user, I want a feed of content and pieces I'll like.
-- There is no Home screen: the app opens on Inspiration, which starts with the Fitting invitation, the campaign and Creators for you (the authors of the top For you posts). The Shop starts with All and my occasions as photo tiles of pieces they match, then Delivery speed and Filters (no My rules or Saved; saved pieces are in the Wardrobe).
+- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). Inspiration starts with the Fitting invitation, the campaign and Creators for you (the authors of the top For you posts). The Shop starts with All and my occasions as photo tiles of pieces they match, then Delivery speed and Filters (no My rules or Saved; saved pieces are in the Wardrobe).
 - Inspiration is made only of posts: images, long form videos, short form videos, audio, articles and guides (gifting guides, built from a template). Pieces for sale stay in the Shop.
 - Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (images, long form, shorts, audio, articles, guides).
 - For you ranks posts with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
