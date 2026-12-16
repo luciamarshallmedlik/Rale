@@ -99,7 +99,7 @@ export default function Inspiration() {
       <Pressable accessibilityRole="button" onPress={() => router.push("/capture")} style={[styles.sell, isWide ? styles.sellWide : styles.sellPhone]}>
         <Icon name="video" size={18} color={colors.surface} />
         <Text style={styles.sellLabel} numberOfLines={2}>
-          Sell your wardrobe in one upload
+          Sell
         </Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push("/new-post")} style={styles.newPost}>

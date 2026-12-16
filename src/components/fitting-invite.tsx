@@ -42,7 +42,7 @@ export function FittingInvite() {
       <Text accessibilityRole="header" style={styles.title}>
         The Fitting
       </Text>
-      <Text style={styles.text}>Seven short chapters about your style. Your answers set up your first wardrobe rules.</Text>
+      <Text style={styles.text}>Learn how to shop for your style</Text>
       <FormError message={error} />
       <View style={styles.row}>
         <View style={styles.half}>
