@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, italicRoom, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -70,7 +70,6 @@ export default function Shop() {
 
   const selected = occasions.find((occasion) => occasion.id === selectedId) ?? null;
   const filters = selected ? selected.filters : allFilters;
-  const title = selected ? selected.name : "All";
   const looksFor = selected ? selected.looksFor : NO_TERMS;
   const signals = loadedSignals && loadedSignals.occasionId === selectedId ? loadedSignals.list : [];
   const request = JSON.stringify({ feedFilters: withSearch(filters, searched), looksFor });
@@ -250,9 +249,6 @@ export default function Shop() {
           onSelect={selectOccasion}
           onAdd={() => setCreating(true)}
         />
-        <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
-          {title}
-        </Text>
         {toolbar}
         {openPanel === "delivery" ? (
           <DeliveryPanel
@@ -343,17 +339,6 @@ const styles = StyleSheet.create({
     gap: 18,
     paddingTop: 32,
     paddingBottom: 96,
-  },
-  title: {
-    ...italicRoom,
-    fontFamily: fonts.serifItalic,
-    fontSize: 28,
-    lineHeight: 32,
-    color: colors.ink,
-  },
-  titleWide: {
-    fontSize: 40,
-    lineHeight: 46,
   },
   loading: {
     marginTop: 32,

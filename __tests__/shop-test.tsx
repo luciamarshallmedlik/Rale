@@ -72,7 +72,7 @@ test("the Shop shows each piece with its price, size and fastest delivery", asyn
   expect(await screen.findByText("Frill collar pink blouse")).toBeOnTheScreen();
   expect(screen.getByText("£10")).toBeOnTheScreen();
   expect(screen.getByText("Size 12 · Next day")).toBeOnTheScreen();
-  expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
   expect(screen.getAllByText("All")).toHaveLength(1);
   expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
   expect(search).toHaveBeenCalledWith(NO_FILTERS, []);
@@ -175,7 +175,7 @@ test("choosing an occasion shows pieces that match its own filters", async () =>
 
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
 
-  expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Work", selected: true })).toBeOnTheScreen();
   expect(screen.getByLabelText("Search")).toBeOnTheScreen();
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
 });
@@ -185,7 +185,7 @@ test("a link to an occasion opens it", async () => {
   occasions.mockResolvedValue({ ok: true, value: [work] });
   await render(<Shop />);
 
-  expect(await screen.findByRole("header", { name: "Work" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Work", selected: true })).toBeOnTheScreen();
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
 });
 
@@ -201,7 +201,7 @@ test("I can create an occasion and it opens straight away", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
   expect(createPlannedOccasion).toHaveBeenCalledWith("Bella’s 30th", NO_FILTERS, "");
-  expect(await screen.findByRole("header", { name: "Bella’s 30th" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Bella’s 30th", selected: true })).toBeOnTheScreen();
 });
 
 test("an occasion needs a name, and a duplicate name is explained", async () => {
@@ -282,13 +282,13 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
   await render(<Shop />);
 
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
-  expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Work", selected: true })).toBeOnTheScreen();
   expect(screen.getAllByText("Work")).toHaveLength(1);
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
   expect(getOccasionCovers).toHaveBeenLastCalledWith([expect.objectContaining({ id: "all", filters: NO_FILTERS }), work]);
 
   await fireEvent.press(screen.getByRole("button", { name: "Work" }));
-  expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "New occasion" })).toBeOnTheScreen();
 });
 
@@ -313,7 +313,7 @@ test("a new occasion has a name and categories to tap but no description box, an
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
   expect(createPlannedOccasion).toHaveBeenCalledWith("Cycling weekend", NO_FILTERS, "tops");
-  expect(await screen.findByRole("header", { name: "Cycling weekend" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Cycling weekend", selected: true })).toBeOnTheScreen();
   await waitFor(() => expect(search).toHaveBeenLastCalledWith(NO_FILTERS, ["padded shorts", "jersey"]));
 });
 
@@ -328,7 +328,7 @@ test("if Claude can't plan the occasion, it still opens and says why it shows ev
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Hen do");
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
-  expect(await screen.findByRole("header", { name: "Hen do" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Hen do", selected: true })).toBeOnTheScreen();
   expect(screen.getByRole("alert")).toHaveTextContent(/^Your occasion is saved, but we couldn’t work out what to look for/);
 });
 

@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { Icon } from "@/components/icon";
-import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import { photoUrl } from "@/lib/listings";
 import type { Occasion } from "@/lib/occasions";
 
@@ -16,7 +16,7 @@ type OccasionTilesProps = {
   onAdd: () => void;
 };
 
-/** As in the prototype: All and my occasions as photo tiles of pieces they match, then New occasion. */
+/** All and my occasions as photo tiles of pieces they match, each with its name underneath, then New occasion. */
 export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }: OccasionTilesProps) {
   const width = useWindowDimensions().width >= WIDE_SCREEN ? 184 : 128;
   return (
@@ -72,6 +72,9 @@ function Tile({ label, photos, width, selected, onPress }: TileProps) {
         onPress={onPress}
       >
         <Collage photos={photos} style={selected && styles.selected} />
+        <Text style={styles.name} numberOfLines={1}>
+          {label}
+        </Text>
       </Pressable>
     </View>
   );
@@ -125,6 +128,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.pill,
     backgroundColor: colors.ink,
+  },
+  // The occasion's name, always showing under its tile, in the serif italic the page title used.
+  name: {
+    ...italicRoom,
+    marginTop: 6,
+    fontFamily: fonts.serifItalic,
+    fontSize: 18,
+    lineHeight: 22,
+    color: colors.ink,
   },
   label: {
     fontFamily: fonts.body,
