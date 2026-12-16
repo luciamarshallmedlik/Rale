@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
+import { Chip } from "@/components/chip";
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { deliveryLabel, type DeliverySpeed } from "@/lib/listings";
@@ -69,11 +70,20 @@ const DELIVERY_CHOICES: { speed: DeliverySpeed | null; label: string; hint: stri
 
 type DeliveryPanelProps = { selected: DeliverySpeed | null; onSelect: (speed: DeliverySpeed | null) => void };
 
-/** Three cards side by side on wide screens; on phones, a slim list with one line per choice. */
+/** Three cards side by side on wide screens; on phones, a row of chips like Inspiration's filters. */
 export function DeliveryPanel({ selected, onSelect }: DeliveryPanelProps) {
   const wide = useWindowDimensions().width >= WIDE_SCREEN;
+  if (!wide) {
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {DELIVERY_CHOICES.map((choice) => (
+          <Chip key={choice.label} label={choice.label} selected={choice.speed === selected} onPress={() => onSelect(choice.speed)} />
+        ))}
+      </ScrollView>
+    );
+  }
   return (
-    <View style={wide ? [styles.panel, styles.deliveryRow] : [styles.panel, styles.panelPhone]}>
+    <View style={[styles.panel, styles.deliveryRow]}>
       {DELIVERY_CHOICES.map((choice) => {
         const isSelected = choice.speed === selected;
         return (
@@ -82,7 +92,7 @@ export function DeliveryPanel({ selected, onSelect }: DeliveryPanelProps) {
             accessibilityRole="button"
             accessibilityState={{ selected: isSelected }}
             onPress={() => onSelect(choice.speed)}
-            style={[wide ? styles.card : styles.line, isSelected && styles.cardSelected]}
+            style={[styles.card, isSelected && styles.cardSelected]}
           >
             <Text style={[styles.cardLabel, isSelected && styles.selectedText]}>{choice.label}</Text>
             <Text style={[styles.cardHint, isSelected && styles.selectedText]}>{choice.hint}</Text>
@@ -133,16 +143,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   panel: panelStyle,
-  panelPhone: { gap: 4, padding: 6 },
-  line: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
-  },
+  chips: { gap: 8 },
   deliveryRow: {
     flexDirection: "row",
     gap: 8,
