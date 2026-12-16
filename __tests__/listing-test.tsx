@@ -56,7 +56,7 @@ jest.mock("@/lib/rules", () => ({ getRules: jest.fn() }));
 jest.mock("@/lib/occasions", () => ({ getOccasions: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: mockUserId } } }) }));
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: "blouse-id" }),
 }));
 
@@ -271,4 +271,13 @@ test("from a listing for sale I can create an outfit", async () => {
 
   await fireEvent.press(await screen.findByRole("link", { name: "Create an outfit" }));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { listing: "blouse-id" } });
+});
+
+test("a piece's page has a Back button at the top that goes back", async () => {
+  jest.mocked(getListing).mockResolvedValue({ ok: true, value: blouse });
+  await render(<ListingScreen />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
+
+  expect(router.back).toHaveBeenCalled();
 });

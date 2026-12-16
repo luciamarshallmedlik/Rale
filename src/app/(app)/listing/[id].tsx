@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddToBag } from "@/components/add-to-bag";
 import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
+import { PageHeader } from "@/components/page-header";
 import { FitCheckPanel } from "@/components/fit-check";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
@@ -88,10 +89,9 @@ export default function ListingScreen() {
   const sellerFirstName = listing.seller?.display_name.split(" ")[0];
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, isWide && styles.contentWide, { paddingTop: insets.top + (isWide ? 24 : 8) }]}
-    >
+    <View style={styles.screen}>
+      <PageHeader showBack />
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, isWide && styles.contentWide, { paddingTop: isWide ? 24 : 8 }]}>
       <Text style={styles.breadcrumb}>
         <Text accessibilityRole="link" onPress={() => router.push("/shop")}>
           Shop
@@ -184,7 +184,8 @@ export default function ListingScreen() {
         </View>
       </View>
       {similar.length > 0 ? <MoreLikeThis listings={similar} wide={isWide} /> : null}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -292,8 +293,8 @@ const styles = StyleSheet.create({
   title: {
     marginTop: 12,
     fontFamily: fonts.body,
-    fontSize: 34,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 28,
     textTransform: "uppercase",
     color: colors.ink,
   },
