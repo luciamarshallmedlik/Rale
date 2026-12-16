@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
+import { Grid } from "@/components/grid";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { colors, fonts, italicRoom, WIDE_SCREEN, widePage } from "@/constants/theme";
@@ -14,7 +15,7 @@ import { useSession } from "@/lib/session";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; creators: Creator[] };
 
-/** Every creator on RALE in one long list, opened from Creators on Inspiration, with a search at the top. */
+/** Every creator on RALE as a grid of photos, opened from Creators on Inspiration, with a search at the top. */
 export default function Creators() {
   const userId = useSession().session?.user.id;
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
@@ -49,14 +50,13 @@ export default function Creators() {
         {state.status === "loaded" && shown.length === 0 ? (
           <Text style={styles.empty}>{query.trim() ? "No creators match that search." : "No creators yet. Check back soon."}</Text>
         ) : null}
-        <View>
-          {shown.map((creator, index) => (
+        <Grid columns={isWide ? 5 : 2} gap={10} rowGap={18}>
+          {shown.map((creator) => (
             <Pressable
               key={creator.id}
               accessibilityRole="link"
               accessibilityLabel={creator.display_name}
               onPress={() => router.push(`/profile/${creator.username}`)}
-              style={[styles.row, index > 0 && styles.rowLine]}
             >
               <View style={styles.photo}>
                 {creator.avatar_path ? (
@@ -65,17 +65,12 @@ export default function Creators() {
                   <Text style={styles.initial}>{creator.display_name.slice(0, 1).toUpperCase()}</Text>
                 )}
               </View>
-              <View style={styles.names}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {creator.display_name}
-                </Text>
-                <Text style={styles.username} numberOfLines={1}>
-                  @{creator.username}
-                </Text>
-              </View>
+              <Text style={styles.name} numberOfLines={1}>
+                {creator.display_name}
+              </Text>
             </Pressable>
           ))}
-        </View>
+        </Grid>
       </View>
     </ScrollView>
   );
@@ -87,19 +82,15 @@ const styles = StyleSheet.create({
   contentWide: { ...widePage, paddingTop: 32 },
   title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 34, lineHeight: 40, color: colors.ink },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10 },
-  rowLine: { borderTopWidth: 1, borderTopColor: colors.divider },
+  // Big photos and just the name, so the page reads as a wall of people rather than a list.
   photo: {
-    width: 56,
-    height: 56,
+    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
   },
-  initial: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 26, color: colors.muted },
-  names: { flex: 1, gap: 2 },
-  name: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 26, color: colors.ink },
-  username: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  initial: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 56, color: colors.muted },
+  name: { ...italicRoom, marginTop: 8, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 26, color: colors.ink },
 });
