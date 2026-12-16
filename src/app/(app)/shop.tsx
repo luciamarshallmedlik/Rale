@@ -250,11 +250,9 @@ export default function Shop() {
           onSelect={selectOccasion}
           onAdd={() => setCreating(true)}
         />
-        {selected ? (
-          <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
-            {selected.name}
-          </Text>
-        ) : null}
+        <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
+          {title}
+        </Text>
         <View style={wide ? styles.toolbarRowWide : styles.toolbarStack}>
           {toolbar}
           {searchBar}

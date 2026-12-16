@@ -20,7 +20,7 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }
   const width = useWindowDimensions().width >= WIDE_SCREEN ? 184 : 128;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, width > 128 && styles.rowWide]}>
-      <Tile label="All" photos={covers[ALL_COVERS] ?? []} width={width} selected={selectedId === null} onPress={() => onSelect(null)} />
+      <Tile label="All" named={false} photos={covers[ALL_COVERS] ?? []} width={width} selected={selectedId === null} onPress={() => onSelect(null)} />
       {occasions.map((occasion) => (
         <Tile
           key={occasion.id}
@@ -38,7 +38,8 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }
   );
 }
 
-type TileProps = { label: string; photos: string[]; width: number; selected: boolean; onPress: () => void };
+/** `named`: whether the name shows under the photos. All has none, since the page heading already says All. */
+type TileProps = { label: string; named?: boolean; photos: string[]; width: number; selected: boolean; onPress: () => void };
 
 /** Three photos of pieces an occasion matches: a big one and two small, as in the prototype. */
 export function Collage({ photos, style }: { photos: string[]; style?: StyleProp<ViewStyle> }) {
@@ -58,7 +59,7 @@ export function Collage({ photos, style }: { photos: string[]; style?: StyleProp
   );
 }
 
-function Tile({ label, photos, width, selected, onPress }: TileProps) {
+function Tile({ label, named = true, photos, width, selected, onPress }: TileProps) {
   return (
     <View style={{ width }}>
       <Pressable
@@ -68,9 +69,11 @@ function Tile({ label, photos, width, selected, onPress }: TileProps) {
         onPress={onPress}
       >
         <Collage photos={photos} style={selected && styles.selected} />
-        <Text style={styles.name} numberOfLines={1}>
-          {label}
-        </Text>
+        {named ? (
+          <Text style={styles.name} numberOfLines={1}>
+            {label}
+          </Text>
+        ) : null}
       </Pressable>
     </View>
   );

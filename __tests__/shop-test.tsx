@@ -72,8 +72,9 @@ test("the Shop shows each piece with its price, size and fastest delivery", asyn
   expect(await screen.findByText("Frill collar pink blouse")).toBeOnTheScreen();
   expect(screen.getByText("£10")).toBeOnTheScreen();
   expect(screen.getByText("Size 12 · Next day")).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
+  expect(screen.getAllByText("All")).toHaveLength(1);
   expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
-  expect(screen.queryByRole("header", { name: "All" })).toBeNull();
   expect(search).toHaveBeenCalledWith(NO_FILTERS, []);
 });
 
@@ -286,8 +287,7 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
   expect(getOccasionCovers).toHaveBeenLastCalledWith([expect.objectContaining({ id: "all", filters: NO_FILTERS }), work]);
 
   await fireEvent.press(screen.getByRole("button", { name: "Work" }));
-  expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
-  expect(screen.queryByRole("header", { name: "Work" })).toBeNull();
+  expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "+ New occasion" })).toBeOnTheScreen();
 });
 
