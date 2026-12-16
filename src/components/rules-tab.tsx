@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   paletteWide: { width: 420, height: 64 },
   paletteSwatch: { flex: 1 },
   articles: { gap: 12 },
-  heading: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 52, color: colors.ink },
+  heading: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 64, color: colors.ink },
   headingWide: { fontSize: 84, lineHeight: 76 },
   rule: { gap: 4 },
   suggested: { opacity: 0.75 },

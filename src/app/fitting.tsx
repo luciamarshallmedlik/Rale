@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
   introTitle: {
     fontFamily: fonts.serifItalic,
     fontSize: 80,
-    lineHeight: 80,
+    lineHeight: 92,
     textAlign: "center",
     color: colors.ink,
   },

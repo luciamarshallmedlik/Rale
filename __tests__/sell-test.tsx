@@ -224,14 +224,21 @@ test("with no wardrobe pieces, the wardrobe band shows faded examples and no est
   expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Pieces");
 });
 
-test("before I've listed or sold anything, the sections show faded examples, never my own numbers", async () => {
+test("before I've listed or sold anything, the sections show faded examples, never my own numbers, and the phone app has no List your first piece", async () => {
   Platform.OS = "ios";
   await render(<Sell />);
 
   expect((await screen.findAllByText("Example")).length).toBeGreaterThan(0);
   expect(screen.getByText("Your sales will appear here.")).toBeOnTheScreen();
   expect(screen.queryByRole("link", { name: /Bow front top/ })).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "List your first piece" }));
+  expect(screen.queryByRole("button", { name: "List your first piece" })).toBeNull();
+});
+
+test("on the web, before I've listed anything, List your first piece opens the ways to list", async () => {
+  Platform.OS = "web";
+  await render(<Sell />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "List your first piece" }));
   expect(screen.getByText("List it all at once")).toBeOnTheScreen();
 });
 

@@ -80,12 +80,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontFamily: fonts.serifItalic,
     fontSize: 56,
-    lineHeight: 56,
+    // Taller than the text, so iPhones don't cut off the top of the £.
+    lineHeight: 68,
     color: colors.ink,
   },
   amountWide: {
     fontSize: 84,
-    lineHeight: 80,
+    lineHeight: 100,
   },
   chart: {
     flexDirection: "row",

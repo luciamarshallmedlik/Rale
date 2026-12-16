@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   words: { gap: 8 },
   wordsWide: { flex: 5 },
   number: { fontFamily: fonts.body, fontSize: 12, letterSpacing: 1.4, color: colors.muted },
-  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 38, color: colors.ink },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 44, color: colors.ink },
   titlePhone: { fontSize: 30, lineHeight: 31 },
   detail: { maxWidth: 440, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: "#3E3A35" },
   pictures: { flexDirection: "row", alignItems: "center", gap: 10 },

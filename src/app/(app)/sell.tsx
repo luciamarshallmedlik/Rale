@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     ...italicRoom,
     fontFamily: fonts.serifItalic,
     fontSize: 56,
-    lineHeight: 56,
+    lineHeight: 64,
     color: colors.ink,
   },
   draftsCountWide: {

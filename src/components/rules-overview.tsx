@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   lead: { justifyContent: "space-between", gap: 14, padding: 24, borderRadius: 20, backgroundColor: colors.surface },
   leadWide: { flex: 2, height: CARD_HEIGHT * 2 + GAP },
   leadTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  headline: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 63, color: colors.ink },
+  headline: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 78, color: colors.ink },
   headlinePhone: { fontSize: 44, lineHeight: 42 },
   leadActions: { alignItems: "flex-end", gap: 8 },
   outline: {

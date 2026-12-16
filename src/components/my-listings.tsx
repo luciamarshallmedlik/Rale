@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { Grid } from "@/components/grid";
@@ -43,9 +43,12 @@ export function MyListings({ listings, views, isWide, onListFirst }: Props) {
               </View>
             ))}
           </Grid>
-          <Pressable accessibilityRole="button" onPress={onListFirst} style={styles.action}>
-            <Text style={styles.actionText}>List your first piece</Text>
-          </Pressable>
+          {/* The phone app has the Sell button in the tab bar for this, so only the web shows it here. */}
+          {Platform.OS === "web" ? (
+            <Pressable accessibilityRole="button" onPress={onListFirst} style={styles.action}>
+              <Text style={styles.actionText}>List your first piece</Text>
+            </Pressable>
+          ) : null}
         </>
       ) : (
         <Grid columns={columns} gap={14} rowGap={24}>
