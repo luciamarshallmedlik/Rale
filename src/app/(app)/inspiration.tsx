@@ -120,6 +120,12 @@ export default function Inspiration() {
             <CreatorRow creators={creators} />
           </View>
         ) : null}
+        {tab === "uploads" && !searched ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="New post" onPress={() => router.push("/new-post")} style={styles.newPost}>
+            <Icon name="plus" size={16} color={colors.surface} />
+            <Text style={styles.newPostText}>New post</Text>
+          </Pressable>
+        ) : null}
         {filterChips}
         {searched ? (
           <View style={styles.searchedRow}>
@@ -196,6 +202,17 @@ const styles = StyleSheet.create({
   filters: {
     gap: 8,
   },
+  newPost: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
+  newPostText: { fontFamily: fonts.body, fontSize: 14, color: colors.surface },
   creatorsLink: {
     flexDirection: "row",
     alignItems: "center",

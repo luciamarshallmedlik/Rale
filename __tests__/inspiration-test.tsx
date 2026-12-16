@@ -191,3 +191,15 @@ test("Creators shows on For you and Following, but not on Your uploads or Saved"
   await fireEvent.press(screen.getByRole("tab", { name: "Following" }));
   expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
 });
+
+test("Your uploads has a New post button; the other tabs don't", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
+  await render(<Inspiration />);
+  await screen.findByRole("header", { name: "Creators" });
+  expect(screen.queryByRole("button", { name: "New post" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("tab", { name: "Your uploads" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
+
+  expect(router.push).toHaveBeenCalledWith("/new-post");
+});
