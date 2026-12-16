@@ -120,12 +120,6 @@ export default function Inspiration() {
             <CreatorRow creators={creators} />
           </View>
         ) : null}
-        {tab === "uploads" && !searched ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="New post" onPress={() => router.push("/new-post")} style={styles.newPost}>
-            <Icon name="plus" size={16} color={colors.surface} />
-            <Text style={styles.newPostText}>New post</Text>
-          </Pressable>
-        ) : null}
         {filterChips}
         {searched ? (
           <View style={styles.searchedRow}>
@@ -141,9 +135,17 @@ export default function Inspiration() {
             </Pressable>
           </View>
         ) : null}
+        {tab === "uploads" && !searched ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="New post" onPress={() => router.push("/new-post")} style={styles.newPost}>
+            <View style={styles.newPostPlus}>
+              <Icon name="plus" size={20} color={colors.ink} />
+            </View>
+            <Text style={styles.newPostText}>New post</Text>
+          </Pressable>
+        ) : null}
         {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {feed.status === "error" ? <FormError message={feed.message} /> : null}
-        {feed.status === "loaded" && items.length === 0 ? <Text style={styles.empty}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text> : null}
+        {feed.status === "loaded" && items.length === 0 ? <Text style={[styles.empty, tab === "uploads" && !searched && styles.emptyCentred]}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text> : null}
         {items.length > 0 ? <FeedGrid items={items} savedIds={NO_SAVED} onToggleSave={() => undefined} /> : null}
       </View>
     </ScrollView>
@@ -202,17 +204,27 @@ const styles = StyleSheet.create({
   filters: {
     gap: 8,
   },
+  // A rounded square in the middle of where my posts show, like the New occasion tile on Shop.
   newPost: {
-    flexDirection: "row",
-    alignSelf: "flex-start",
+    alignSelf: "center",
+    width: 168,
+    aspectRatio: 1,
     alignItems: "center",
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 18,
-    borderRadius: radius.pill,
-    backgroundColor: colors.ink,
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
   },
-  newPostText: { fontFamily: fonts.body, fontSize: 14, color: colors.surface },
+  newPostPlus: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+  },
+  emptyCentred: { textAlign: "center" },
+  newPostText: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
   creatorsLink: {
     flexDirection: "row",
     alignItems: "center",
