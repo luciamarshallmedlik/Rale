@@ -223,11 +223,10 @@ export default function Shop() {
 
   const searchBar = (
     <SearchField
-      label={`Search ${title}`}
+      label="Search"
       value={typed}
       onChangeText={(text) => (text === "" ? search("") : setTyped(text))}
       onSubmit={() => search(typed)}
-      style={wide && styles.searchWide}
     />
   );
   const toolbar = (
@@ -243,6 +242,7 @@ export default function Shop() {
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <PageHeader />
       <View style={[styles.content, wide && styles.contentWide]}>
+        {searchBar}
         <OccasionTiles
           covers={covers}
           occasions={occasions}
@@ -253,10 +253,7 @@ export default function Shop() {
         <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
           {title}
         </Text>
-        <View style={wide ? styles.toolbarRowWide : styles.toolbarStack}>
-          {toolbar}
-          {searchBar}
-        </View>
+        {toolbar}
         {openPanel === "delivery" ? (
           <DeliveryPanel
             selected={deliverySpeed}
@@ -356,14 +353,10 @@ const styles = StyleSheet.create({
     lineHeight: 40,
     color: colors.ink,
   },
-  toolbarStack: { gap: 12 },
-  toolbarRowWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
-  searchWide: { flexBasis: 480, flexShrink: 1, minWidth: 240 },
   titleWide: {
     fontSize: 52,
     lineHeight: 56,
   },
-  // Up to 360 wide, shrinking first so the buttons beside it stay visible.
   loading: {
     marginTop: 32,
   },
