@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -7,6 +7,7 @@ import { Chip } from "@/components/chip";
 import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
+import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
@@ -29,7 +30,7 @@ type FeedState = { status: "loading" } | { status: "error"; message: string } | 
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
 
-/** P7: creators for you, then For you, Following, Your uploads and Saved, filtered by type. D2: search posts. W1: the Fitting invitation. */
+/** P7: For you, Following, Your uploads and Saved under the search, then creators (opening the full list), Following, Your uploads and Saved, filtered by type. D2: search posts. W1: the Fitting invitation. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
@@ -95,13 +96,6 @@ export default function Inspiration() {
       <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
         {searchField}
-        <CampaignBanner />
-        {creators.length > 0 ? (
-          <View style={styles.creators}>
-            <SectionHeading plain="Creators" italic="for you" />
-            <CreatorRow creators={creators} />
-          </View>
-        ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
           {FEED_TABS.map((option) => (
             <Pressable
@@ -115,6 +109,16 @@ export default function Inspiration() {
             </Pressable>
           ))}
         </ScrollView>
+        <CampaignBanner />
+        {creators.length > 0 ? (
+          <View style={styles.creators}>
+            <Pressable accessibilityRole="link" accessibilityLabel="All creators" onPress={() => router.push("/creators")} style={styles.creatorsLink}>
+              <SectionHeading plain="Creators" />
+              <Icon name="arrowRight" size={20} color={colors.ink} />
+            </Pressable>
+            <CreatorRow creators={creators} />
+          </View>
+        ) : null}
         {filterChips}
         {searched ? (
           <View style={styles.searchedRow}>
@@ -190,6 +194,12 @@ const styles = StyleSheet.create({
   },
   filters: {
     gap: 8,
+  },
+  creatorsLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
   },
   creators: {
     gap: 14,

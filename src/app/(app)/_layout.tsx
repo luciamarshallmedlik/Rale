@@ -56,6 +56,7 @@ export default function AppLayout() {
         options={{ title: "Settings", tabBarIcon: tabIcon("settings"), tabBarItemStyle: isWide ? PINNED_TO_BOTTOM : NO_BUTTON }}
       />
       <Tabs.Screen name="index" options={{ tabBarItemStyle: NO_BUTTON }} />
+      <Tabs.Screen name="creators" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="profile/[username]" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="edit-profile" options={{ tabBarItemStyle: NO_BUTTON }} />
       <Tabs.Screen name="listing/[id]" options={{ tabBarItemStyle: NO_BUTTON }} />

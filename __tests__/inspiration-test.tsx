@@ -73,24 +73,28 @@ test("a feed that fails to load says so", async () => {
   expect(await screen.findByText("We couldn't load this. Check your connection and try again.")).toBeOnTheScreen();
 });
 
-test("Creators for you shows the authors of the top For you posts, leaving me out", async () => {
+test("Creators shows the authors of the top For you posts, leaving me out, and opens the full list of creators", async () => {
   const me = { ...author, id: "me", username: "me", display_name: "Me Myself" };
   const mine: FeedItem = { type: "post", post: { ...article.post, id: "m1", author: me } };
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, mine, guide] });
   await render(<Inspiration />);
 
-  expect(await screen.findByRole("header", { name: "Creators for you" })).toBeOnTheScreen();
+  expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
+  expect(screen.queryByText("for you")).toBeNull();
   expect(screen.getAllByRole("link", { name: "Hattie Blake" })).toHaveLength(1);
   expect(screen.queryByRole("link", { name: "Me Myself" })).toBeNull();
   expect(screen.queryByLabelText("Search creators")).toBeNull();
+
+  await fireEvent.press(screen.getByRole("link", { name: "All creators" }));
+  expect(router.push).toHaveBeenCalledWith("/creators");
 });
 
-test("with no posts yet, there's no Creators for you", async () => {
+test("with no posts yet, there's no Creators row", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
   await render(<Inspiration />);
 
   expect(await screen.findByText("Nothing here yet. Check back soon.")).toBeOnTheScreen();
-  expect(screen.queryByRole("header", { name: "Creators for you" })).toBeNull();
+  expect(screen.queryByRole("header", { name: "Creators" })).toBeNull();
 });
 
 test("searching Inspiration finds posts, and clearing goes back to the feed", async () => {
@@ -160,4 +164,17 @@ test("Inspiration's top bar has no Sell or New post button: Sell is in the botto
   await screen.findByText("Nothing here yet. Check back soon.");
   expect(screen.queryByRole("button", { name: "Sell" })).toBeNull();
   expect(screen.queryByText("New post")).toBeNull();
+});
+
+test("For you, Following and Your uploads sit between the search and Creators", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
+  await render(<Inspiration />);
+
+  await screen.findByRole("header", { name: "Creators" });
+  const order = screen.toJSON() ? JSON.stringify(screen.toJSON()) : "";
+  const search = order.indexOf("Search inspiration");
+  const forYou = order.indexOf('"For you"');
+  const creators = order.indexOf('"Creators"');
+  expect(search).toBeLessThan(forYou);
+  expect(forYou).toBeLessThan(creators);
 });
