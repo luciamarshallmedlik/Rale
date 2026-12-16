@@ -21,6 +21,8 @@ type OccasionNameDialogProps = {
   note?: string;
   /** D5: when given, also asks what I'm looking for, with these categories to tap in or out. */
   briefCategories?: string[];
+  /** Shows the text box for what I'm looking for. Only editing has it; creating an occasion is just the name and categories. */
+  describe?: boolean;
 };
 
 export const MAX_BRIEF_LENGTH = 200;
@@ -44,7 +46,7 @@ function splitBrief(brief: string, categories: string[]): { text: string; picked
 const joinBrief = (text: string, picked: string[]) => [...briefParts(text), ...picked.map((category) => category.toLowerCase())].join(", ");
 
 /** The prototype's "What's the occasion?" dialog, also used to rename one. */
-export function OccasionNameDialog({ title, initialName, initialBrief = "", submitLabel, onSubmit, onClose, suggestions = [], note, briefCategories }: OccasionNameDialogProps) {
+export function OccasionNameDialog({ title, initialName, initialBrief = "", submitLabel, onSubmit, onClose, suggestions = [], note, briefCategories, describe = false }: OccasionNameDialogProps) {
   const [name, setName] = useState(initialName);
   const initial = splitBrief(initialBrief, briefCategories ?? []);
   const [brief, setBrief] = useState(initial.text);
@@ -104,6 +106,7 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
           ) : null}
           {briefCategories ? (
             <>
+              {describe ? (
               <TextInput
                 accessibilityLabel="What are you looking for?"
                 placeholder="Tailored fits in neutrals"
@@ -114,6 +117,7 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
                 multiline
                 style={[styles.input, styles.briefInput]}
               />
+              ) : null}
               <View style={styles.suggestions}>
                 {briefCategories.map((category) => (
                   <Chip

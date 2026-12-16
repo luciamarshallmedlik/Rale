@@ -292,32 +292,27 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
   expect(screen.getByRole("button", { name: "+ New occasion" })).toBeOnTheScreen();
 });
 
-test("a new occasion asks what I'm looking for, with categories to tap that stay out of the text box, and Claude's search terms find its pieces", async () => {
-  const cycling: Occasion = { id: "c-id", name: "Cycling weekend", filters: NO_FILTERS, brief: "Padded shorts, tops", looksFor: [] };
+test("a new occasion has a name and categories to tap but no description box, and Claude's search terms find its pieces", async () => {
+  const cycling: Occasion = { id: "c-id", name: "Cycling weekend", filters: NO_FILTERS, brief: "tops", looksFor: [] };
   jest.mocked(createPlannedOccasion).mockResolvedValue({ ok: true, value: { occasion: { ...cycling, looksFor: ["padded shorts", "jersey"] }, planError: null } });
   await render(<Shop />);
 
   await fireEvent.press(screen.getByRole("button", { name: "+ New occasion" }));
   await fireEvent.changeText(screen.getByLabelText("Occasion name"), "Cycling weekend");
   expect(screen.getByLabelText("Occasion name").props.placeholder).toBe("Office Outfits");
-  const brief = screen.getByLabelText("What are you looking for?");
-  expect(brief.props.placeholder).toBe("Tailored fits in neutrals");
-  expect(screen.queryByText("What are you looking for?")).toBeNull();
-  await fireEvent.changeText(brief, "Padded shorts");
+  expect(screen.queryByLabelText("What are you looking for?")).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Tops" }));
   await fireEvent.press(screen.getByRole("button", { name: "Shoes" }));
-  expect(brief).toHaveDisplayValue("Padded shorts");
   expect(screen.getByRole("button", { name: "Shoes", selected: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Shoes" }));
   expect(screen.getByRole("button", { name: "Shoes", selected: false })).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Tops", selected: true })).toBeOnTheScreen();
-  expect(brief).toHaveDisplayValue("Padded shorts");
   for (const category of ["Bottoms", "Outerwear"]) {
     expect(screen.getByRole("button", { name: category })).toBeOnTheScreen();
   }
   await fireEvent.press(screen.getByRole("button", { name: "Create occasion" }));
 
-  expect(createPlannedOccasion).toHaveBeenCalledWith("Cycling weekend", NO_FILTERS, "Padded shorts, tops");
+  expect(createPlannedOccasion).toHaveBeenCalledWith("Cycling weekend", NO_FILTERS, "tops");
   expect(await screen.findByRole("header", { name: "Cycling weekend" })).toBeOnTheScreen();
   await waitFor(() => expect(search).toHaveBeenLastCalledWith(NO_FILTERS, ["padded shorts", "jersey"]));
 });

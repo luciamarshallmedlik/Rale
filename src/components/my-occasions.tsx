@@ -142,6 +142,7 @@ export function MyOccasions() {
           initialBrief={dialog.occasion.brief}
           submitLabel="Save"
           briefCategories={BRIEF_CATEGORIES}
+          describe
           onSubmit={(name, brief) => edit(dialog.occasion, name, brief)}
           onClose={() => setDialog(null)}
         />
