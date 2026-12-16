@@ -79,11 +79,16 @@ export default function Wardrobe() {
             <Text style={[styles.titleItalic, isWide && styles.titleItalicWide]}>wardrobe</Text>
           </Text>
         </View>
-        <View style={styles.tabs}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={!isWide && styles.tabRowPhone}
+          contentContainerStyle={[styles.tabs, !isWide && styles.tabsPhone]}
+        >
           {TABS.map((name) => (
             <PillTab key={name} label={name} selected={tab === name} onPress={() => setTab(name)} />
           ))}
-        </View>
+        </ScrollView>
         <FormError message={saveError} />
         {state.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {state.status === "error" ? <FormError message={state.message} /> : null}
@@ -121,13 +126,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { gap: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96 },
   contentWide: { ...widePage, paddingTop: 32 },
-  // As in the prototype: Purchases sits on the right above the title, and the tabs wrap onto a second line.
+  // Purchases sits on the right above the title. The tabs are one row that scrolls sideways, like Inspiration's filters.
   titleBlock: { gap: 8 },
   title: { fontFamily: fonts.body, fontSize: 28, lineHeight: 36, textTransform: "uppercase", color: colors.ink },
   titleWide: { fontSize: 44, lineHeight: 50 },
   titleItalic: { fontFamily: fonts.serifItalic, fontSize: 34, textTransform: "none" },
   titleItalicWide: { fontSize: 53 },
-  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  tabs: { gap: 6 },
+  tabRowPhone: { marginHorizontal: -16 },
+  tabsPhone: { paddingHorizontal: 16 },
   purchases: {
     flexDirection: "row",
     alignItems: "center",
