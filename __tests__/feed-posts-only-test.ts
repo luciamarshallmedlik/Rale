@@ -41,3 +41,11 @@ test("searching Inspiration looks for posts, not pieces", async () => {
   expect(await searchInspiration("mohair")).toEqual({ ok: true, value: [{ type: "post", post }] });
   expect(supabase.rpc).not.toHaveBeenCalledWith("search_shop", expect.anything());
 });
+
+test("For you asks for what kinds of post I engage with", async () => {
+  jest.mocked(supabase.rpc).mockImplementation(() => Promise.resolve({ data: [], error: null }) as never);
+
+  await getFeed("for_you", "me");
+
+  expect(supabase.rpc).toHaveBeenCalledWith("my_kind_taste");
+});

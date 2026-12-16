@@ -1,3 +1,4 @@
+import { kindShares, type KindShares, mixKinds } from "@/lib/feed-mix";
 import { type Candidate, type FeedWeights, rankForYou, tasteFrom } from "@/lib/for-you";
 import type { ListingSummary, Result } from "@/lib/listings";
 import { POST_SUMMARY_COLUMNS, type PostKind, type PostSummary } from "@/lib/posts";
@@ -27,6 +28,8 @@ export const FEED_FILTERS: { filter: FeedFilter; label: string }[] = [
 ];
 
 const FEED_SIZE = 60;
+// For you looks this far down the ranking for posts of each kind to mix in.
+const MIX_POOL = 120;
 const MAX_CREATORS = 12;
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
 
@@ -110,13 +113,14 @@ export function filterFeed(items: FeedItem[], filter: FeedFilter): FeedItem[] {
 }
 
 async function getRankedFeed(tab: "for_you" | "following", myId: string | undefined): Promise<Result<FeedItem[]>> {
-  const [candidates, taste, weights] = await Promise.all([
+  const [candidates, taste, kindTaste, weights] = await Promise.all([
     supabase.rpc("feed_candidates"),
     myId ? supabase.rpc("my_taste") : Promise.resolve({ data: [], error: null }),
+    myId && tab === "for_you" ? supabase.rpc("my_kind_taste") : Promise.resolve({ data: [], error: null }),
     getFeedWeights(),
   ]);
-  if (candidates.error || taste.error) {
-    console.error("Loading the feed failed", candidates.error ?? taste.error);
+  if (candidates.error || taste.error || kindTaste.error) {
+    console.error("Loading the feed failed", candidates.error ?? taste.error ?? kindTaste.error);
     return { ok: false, message: LOAD_ERROR };
   }
   const all: Candidate[] = candidates.data.filter((row) => row.kind !== "listing").map((row) => ({
@@ -127,11 +131,18 @@ async function getRankedFeed(tab: "for_you" | "following", myId: string | undefi
     likesThisWeek: row.likes_this_week,
     followed: row.followed,
   }));
-  const chosen =
-    tab === "following"
-      ? all.filter((candidate) => candidate.followed).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-      : rankForYou(all, tasteFrom(taste.data), weights.ok ? weights.value : DEFAULT_WEIGHTS, new Date());
-  return summariesInOrder(chosen.slice(0, FEED_SIZE));
+  if (tab === "following") {
+    const newestFirst = all.filter((candidate) => candidate.followed).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    return summariesInOrder(newestFirst.slice(0, FEED_SIZE));
+  }
+  const ranked = rankForYou(all, tasteFrom(taste.data), weights.ok ? weights.value : DEFAULT_WEIGHTS, new Date());
+  const pool = await summariesInOrder(ranked.slice(0, MIX_POOL));
+  return pool.ok ? { ok: true, value: mixed(pool.value, kindShares(kindTaste.data)).slice(0, FEED_SIZE) } : pool;
+}
+
+function mixed(items: FeedItem[], shares: KindShares): FeedItem[] {
+  const posts = mixKinds(postsIn(items), shares);
+  return posts.map(asPost);
 }
 
 async function summariesInOrder(candidates: Candidate[]): Promise<Result<FeedItem[]>> {

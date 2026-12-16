@@ -3450,6 +3450,14 @@ export type Database = {
         Returns: string[]
       }
       my_data_export: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_kind_taste: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kind: string
+          n: number
+          signal: string
+        }[]
+      }
       my_listing_views: {
         Args: Record<PropertyKey, never>
         Returns: {
