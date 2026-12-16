@@ -1,4 +1,5 @@
 import { InstrumentSerif_400Regular_Italic } from "@expo-google-fonts/instrument-serif";
+import { TenorSans_400Regular } from "@expo-google-fonts/tenor-sans";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
@@ -10,6 +11,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     InstrumentSerif_400Regular_Italic,
+    TenorSans_400Regular,
     [fonts.body]: require("../../assets/fonts/ClashDisplay-Medium.ttf"),
   });
 

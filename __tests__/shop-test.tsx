@@ -283,6 +283,7 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
 
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
   expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
+  expect(screen.getAllByText("Work")).toHaveLength(1);
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
   expect(getOccasionCovers).toHaveBeenLastCalledWith([expect.objectContaining({ id: "all", filters: NO_FILTERS }), work]);
 

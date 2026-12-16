@@ -24,6 +24,7 @@ export const colors = {
 // Custom fonts carry their weight in the family name, so never set fontWeight alongside these.
 export const fonts = {
   body: "ClashDisplay-Medium",
+  sans: "TenorSans_400Regular",
   serifItalic: "InstrumentSerif_400Regular_Italic",
 } as const;
 
