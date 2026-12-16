@@ -107,12 +107,12 @@ test("I ask for new suggestions, and see why if it fails", async () => {
   expect(await screen.findByText("You can ask for new suggestions 5 times a day. Try again tomorrow.")).toBeOnTheScreen();
 });
 
-test("with no rules yet, I'm pointed to the Fitting", async () => {
+test("with no rules yet, there's no Fitting explainer, just the button to suggest rules", async () => {
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
   await render(<RulesTab userId="u1" photos={[]} />);
 
-  expect(await screen.findByText(/Take the Fitting and RALE will suggest rules/)).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Suggest rules" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Suggest rules" })).toBeOnTheScreen();
+  expect(screen.queryByText(/Take the Fitting and RALE will suggest rules/)).toBeNull();
 });
 
 test("accepting a rule while my rules are private asks whether to publish them", async () => {

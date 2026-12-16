@@ -90,9 +90,6 @@ export function RulesTab({ userId, photos }: { userId: string; photos: string[] 
   }
   return (
     <View style={styles.box}>
-      {open === null && rules.length === 0 ? (
-        <Text style={styles.muted}>Take the Fitting and RALE will suggest rules that suit you. You can add your own too.</Text>
-      ) : null}
       <FormError message={error} />
       {asking ? (
         <PublishRulesPrompt
@@ -240,7 +237,6 @@ function Action({ label, a11y, onPress }: { label: string; a11y: string; onPress
 
 const styles = StyleSheet.create({
   box: { gap: 14 },
-  muted: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   detail: { gap: 16 },
   back: { alignSelf: "flex-start", minHeight: 38, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
   backText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
