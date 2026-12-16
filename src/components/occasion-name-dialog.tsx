@@ -27,20 +27,30 @@ export const MAX_BRIEF_LENGTH = 200;
 export const BRIEF_CATEGORIES = ["Tops", "Bottoms", "Outerwear", "Shoes"];
 
 const briefParts = (brief: string) => brief.split(",").map((part) => part.trim()).filter(Boolean);
-const hasCategory = (brief: string, category: string) => briefParts(brief).some((part) => part.toLowerCase() === category.toLowerCase());
 
-/** Adds a category to the end of what I'm looking for, or takes it out if it's already there. */
-export function toggleCategory(brief: string, category: string): string {
+/**
+ * The saved brief holds what I typed and the categories I tapped, as one line ("padded shorts, tops").
+ * The dialog keeps them apart, so tapping a category never changes the text box.
+ */
+function splitBrief(brief: string, categories: string[]): { text: string; picked: string[] } {
+  const isCategory = (part: string) => categories.some((category) => category.toLowerCase() === part.toLowerCase());
   const parts = briefParts(brief);
-  return hasCategory(brief, category)
-    ? parts.filter((part) => part.toLowerCase() !== category.toLowerCase()).join(", ")
-    : [...parts, category.toLowerCase()].join(", ");
+  return {
+    text: parts.filter((part) => !isCategory(part)).join(", "),
+    picked: categories.filter((category) => parts.some((part) => part.toLowerCase() === category.toLowerCase())),
+  };
 }
+
+const joinBrief = (text: string, picked: string[]) => [...briefParts(text), ...picked.map((category) => category.toLowerCase())].join(", ");
 
 /** The prototype's "What's the occasion?" dialog, also used to rename one. */
 export function OccasionNameDialog({ title, initialName, initialBrief = "", submitLabel, onSubmit, onClose, suggestions = [], note, briefCategories }: OccasionNameDialogProps) {
   const [name, setName] = useState(initialName);
-  const [brief, setBrief] = useState(initialBrief);
+  const initial = splitBrief(initialBrief, briefCategories ?? []);
+  const [brief, setBrief] = useState(initial.text);
+  const [picked, setPicked] = useState(initial.picked);
+  // Leaves room in the saved brief for every category, so tapping them never takes it over the limit.
+  const typedBriefLimit = MAX_BRIEF_LENGTH - joinBrief("", briefCategories ?? []).length - 2;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +61,7 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
     }
     setBusy(true);
     setError(null);
-    const result = await onSubmit(name, brief);
+    const result = await onSubmit(name, joinBrief(brief, picked));
     setBusy(false);
     if (result.ok) {
       onClose();
@@ -100,13 +110,18 @@ export function OccasionNameDialog({ title, initialName, initialBrief = "", subm
                 placeholderTextColor={colors.muted}
                 value={brief}
                 onChangeText={setBrief}
-                maxLength={MAX_BRIEF_LENGTH}
+                maxLength={typedBriefLimit}
                 multiline
                 style={[styles.input, styles.briefInput]}
               />
               <View style={styles.suggestions}>
                 {briefCategories.map((category) => (
-                  <Chip key={category} label={category} selected={hasCategory(brief, category)} onPress={() => setBrief(toggleCategory(brief, category))} />
+                  <Chip
+                    key={category}
+                    label={category}
+                    selected={picked.includes(category)}
+                    onPress={() => setPicked(picked.includes(category) ? picked.filter((item) => item !== category) : [...picked, category])}
+                  />
                 ))}
               </View>
             </>
