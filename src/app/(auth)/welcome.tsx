@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 56,
   },
   intro: {
-    gap: 18,
+    alignItems: "center",
   },
   actions: {
     gap: 8,
