@@ -21,6 +21,7 @@ const PINNED_TO_BOTTOM = { marginTop: "auto" } as const;
 export default function AppLayout() {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const insets = useSafeAreaInsets();
+  const bottomSpace = Math.max(insets.bottom - 14, 8);
 
   return (
     <Tabs
@@ -34,9 +35,10 @@ export default function AppLayout() {
         tabBarInactiveTintColor: colors.navInactive,
         tabBarActiveBackgroundColor: isWide ? colors.selected : undefined,
         tabBarLabelStyle: { fontFamily: fonts.body, fontSize: isWide ? 11 : 10 },
-        // On phones, tall enough that the blue Sell square has room above and below.
+        // On phones, tall enough that the blue Sell square has room above and below, with only a little
+        // space under the icons: the iPhone home bar overlaps part of its safe area, so not all of it is needed.
         tabBarStyle: {
-          ...(isWide ? null : { height: 68 + insets.bottom, paddingTop: 8 }),
+          ...(isWide ? null : { height: 64 + bottomSpace, paddingTop: 8, paddingBottom: bottomSpace }),
           backgroundColor: colors.background,
           borderTopColor: colors.line,
           borderRightColor: colors.line,

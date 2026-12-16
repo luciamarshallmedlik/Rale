@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   content: {
     gap: 14,
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 20,
     paddingBottom: 32,
   },
   contentWide: widePage,
