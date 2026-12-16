@@ -80,7 +80,6 @@ export default function Inspiration() {
       value={query}
       onChangeText={setQuery}
       onSubmit={() => setSearched(query.trim())}
-      style={isWide && styles.searchWide}
     />
   );
   const filterChips = (
@@ -95,6 +94,7 @@ export default function Inspiration() {
     <ScrollView style={styles.screen}>
       <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
+        {searchField}
         <CampaignBanner />
         {creators.length > 0 ? (
           <View style={styles.creators}>
@@ -115,17 +115,7 @@ export default function Inspiration() {
             </Pressable>
           ))}
         </ScrollView>
-        {isWide ? (
-          <View style={styles.filtersRowWide}>
-            {filterChips}
-            {searchField}
-          </View>
-        ) : (
-          <>
-            {searchField}
-            {filterChips}
-          </>
-        )}
+        {filterChips}
         {searched ? (
           <View style={styles.searchedRow}>
             <Text style={styles.searchedText}>Results for “{searched}”</Text>
@@ -178,18 +168,6 @@ const styles = StyleSheet.create({
   },
   contentWide: widePage,
 
-  filtersRowWide: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-  },
-  // Up to 360 wide, shrinking first so the buttons beside it stay visible.
-  searchWide: {
-    flexBasis: 360,
-    flexShrink: 1,
-    minWidth: 180,
-  },
   tabs: {
     gap: 8,
   },
