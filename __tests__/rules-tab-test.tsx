@@ -74,7 +74,8 @@ test("a group opens its rules, with suggestions marked, and goes back to the ove
 
   await openGroup("Colours");
   expect(screen.getByRole("header", { name: "Colours" })).toBeOnTheScreen();
-  expect(screen.getByText("01  ·  SUGGESTED")).toBeOnTheScreen();
+  expect(screen.getByText("01")).toBeOnTheScreen();
+  expect(screen.queryByText(/SUGGESTED/i)).toBeNull();
   expect(screen.getByRole("button", { name: "Accept Cobalt" })).toBeOnTheScreen();
 
   await backToRules();
@@ -238,7 +239,7 @@ test("a group's page numbers its rules, with how to wear each and pictures, as i
   await openGroup("Fits");
 
   expect(screen.getByText("01")).toBeOnTheScreen();
-  expect(screen.getByText("02  ·  SUGGESTED")).toBeOnTheScreen();
+  expect(screen.getByText("02")).toBeOnTheScreen();
   expect(screen.getByText("Oversized on top, wide on the bottom")).toBeOnTheScreen();
   expect(screen.getByText("Size up in shirts so they fall past the hip.")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Accept Relaxed through the waist" })).toBeOnTheScreen();

@@ -186,7 +186,6 @@ function RuleCard({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
   return (
     <View style={[styles.rule, rule.suggested && styles.suggested]}>
       <RuleTile rule={rule} />
-      {rule.suggested ? <Text style={styles.label}>Suggested</Text> : null}
       <RuleControls rule={rule} run={run} accept={accept} />
     </View>
   );
@@ -243,7 +242,6 @@ const styles = StyleSheet.create({
   suggested: { opacity: 0.75 },
   actions: { flexDirection: "row", flexWrap: "wrap", marginLeft: -8 },
   editing: { gap: 8 },
-  label: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textTransform: "uppercase", letterSpacing: 1 },
   action: { minHeight: 32, minWidth: 32, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
   actionText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink, textDecorationLine: "underline" },
   addRow: {

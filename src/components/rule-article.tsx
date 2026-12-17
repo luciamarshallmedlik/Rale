@@ -13,10 +13,7 @@ export function RuleArticle({ rule, number, pictures, isWide, children }: Props)
   return (
     <View style={[styles.article, isWide && styles.articleWide]}>
       <View style={[styles.words, isWide && pictures.length > 0 && styles.wordsWide]}>
-        <Text style={styles.number}>
-          {String(number).padStart(2, "0")}
-          {rule.suggested ? "  ·  SUGGESTED" : ""}
-        </Text>
+        <Text style={styles.number}>{String(number).padStart(2, "0")}</Text>
         <Text style={[styles.title, !isWide && styles.titlePhone]}>{rule.body}</Text>
         {rule.detail ? <Text style={styles.detail}>{rule.detail}</Text> : null}
         {children}
