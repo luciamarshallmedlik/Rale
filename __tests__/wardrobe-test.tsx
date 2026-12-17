@@ -170,25 +170,30 @@ test("Wardrobe → Creators shows who I follow", async () => {
   expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });
 
-test("Creators switches to my followers, and I can follow one back", async () => {
+test("Creators switches to my followers, laid out like the creators list, with a search", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getFollowing).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getFollowers).mockResolvedValue({
     ok: true,
-    value: [{ id: "z1", username: "zoe", display_name: "Zoe Price", avatar_path: null, style_tags: ["Tonal"] }],
+    value: [
+      { id: "z1", username: "zoe", display_name: "Zoe Price", avatar_path: null, style_tags: ["Tonal"] },
+      { id: "m1", username: "mina", display_name: "Mina Cho", avatar_path: null, style_tags: [] },
+    ],
   });
-  jest.mocked(setFollowing).mockResolvedValue({ ok: true, value: null });
   await render(<Wardrobe />);
   await fireEvent.press(await screen.findByRole("button", { name: "Creators" }));
   expect(screen.getByText("Creators you follow will appear here")).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole("button", { name: "Followers" }));
-  expect(await screen.findByText("Zoe Price")).toBeOnTheScreen();
-  expect(screen.getByText("Tonal")).toBeOnTheScreen();
-  expect(screen.getByText("Follow back")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("button", { name: "Follow Zoe Price" }));
+  expect(await screen.findByRole("link", { name: "Zoe Price" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /^(Follow|Unfollow) / })).toBeNull();
 
-  expect(setFollowing).toHaveBeenCalledWith(expect.any(String), "z1", true);
-  expect(await screen.findByRole("button", { name: "Unfollow Zoe Price" })).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText("Search creators"), "mina");
+  expect(screen.getByRole("link", { name: "Mina Cho" })).toBeOnTheScreen();
+  expect(screen.queryByRole("link", { name: "Zoe Price" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("link", { name: "Mina Cho" }));
+  expect(router.push).toHaveBeenCalledWith("/profile/mina");
 });
 
 test("Pieces sorts into categories, favourites and the archive", async () => {
