@@ -43,7 +43,7 @@ export async function copyPhotos(paths: string[]): Promise<void> {
   }
 }
 
-/** Photo links for a post's private photos, or frames from its video; none for audio. */
+/** Photo links for a post's private photos, or frames from its video. */
 export async function imagesToCheck(postId: string): Promise<{ urls: string[]; photoPaths: string[] }> {
   const [media, video] = await Promise.all([
     admin.from("post_media").select("path").eq("post_id", postId).order("position"),

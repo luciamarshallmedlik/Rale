@@ -8,7 +8,7 @@ import { getPostsBy, type PostSummary } from "@/lib/posts";
 
 const NO_SAVED = new Set<string>();
 
-/** P9: the Posts tab on a creator's page: their posts with their guides first, as on Hattie Blake's page in the prototype. */
+/** P9: the Posts tab on a creator's page: their posts, newest first. */
 export function CreatorPosts({ authorId }: { authorId: string }) {
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,12 +32,11 @@ export function CreatorPosts({ authorId }: { authorId: string }) {
   if (!posts) {
     return null;
   }
-  const ordered = [...posts.filter((post) => post.kind === "guide"), ...posts.filter((post) => post.kind !== "guide")];
 
   return (
     <View style={styles.section}>
-      {ordered.length > 0 ? (
-        <FeedGrid items={ordered.map((post) => ({ type: "post", post }))} savedIds={NO_SAVED} onToggleSave={() => undefined} />
+      {posts.length > 0 ? (
+        <FeedGrid items={posts.map((post) => ({ type: "post", post }))} savedIds={NO_SAVED} onToggleSave={() => undefined} />
       ) : (
         <Text style={styles.empty}>No posts yet</Text>
       )}

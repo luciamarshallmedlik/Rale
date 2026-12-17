@@ -39,31 +39,28 @@ describe("checking a post before it's saved", () => {
     expect(readPost({ kind: "images", photo_paths: ["someone-else/a.jpg"] }, ME)).toBe("Add up to 10 photos.");
   });
 
-  test("a video or audio post needs its upload, and can't have photos too", () => {
+  test("a video post needs its upload, and can't have photos too", () => {
     expect(readPost({ kind: "video" }, ME)).toBe("Add your video first.");
-    expect(readPost({ kind: "audio", upload_id: "bad id!" }, ME)).toBe("Add your audio first.");
-    expect(readPost({ kind: "video", upload_id: "abc123", photo_paths: [`${ME}/a.jpg`] }, ME)).toBe("Video and audio posts can't have photos too.");
+    expect(readPost({ kind: "video", upload_id: "bad id!" }, ME)).toBe("Add your video first.");
+    expect(readPost({ kind: "video", upload_id: "abc123", photo_paths: [`${ME}/a.jpg`] }, ME)).toBe("Video posts can't have photos too.");
   });
 
   test("a video starts as long form until Mux says how long it is", () => {
     expect(readPost({ kind: "video", upload_id: "abc123", caption: "Twirl" }, ME)).toMatchObject({ kind: "long_video", upload_id: "abc123" });
-    expect(readPost({ kind: "audio", upload_id: "abc123" }, ME)).toMatchObject({ kind: "audio", upload_id: "abc123" });
   });
 
   test("kinds the app can't send are refused", () => {
     expect(readPost({ kind: "short_video", upload_id: "abc123" }, ME)).toBe("Choose what you're posting.");
   });
 
-  test("an article needs a title and text, and a guide needs a title and a section", () => {
-    expect(readPost({ kind: "article", title: "Hi" }, ME)).toBe("An article needs a title and some text.");
-    expect(readPost({ kind: "guide", title: "Gifts" }, ME)).toBe("A guide needs a title and at least one section.");
-    expect(readPost({ kind: "guide", title: "Gifts", sections: [{ heading: "" }] }, ME)).toBe(
-      "Give every section a heading of up to 120 characters.",
-    );
+  test("posts are only photos or videos: audio, articles and guides are refused", () => {
+    for (const kind of ["audio", "article", "guide"]) {
+      expect(readPost({ kind, title: "Hi", body: "Some text", upload_id: "abc123" }, ME)).toBe("Choose what you're posting.");
+    }
   });
 
   test("too much is refused", () => {
-    expect(readPost({ kind: "article", title: "T", body: "x".repeat(20001) }, ME)).toBe("Keep the text to 20,000 characters.");
+    expect(readPost({ kind: "images", photo_paths: [`${ME}/a.jpg`], caption: "x".repeat(2201) }, ME)).toBe("Keep the caption to 2,200 characters.");
     expect(readPost({ kind: "images", photo_paths: [`${ME}/a.jpg`], style_tags: Array(11).fill("Tag") }, ME)).toBe("Add up to 10 style tags.");
   });
 });

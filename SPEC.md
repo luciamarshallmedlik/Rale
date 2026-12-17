@@ -2,7 +2,7 @@
 
 RALE is a secondhand fashion app launching in London. It is one platform with three functions that work together:
 
-1. **Create** — anyone can post videos, images, audio, articles and shoppable guides.
+1. **Create** — anyone can post photos and videos of any length, linked to pieces for sale.
 2. **Style** — the Fitting and your Wardrobe help you understand your style through rules you control.
 3. **Shop** — buy and sell secondhand pieces, with checkout, CitySprint delivery and disputes handled in the app.
 
@@ -381,19 +381,16 @@ As a buyer or seller, I want a person to decide when we disagree.
 
 **P1 [M2] Post content**
 As any user, I want to post content.
-- I can post: short video, long video, images (one or more), audio, an article (title, text and images), or a guide.
+- I can post photos (one or more) or a video of any length (changed 17 December 2026: audio, articles and guides were removed, and existing ones taken down). Videos up to a minute show as shorts.
 - Every post can link to listings. Linked listings that sell or become unavailable show as "Sold".
 - I can add a caption and style tags.
-- Video and audio are converted for streaming after upload. The post shows "Processing" until they're ready.
+- Videos are converted for streaming after upload. The post shows "Processing" until they're ready.
 
-**P2 [M2] Guides**
-As a creator, I want to make shoppable guides.
-- A guide has a title, introduction, and sections, each with a heading, text and linked listings.
-- Guides appear on my profile, in Inspiration and in search.
+**P2 Guides** (removed 17 December 2026: posts are only photos and videos.)
 
 **P3 [M2] Automated checks before posting**
 As RALE, we want harmful content stopped before it's public.
-- Every image, video thumbnail and article is checked automatically before it's published.
+- Every photo and video is checked automatically before it's published.
 - Content that fails the check isn't published. The poster sees a message, and the content goes to the moderation queue.
 - Content that passes is published straight away and can still be reported.
 
@@ -416,9 +413,9 @@ As a user, I want to save what inspires me.
 
 **P7 [M2] Inspiration and For you**
 As a user, I want a feed of content and pieces I'll like.
-- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). The Fitting invitation is at the top of the Wardrobe (changed 16 December 2026). Inspiration starts with the campaign and Creators for you (the authors of the top For you posts). The Shop starts with All and my occasions as photo tiles of pieces they match, then Delivery speed and Filters (no My rules or Saved; saved pieces are in the Wardrobe).
-- Inspiration is made only of posts: images, long form videos, short form videos, audio, articles and guides (gifting guides, built from a template). Pieces for sale stay in the Shop.
-- Inspiration has tabs: For you, Following, Your uploads and Saved, and filters by type (images, long form, shorts, audio, articles, guides).
+- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). The Fitting invitation is at the top of the Wardrobe (changed 16 December 2026). The Shop starts with All and my occasions as photo tiles of pieces they match, each with an arrow to open it in my wardrobe, then the chosen occasion's name, a search, and Delivery speed, Filters and Saved (changed 17 December 2026, from the prototype).
+- Inspiration is made only of posts: photos, long form videos and short form videos. Pieces for sale stay in the Shop.
+- Inspiration, as in the prototype (changed 17 December 2026): a Sell your wardrobe in one upload button, my occasions as photo tiles, then For you and Saved. For you is a row per creator of their posts, with cards of their shared wardrobe pieces; choosing an occasion brings the creators who suit it to the top. No search, Following tab or type filters.
 - For you ranks posts with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
 - Content I skip quickly counts less for me in future.
   - For now, a quick skip is opening a post and leaving within 3 seconds. Matches with accepted rules join the formula with rules (M3), and watched to the end with video posts.
@@ -432,7 +429,7 @@ As RALE, we want to feature campaigns.
 
 **P9 [M2] Creator pages**
 As a creator, I want my profile to show my style.
-- My profile shows my posts, guides, public rules, public outfits and public wardrobe pieces, as on Hattie Blake's page in the prototype.
+- My profile shows my posts, public rules, public outfits and public wardrobe pieces, as on Hattie Blake's page in the prototype.
 - Other users can follow me from my page.
 
 ### 4.9 Style: Fitting, wardrobe and rules

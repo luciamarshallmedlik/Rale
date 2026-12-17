@@ -98,7 +98,7 @@ export const TERMS: LegalDocument = {
     {
       heading: "Posts and what you share",
       paragraphs: [
-        "You keep ownership of the photos, videos, audio and words you post. You give RALE permission to store, show and share them within RALE, and to use them to promote RALE with credit to you, for as long as they're on RALE.",
+        "You keep ownership of the photos, videos and words you post. You give RALE permission to store, show and share them within RALE, and to use them to promote RALE with credit to you, for as long as they're on RALE.",
         "Only post what you have the right to share. Don't post anything illegal, hateful, harassing, sexual, violent or misleading, or that copies someone else's work or shows someone who hasn't agreed.",
         "Posts may be checked before they go live. Anyone can report a post, comment, message, listing or account, and our team can hide or remove content that breaks these terms.",
       ],

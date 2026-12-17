@@ -53,7 +53,7 @@ export const PRIVACY: LegalDocument = {
       heading: "Who we share it with",
       paragraphs: [
         "We share information only with companies that help us run RALE, and only what each one needs:",
-        "Supabase, which hosts our database, files and sign in. Stripe, for payments, payouts and identity checks. CitySprint, which collects and delivers parcels and needs names and addresses. Mux, which stores and plays videos and audio. Anthropic, for the AI features above. Expo, which delivers phone notifications.",
+        "Supabase, which hosts our database, files and sign in. Stripe, for payments, payouts and identity checks. CitySprint, which collects and delivers parcels and needs names and addresses. Mux, which stores and plays videos. Anthropic, for the AI features above. Expo, which delivers phone notifications.",
         "We share information with HMRC when the law requires it, and with the police, courts or regulators if we must by law or to protect someone's safety.",
         "Some of these companies process information outside the UK, including in the United States. When they do, we make sure it's protected by safeguards approved under UK law.",
       ],

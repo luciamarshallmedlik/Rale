@@ -1,4 +1,4 @@
-// P7: For you deals posts out across kinds (images, shorts, audio and so on), so the feed stays varied. Kinds I like
+// P7: For you deals posts out across kinds (photos, shorts and long videos), so the feed stays varied. Kinds I like
 // or save get a slightly bigger share and kinds I skip quickly a smaller one, but every kind keeps a place.
 export type KindSignal = { kind: string; signal: string; n: number };
 

@@ -28,7 +28,7 @@ const NO_COUNTS: PostCounts = { likes: 0, comments: 0, likedByMe: false };
 const QUICK_SKIP_MS = 3000;
 const NOT_SAVED = { ok: true, value: false } as const;
 
-/** P1, P2 and P5: a post, with its photos, words, guide sections and linked pieces. */
+/** P1 and P5: a post, with its photos or video, caption and linked pieces. */
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useSession().session?.user.id;
@@ -69,8 +69,7 @@ export default function PostScreen() {
   const isOwn = post.author_id === userId;
   const published = post.status === "published";
   const media = [...post.post_media].sort((a, b) => a.position - b.position);
-  const looseListings = post.post_listings.filter((link) => link.section === null).sort((a, b) => a.position - b.position);
-  const sections = [...post.guide_sections].sort((a, b) => a.position - b.position);
+  const linked = [...post.post_listings].sort((a, b) => a.position - b.position);
 
   return (
     <ScrollView style={styles.screen}>
@@ -92,7 +91,6 @@ export default function PostScreen() {
             {post.title}
           </Text>
         ) : null}
-        {post.kind === "guide" && post.body ? <Text style={styles.intro}>{post.body}</Text> : null}
         {post.author ? (
           <Pressable accessibilityRole="link" onPress={() => post.author && router.push(`/profile/${post.author.username}`)} style={styles.author}>
             <Avatar path={post.author.avatar_path} name={post.author.display_name} size={40} />
@@ -115,23 +113,10 @@ export default function PostScreen() {
           </>
         ) : null}
         {post.caption ? <Text style={styles.text}>{post.caption}</Text> : null}
-        {post.kind === "article" && post.body ? <Text style={styles.article}>{post.body}</Text> : null}
-        {sections.map((section) => (
-          <View key={section.position} style={styles.section}>
-            <Text style={styles.sectionHeading}>{section.heading}</Text>
-            {section.body ? <Text style={styles.sectionText}>{section.body}</Text> : null}
-            <LinkedPieces
-              listings={post.post_listings
-                .filter((link) => link.section === section.position)
-                .sort((a, b) => a.position - b.position)
-                .map((link) => link.listing)}
-            />
-          </View>
-        ))}
-        {looseListings.length > 0 ? (
+        {linked.length > 0 ? (
           <>
             <Text style={styles.sectionHeading}>Shop the post</Text>
-            <LinkedPieces listings={looseListings.map((link) => link.listing)} />
+            <LinkedPieces listings={linked.map((link) => link.listing)} />
           </>
         ) : null}
         {published && !isWide ? (
@@ -358,12 +343,6 @@ const styles = StyleSheet.create({
     fontSize: 60,
     lineHeight: 60,
   },
-  intro: {
-    fontFamily: fonts.body,
-    fontSize: 19,
-    lineHeight: 27,
-    color: colors.muted,
-  },
   author: {
     flexDirection: "row",
     alignItems: "center",
@@ -388,32 +367,16 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.ink,
   },
-  article: {
-    fontFamily: fonts.body,
-    fontSize: 18,
-    lineHeight: 29,
-    color: colors.ink,
-  },
   muted: {
     fontFamily: fonts.body,
     fontSize: 13,
     color: colors.muted,
-  },
-  section: {
-    gap: 8,
-    marginTop: 8,
   },
   sectionHeading: {
     marginTop: 8,
     fontFamily: fonts.body,
     fontSize: 18,
     textTransform: "uppercase",
-    color: colors.ink,
-  },
-  sectionText: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 20,
-    lineHeight: 24,
     color: colors.ink,
   },
   grid: {

@@ -1,9 +1,7 @@
 import HlsPlayer, { Events } from "hls.js";
 import { useEffect, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
-
-import { colors, fonts, radius } from "@/constants/theme";
-import { formatDuration, type PostVideo, streamUrl } from "@/lib/posts";
+import { colors, radius } from "@/constants/theme";
+import { type PostVideo, streamUrl } from "@/lib/posts";
 
 /** P1 on the web: Chrome and Firefox can't play Mux's HLS streams themselves, so hls.js feeds the video element. */
 export function MediaPlayer({ video }: { video: PostVideo }) {
@@ -35,19 +33,7 @@ export function MediaPlayer({ video }: { video: PostVideo }) {
   if (!playbackId) {
     return null;
   }
-  const isAudio = video.kind === "audio";
-  return (
-    <View style={styles.wrap}>
-      {isAudio && video.duration_seconds ? <Text style={styles.duration}>Listen · {formatDuration(video.duration_seconds)}</Text> : null}
-      <video
-        ref={element}
-        controls
-        playsInline
-        aria-label={isAudio ? "Audio player" : "Video player"}
-        style={isAudio ? AUDIO_STYLE : VIDEO_STYLE}
-      />
-    </View>
-  );
+  return <video ref={element} controls playsInline aria-label="Video player" style={VIDEO_STYLE} />;
 }
 
 const VIDEO_STYLE = {
@@ -58,21 +44,3 @@ const VIDEO_STYLE = {
   borderRadius: radius.photo,
   backgroundColor: colors.ink,
 };
-
-const AUDIO_STYLE = {
-  width: "100%",
-  height: 56,
-  borderRadius: radius.card,
-  backgroundColor: colors.surface,
-};
-
-const styles = StyleSheet.create({
-  wrap: {
-    gap: 6,
-  },
-  duration: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.muted,
-  },
-});

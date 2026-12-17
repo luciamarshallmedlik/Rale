@@ -36,7 +36,7 @@ export async function getFeedWeights(): Promise<Result<FeedWeights>> {
   };
 }
 
-/** P7: the Inspiration tabs. Inspiration is posts only: images, videos, audio, articles and guides. Pieces for sale live in the Shop. */
+/** P7: the Inspiration tabs. Inspiration is posts only: photos and videos. Pieces for sale live in the Shop. */
 export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<Result<FeedItem[]>> {
   if (tab === "for_you" || tab === "following") {
     return getRankedFeed(tab, myId);

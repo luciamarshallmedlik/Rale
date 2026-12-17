@@ -93,12 +93,15 @@ test("a post held by the automated check tells me it's being looked at", async (
   jest.mocked(publishPost).mockResolvedValue({ ok: true, value: { outcome: "held", postId: "held-post" } });
   await render(<NewPostScreen />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "Article" }));
-  await fireEvent.changeText(screen.getByLabelText("Title"), "Why I only knit with mohair");
-  await fireEvent.changeText(screen.getByLabelText("Text"), "It forgives every dropped stitch.");
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: "file://knit.jpg", width: 1, height: 1, type: "image" }],
+  });
+  jest.mocked(uploadPostPhoto).mockResolvedValue({ ok: true, value: "me/knit.jpg" });
+  await fireEvent.press(screen.getByRole("button", { name: "Add photos" }));
   await fireEvent.press(screen.getByRole("button", { name: "Post" }));
 
-  expect(publishPost).toHaveBeenCalledWith(expect.objectContaining({ kind: "article", title: "Why I only knit with mohair" }));
+  expect(publishPost).toHaveBeenCalledWith(expect.objectContaining({ kind: "images", photoPaths: ["me/knit.jpg"] }));
   expect(await screen.findByText(/needs a quick look from the RALE team/)).toBeOnTheScreen();
 });
 
@@ -120,24 +123,24 @@ test("I post a video, and I'm told it's processing", async () => {
   await fireEvent.changeText(screen.getByLabelText("Caption (optional)"), "Twirl test");
   await fireEvent.press(screen.getByRole("button", { name: "Post" }));
 
-  expect(uploadPostMedia).toHaveBeenCalledWith("video", expect.objectContaining({ uri: "file://twirl.mov", durationSeconds: 42 }));
+  expect(uploadPostMedia).toHaveBeenCalledWith(expect.objectContaining({ uri: "file://twirl.mov", durationSeconds: 42 }));
   expect(uploadPostPhoto).not.toHaveBeenCalled();
   expect(publishPost).toHaveBeenCalledWith(expect.objectContaining({ kind: "video", uploadId: "upload1", caption: "Twirl test", photoPaths: [] }));
   expect(await screen.findByText(/getting your video ready/)).toBeOnTheScreen();
 });
 
-test("a video over 10 minutes is refused before uploading", async () => {
+test("a video of any length can be posted", async () => {
   jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
     canceled: false,
-    assets: [{ uri: "file://long.mov", width: 1, height: 1, duration: 11 * 60 * 1000, type: "video" }],
+    assets: [{ uri: "file://long.mov", width: 1, height: 1, duration: 45 * 60 * 1000, fileName: "long.mov", type: "video" }],
   });
   await render(<NewPostScreen />);
 
   await fireEvent.press(screen.getByRole("button", { name: "Video" }));
   await fireEvent.press(screen.getByRole("button", { name: "Choose a video" }));
 
-  expect(screen.getByText("Videos can be up to 10 minutes long.")).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Choose a video" })).toBeOnTheScreen();
+  expect(screen.getByText("long.mov, 45:00")).toBeOnTheScreen();
+  expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith({ mediaTypes: ["videos"] });
 });
 
 test("a failed upload shows why and doesn't post", async () => {
@@ -162,59 +165,51 @@ test("durations read like a clock", () => {
   expect(formatDuration(3723)).toBe("1:02:03");
 });
 
-test("New post can open straight on an article", async () => {
-  mockParams = { id: "post-id", kind: "article" };
+test("New post offers only Photos and Video, and can open straight on Video", async () => {
+  mockParams = { id: "post-id", kind: "video" };
   await render(<NewPostScreen />);
 
-  expect(screen.getByRole("button", { name: "Article" })).toBeSelected();
+  expect(screen.getByRole("button", { name: "Video" })).toBeSelected();
+  expect(screen.getByRole("button", { name: "Photos" })).toBeOnTheScreen();
+  for (const gone of ["Audio", "Article", "Guide"]) {
+    expect(screen.queryByRole("button", { name: gone })).toBeNull();
+  }
 });
 
-test("a guide needs a heading for every section", async () => {
-  await render(<NewPostScreen />);
-
-  await fireEvent.press(screen.getByRole("button", { name: "Guide" }));
-  await fireEvent.changeText(screen.getByLabelText("Title"), "Knitwear gifting guide");
-  await fireEvent.press(screen.getByRole("button", { name: "Post" }));
-
-  expect(screen.getByText("A guide needs a title, and every section needs a heading.")).toBeOnTheScreen();
-  expect(publishPost).not.toHaveBeenCalled();
-});
-
-const guide: PostDetail = {
+const videoPost: PostDetail = {
   id: "post-id",
   author_id: "hattie-id",
-  kind: "guide",
+  kind: "long_video",
   status: "published",
   caption: "",
-  title: "Knitwear gifting guide",
-  body: "Secondhand knits make the best presents.",
+  title: "How I style knitwear",
+  body: "",
   style_tags: ["Knitwear"],
   published_at: "2026-12-12T10:00:00Z",
   created_at: "2026-12-12T10:00:00Z",
   author: { username: "hattie", display_name: "Hattie Blake", avatar_path: null },
   post_media: [],
   post_videos: null,
-  guide_sections: [{ position: 0, heading: "Under £20", body: "Small, squishy and kind." }],
   post_listings: [
-    { section: 0, position: 0, listing: { id: "l1", title: "Cobalt beanie", price_pence: 1600, front_photo_path: null, status: "live" } },
-    { section: 0, position: 1, listing: { id: "l2", title: "Stripe beanie", price_pence: 1600, front_photo_path: null, status: "sold" } },
-    { section: 0, position: 2, listing: null },
+    { section: null, position: 0, listing: { id: "l1", title: "Cobalt beanie", price_pence: 1600, front_photo_path: null, status: "live" } },
+    { section: null, position: 1, listing: { id: "l2", title: "Stripe beanie", price_pence: 1600, front_photo_path: null, status: "sold" } },
+    { section: null, position: 2, listing: null },
   ],
 };
 
-test("a guide shows its sections, and pieces that sold or went show as Sold", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+test("a post shows the pieces it links to, and pieces that sold or went show as Sold", async () => {
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   await render(<PostScreen />);
 
-  expect(await screen.findByRole("header", { name: "Knitwear gifting guide" })).toBeOnTheScreen();
-  expect(screen.getByText("Under £20")).toBeOnTheScreen();
+  expect(await screen.findByRole("header", { name: "How I style knitwear" })).toBeOnTheScreen();
+  expect(screen.getByText("Shop the post")).toBeOnTheScreen();
   expect(screen.getByText("£16")).toBeOnTheScreen();
   expect(screen.getAllByText("Sold")).toHaveLength(2);
   expect(screen.getByText("Report this post")).toBeOnTheScreen();
 });
 
 test("my own held post says it's being looked at, and I can delete it", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...guide, author_id: "me", status: "held" } });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...videoPost, author_id: "me", status: "held" } });
   await render(<PostScreen />);
 
   expect(await screen.findByText(/taking a quick look/)).toBeOnTheScreen();
@@ -225,7 +220,7 @@ test("my own held post says it's being looked at, and I can delete it", async ()
 test("a published video plays from Mux", async () => {
   jest.mocked(getPost).mockResolvedValue({
     ok: true,
-    value: { ...guide, kind: "short_video", guide_sections: [], post_listings: [], post_videos: { kind: "video", status: "ready", playback_id: "play1", duration_seconds: 42 } },
+    value: { ...videoPost, kind: "short_video", post_listings: [], post_videos: { kind: "video", status: "ready", playback_id: "play1", duration_seconds: 42 } },
   });
   await render(<PostScreen />);
 
@@ -236,7 +231,7 @@ test("a published video plays from Mux", async () => {
 test("my video that's still processing says so, with no player yet", async () => {
   jest.mocked(getPost).mockResolvedValue({
     ok: true,
-    value: { ...guide, author_id: "me", status: "processing", kind: "long_video", guide_sections: [], post_listings: [], post_videos: { kind: "video", status: "waiting", playback_id: null, duration_seconds: null } },
+    value: { ...videoPost, author_id: "me", status: "processing", kind: "long_video", post_listings: [], post_videos: { kind: "video", status: "waiting", playback_id: null, duration_seconds: null } },
   });
   await render(<PostScreen />);
 
@@ -254,7 +249,7 @@ const comment = (id: string, authorId: string, name: string, body: string, paren
 });
 
 test("I like a post, and if saving fails the like is taken back", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   jest.mocked(setLiked).mockResolvedValueOnce({ ok: true, value: null }).mockResolvedValueOnce({ ok: false, message: "That didn't work. Try again." });
   await render(<PostScreen />);
 
@@ -268,7 +263,7 @@ test("I like a post, and if saving fails the like is taken back", async () => {
 });
 
 test("comments show with their replies, and I can reply and delete my own", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   jest.mocked(getComments).mockResolvedValue({
     ok: true,
     value: [comment("c1", "zoe-id", "Zoe", "Where is the beanie from?"), comment("c2", "me", "Me", "Same question", "c1")],
@@ -293,7 +288,7 @@ test("comments show with their replies, and I can reply and delete my own", asyn
 });
 
 test("on my own post I can delete anyone's comment", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...guide, author_id: "me" } });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...videoPost, author_id: "me" } });
   jest.mocked(getComments).mockResolvedValue({ ok: true, value: [comment("c1", "zoe-id", "Zoe", "Spam spam")] });
   await render(<PostScreen />);
 
@@ -301,7 +296,7 @@ test("on my own post I can delete anyone's comment", async () => {
 });
 
 test("saving a post asks what I like about it, then saves it to References", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   jest.mocked(saveToReferences).mockResolvedValue({ ok: true, value: null });
   await render(<PostScreen />);
 
@@ -330,7 +325,7 @@ test("saving a post asks what I like about it, then saves it to References", asy
 });
 
 test("Next stays off until I pick something I like", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   await render(<PostScreen />);
 
   await fireEvent.press(await screen.findByRole("button", { name: "Save this post" }));
@@ -338,7 +333,7 @@ test("Next stays off until I pick something I like", async () => {
 });
 
 test("a saved post can be taken out of References", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   jest.mocked(isInReferences).mockResolvedValue({ ok: true, value: true });
   jest.mocked(removeFromReferences).mockResolvedValue({ ok: true, value: null });
   await render(<PostScreen />);
@@ -349,27 +344,27 @@ test("a saved post can be taken out of References", async () => {
 });
 
 test("leaving someone's post within 3 seconds counts as a quick skip", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   const view = await render(<PostScreen />);
-  await screen.findByRole("header", { name: "Knitwear gifting guide" });
+  await screen.findByRole("header", { name: "How I style knitwear" });
 
   await view.unmount();
   expect(recordQuickSkip).toHaveBeenCalledWith("me", "post-id");
 });
 
 test("reading a post for longer isn't a skip, and my own posts never are", async () => {
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: guide });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: videoPost });
   const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
   const view = await render(<PostScreen />);
-  await screen.findByRole("header", { name: "Knitwear gifting guide" });
+  await screen.findByRole("header", { name: "How I style knitwear" });
   now.mockReturnValue(1_010_000);
   await view.unmount();
   expect(recordQuickSkip).not.toHaveBeenCalled();
   now.mockRestore();
 
-  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...guide, author_id: "me" } });
+  jest.mocked(getPost).mockResolvedValue({ ok: true, value: { ...videoPost, author_id: "me" } });
   const mine = await render(<PostScreen />);
-  await screen.findByRole("header", { name: "Knitwear gifting guide" });
+  await screen.findByRole("header", { name: "How I style knitwear" });
   await mine.unmount();
   expect(recordQuickSkip).not.toHaveBeenCalled();
 });

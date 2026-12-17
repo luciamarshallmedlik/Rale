@@ -15,7 +15,6 @@ export type PostDetail = Pick<
 > & {
   author: { username: string; display_name: string; avatar_path: string | null } | null;
   post_media: { position: number; path: string }[];
-  guide_sections: { position: number; heading: string; body: string }[];
   post_listings: { section: number | null; position: number; listing: LinkedListing | null }[];
   post_videos: PostVideo | null;
 };
@@ -29,20 +28,17 @@ export type PostSummary = Pick<PostRow, "id" | "kind" | "title" | "caption" | "b
 const VIDEO_COLUMNS = "post_videos (kind, status, playback_id, duration_seconds)";
 export const POST_SUMMARY_COLUMNS = `id, kind, title, caption, body, style_tags, published_at, author:profiles!posts_author_id_fkey (id, username, display_name, avatar_path, style_tags), post_media (position, path), ${VIDEO_COLUMNS}`;
 
-export type GuideSectionInput = { heading: string; body: string; listingIds: string[] };
 /** What the app posts: video is sorted into short or long form once Mux knows how long it is. */
-export type NewPostKind = "images" | "article" | "guide" | "video" | "audio";
+export type NewPostKind = "images" | "video";
 export type MediaFile = { uri: string; file: Blob | null; durationSeconds: number | null; name: string };
 export type PostInput = {
   kind: NewPostKind;
   uploadId: string | null;
   caption: string;
   title: string;
-  body: string;
   styleTags: string[];
   photoPaths: string[];
   listingIds: string[];
-  sections: GuideSectionInput[];
 };
 export type PublishOutcome = { outcome: "published" | "held" | "processing"; postId: string };
 
@@ -50,9 +46,7 @@ const UPLOADS = "post-uploads";
 const PUBLISHED = "post-media";
 const PHOTO_WIDTH = 1600;
 const LOAD_ERROR = "We couldn't load this. Check your connection and try again.";
-const POST_COLUMNS = `id, author_id, kind, status, caption, title, body, style_tags, published_at, created_at, author:profiles!posts_author_id_fkey (username, display_name, avatar_path), post_media (position, path), guide_sections (position, heading, body), post_listings (section, position, listing:listings (id, title, price_pence, front_photo_path, status)), ${VIDEO_COLUMNS}`;
-export const MAX_VIDEO_SECONDS = 10 * 60;
-export const MAX_AUDIO_SECONDS = 60 * 60;
+const POST_COLUMNS = `id, author_id, kind, status, caption, title, body, style_tags, published_at, created_at, author:profiles!posts_author_id_fkey (username, display_name, avatar_path), post_media (position, path), post_listings (section, position, listing:listings (id, title, price_pence, front_photo_path, status)), ${VIDEO_COLUMNS}`;
 
 export const POST_KIND_LABELS: Record<PostKind, string> = {
   images: "Photos",
@@ -69,9 +63,9 @@ export async function uploadPostPhoto(userId: string, imageUri: string): Promise
   return uploadJpeg(UPLOADS, path, imageUri, PHOTO_WIDTH, "post photo");
 }
 
-/** P1: uploads a video or audio file straight to Mux. Returns the upload's id, for publishing the post. */
-export async function uploadPostMedia(kind: "video" | "audio", media: MediaFile): Promise<Result<string>> {
-  const { data, error } = await supabase.functions.invoke("posts", { body: { action: "media_upload", kind } });
+/** P1: uploads a video straight to Mux. Returns the upload's id, for publishing the post. */
+export async function uploadPostMedia(media: MediaFile): Promise<Result<string>> {
+  const { data, error } = await supabase.functions.invoke("posts", { body: { action: "media_upload", kind: "video" } });
   const uploadId: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "upload_id") : undefined;
   const url: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "url") : undefined;
   if (error || typeof uploadId !== "string" || typeof url !== "string") {
@@ -85,7 +79,7 @@ export async function uploadPostMedia(kind: "video" | "audio", media: MediaFile)
     }
   } catch (uploadError) {
     console.error("Uploading media failed", uploadError);
-    return { ok: false, message: `We couldn't upload your ${kind}. Check your connection and try again.` };
+    return { ok: false, message: "We couldn't upload your video. Check your connection and try again." };
   }
   return { ok: true, value: uploadId };
 }
@@ -100,11 +94,9 @@ export async function publishPost(post: PostInput): Promise<Result<PublishOutcom
         upload_id: post.uploadId ?? undefined,
         caption: post.caption,
         title: post.title,
-        body: post.body,
         style_tags: post.styleTags,
         photo_paths: post.photoPaths,
         listing_ids: post.listingIds,
-        sections: post.sections.map((section) => ({ heading: section.heading, body: section.body, listing_ids: section.listingIds })),
       },
     },
   });

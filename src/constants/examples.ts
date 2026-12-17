@@ -87,7 +87,7 @@ export const EXAMPLE_NOTIFICATIONS = [
   { message: "Your Satin mini sold for £45. Post it by Friday.", time: "10m", photo: require("../../assets/images/examples/satin-mini.jpg"), avatar: null },
   { message: "Rosa posted your Buckle clogs. Arrives Thursday.", time: "3h", photo: require("../../assets/images/examples/clogs.jpg"), avatar: look.rosa },
   { message: "Price drop on something you saved: Velvet blazer is now £55.", time: "1d", photo: require("../../assets/images/examples/velvet-blazer.jpg"), avatar: null },
-  { message: "Hattie posted a new guide: Knitwear gifting guide.", time: "1d", photo: require("../../assets/images/examples/argyle-jumper.jpg"), avatar: look.hattie },
+  { message: "Hattie posted a new video: How I style knitwear.", time: "1d", photo: require("../../assets/images/examples/argyle-jumper.jpg"), avatar: look.hattie },
   { message: "6 new pieces that fit your rules in Tom’s wedding.", time: "2d", photo: require("../../assets/images/examples/check-dress.jpg"), avatar: null },
   { message: "Jas Kaur started following you.", time: "3d", photo: look.jas, avatar: null },
 ];

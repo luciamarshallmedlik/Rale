@@ -123,7 +123,7 @@ export const HELP: HelpCentre = {
       questions: [
         {
           question: "What can I post?",
-          answer: "Photos, videos, audio, articles and guides that link to pieces for sale. Only post what you have the right to share.",
+          answer: "Photos and videos of any length, which can link to pieces for sale. Only post what you have the right to share.",
         },
         {
           question: "Why is my post being checked?",

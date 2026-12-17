@@ -161,17 +161,17 @@ const post = (id: string, kind: PostSummary["kind"], title: string): PostSummary
     post_videos: null,
 });
 
-test("a creator's Posts tab shows their guides first, then their other posts", async () => {
+test("a creator's Posts tab shows their posts newest first", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getPostsBy).mockResolvedValue({
     ok: true,
-    value: [post("a1", "article", "Investment pieces"), post("g1", "guide", "Knitwear gifting guide")],
+    value: [post("v1", "long_video", "Styling my mohair"), post("v2", "short_video", "Knitwear twirl")],
   });
   await render(<ProfileScreen />);
 
-  await screen.findByText("Knitwear gifting guide");
-  const titles = screen.getAllByText(/Knitwear gifting guide|Investment pieces/).map((node) => node.props.children);
-  expect(titles).toEqual(["Knitwear gifting guide", "Investment pieces"]);
+  await screen.findByText("Styling my mohair");
+  const titles = screen.getAllByText(/Styling my mohair|Knitwear twirl/).map((node) => node.props.children);
+  expect(titles).toEqual(["Styling my mohair", "Knitwear twirl"]);
   expect(getPostsBy).toHaveBeenCalledWith(hattie.id);
 });
 

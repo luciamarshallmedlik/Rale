@@ -1,7 +1,7 @@
 // P1, P2 and P3: posting, and the team's review of held posts.
-// "media_upload": an address at Mux to upload a video or audio file to (up to 10 a day).
-// "publish": checks the post's shape and saves it. Photo, article and guide posts are then checked and published or
-//   held straight away (finish-post.ts). Video and audio posts wait for mux-webhook to say the file is ready.
+// "media_upload": an address at Mux to upload a video to (up to 10 a day).
+// "publish": checks the post's shape and saves it. Photo posts are then checked and published or held straight
+//   away (finish-post.ts). Video posts wait for mux-webhook to say the file is ready.
 // "held_photos": short lived links to a held post's photos, for the team member reviewing it.
 // "review": a team member publishes or removes a held post, with a reason.
 // Needs the ANTHROPIC_API_KEY, MUX_TOKEN_ID and MUX_TOKEN_SECRET secrets. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
@@ -14,8 +14,8 @@ const TRY_AGAIN = "That didn't work. Try again.";
 const MUX_UPLOADS = "https://api.mux.com/video/v1/uploads";
 const DAILY_MEDIA_UPLOADS = 10;
 
-// P1: asks Mux for an address the app uploads a video or audio file to, and remembers it as mine.
-async function createMediaUpload(userId: string, kind: "video" | "audio", origin: string | null): Promise<{ id: string; url: string }> {
+// P1: asks Mux for an address the app uploads a video to, and remembers it as mine.
+async function createMediaUpload(userId: string, kind: "video", origin: string | null): Promise<{ id: string; url: string }> {
   const response = await fetch(MUX_UPLOADS, {
     method: "POST",
     headers: {
@@ -129,7 +129,7 @@ Deno.serve(async (request) => {
 
   if (action === "media_upload") {
     const kind = field(body, "kind");
-    if (kind !== "video" && kind !== "audio") {
+    if (kind !== "video") {
       return json({ error: "Unknown request." }, 400);
     }
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -143,7 +143,7 @@ Deno.serve(async (request) => {
       return json({ error: TRY_AGAIN }, 500);
     }
     if ((count ?? 0) >= DAILY_MEDIA_UPLOADS) {
-      return json({ error: "You've uploaded 10 videos or audio files today. Try again tomorrow." }, 429);
+      return json({ error: "You've uploaded 10 videos today. Try again tomorrow." }, 429);
     }
     try {
       const upload = await createMediaUpload(auth.user.id, kind, request.headers.get("Origin"));
