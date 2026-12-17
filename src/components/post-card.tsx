@@ -11,7 +11,7 @@ import { formatDuration, POST_KIND_LABELS, postPhotoUrl, type PostSummary, video
  * A post in a grid, as in the prototype's Inspiration feed: photo and video posts lead with a picture, the rest with their title.
  * With `fill`, the picture or text box grows to fill the height it's given, so a column of the feed ends level with the next.
  */
-export function PostCard({ post, fill = false }: { post: PostSummary; fill?: boolean }) {
+export function PostCard({ post, fill = false, withAuthor = true }: { post: PostSummary; fill?: boolean; withAuthor?: boolean }) {
   const shape = fill ? styles.fill : styles.portrait;
   const photos = [...post.post_media].sort((a, b) => a.position - b.position);
   const cover = photos[0];
@@ -74,7 +74,7 @@ export function PostCard({ post, fill = false }: { post: PostSummary; fill?: boo
           ) : null}
         </View>
       )}
-      {post.author ? (
+      {withAuthor && post.author ? (
         <View style={styles.author}>
           <Avatar path={post.author.avatar_path} name={post.author.display_name} size={20} />
           <Text style={styles.authorName} numberOfLines={1}>

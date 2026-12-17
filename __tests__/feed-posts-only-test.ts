@@ -1,4 +1,4 @@
-import { getFeed, searchInspiration } from "@/lib/feed";
+import { getFeed } from "@/lib/feed";
 import { supabase } from "@/lib/supabase";
 
 const post = { id: "p1", kind: "article", title: "Why I only knit with mohair", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author: null, post_media: [], post_videos: null };
@@ -33,13 +33,6 @@ test("For you leaves out pieces for sale, even when they rank", async () => {
 
   expect(feed).toEqual({ ok: true, value: [{ type: "post", post }] });
   expect(supabase.from).not.toHaveBeenCalledWith("listings");
-});
-
-test("searching Inspiration looks for posts, not pieces", async () => {
-  jest.mocked(supabase.rpc).mockImplementation((name: string) => Promise.resolve({ data: name === "search_posts" ? ["p1"] : [], error: null }) as never);
-
-  expect(await searchInspiration("mohair")).toEqual({ ok: true, value: [{ type: "post", post }] });
-  expect(supabase.rpc).not.toHaveBeenCalledWith("search_shop", expect.anything());
 });
 
 test("For you asks for what kinds of post I engage with", async () => {

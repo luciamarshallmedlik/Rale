@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import ProfileScreen from "@/app/(app)/profile/[username]";
 import { getFollowSummary, setFollowing } from "@/lib/follows";
+import { getListingsBy } from "@/lib/listings";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getOutfits } from "@/lib/outfits";
 import { getPostsBy, type PostSummary } from "@/lib/posts";
@@ -31,6 +32,8 @@ jest.mock("@/lib/follows", () => ({
   getFollowers: jest.fn(async () => ({ ok: true, value: [] })),
 }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), getListingsBy: jest.fn() }));
+jest.mock("@/lib/saved", () => ({ useSavedIds: () => ({ savedIds: new Set(), toggleSave: jest.fn(), error: null }) }));
 jest.mock("@/lib/outfits", () => ({ ...jest.requireActual("@/lib/outfits"), getOutfits: jest.fn() }));
 jest.mock("@/lib/rules", () => ({ ...jest.requireActual("@/lib/rules"), getPublishedRules: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
@@ -60,14 +63,14 @@ beforeEach(() => {
   jest.mocked(getOutfits).mockResolvedValue({ ok: true, value: [] });
 });
 
-test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces and Outfits, with no Creators tab", async () => {
+test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces, Outfits and For sale, with no Creators tab", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   await render(<ProfileScreen />);
 
   expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
   expect(screen.getByText("Hattie’s", { exact: false })).toBeOnTheScreen();
   expect(screen.getByText("@hattieblake")).toBeOnTheScreen();
-  for (const tab of ["Posts", "Rules", "Pieces", "Outfits"]) {
+  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "For sale"]) {
     expect(screen.getByRole("button", { name: tab })).toBeOnTheScreen();
   }
   expect(screen.queryByRole("button", { name: "Creators" })).toBeNull();
@@ -259,4 +262,27 @@ test("Outfits shows only the outfits they've shared, with no buttons to change t
   expect(screen.getByText("Their wardrobe")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: /^(Delete|Share)/ })).toBeNull();
   expect(getOutfits).toHaveBeenCalledWith("hattie-id");
+});
+
+test("For sale shows what they're selling now, or says there's nothing", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getListingsBy).mockResolvedValue({
+    ok: true,
+    value: [{ id: "l1", title: "Mohair cardigan", price_pence: 3500, size: "10", delivery_speeds: ["standard"], front_photo_path: null, status: "live" }],
+  });
+  await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole("button", { name: "For sale" }));
+
+  expect(await screen.findByText("Mohair cardigan")).toBeOnTheScreen();
+  expect(screen.getByText("£35")).toBeOnTheScreen();
+  expect(getListingsBy).toHaveBeenCalledWith("hattie-id");
+});
+
+test("For sale with nothing listed says so", async () => {
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  jest.mocked(getListingsBy).mockResolvedValue({ ok: true, value: [] });
+  await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole("button", { name: "For sale" }));
+
+  expect(await screen.findByText("Nothing for sale yet")).toBeOnTheScreen();
 });

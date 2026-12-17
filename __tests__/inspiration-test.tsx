@@ -2,15 +2,19 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Inspiration from "@/app/(app)/inspiration";
-import { creatorsIn, type FeedItem, getFeed, searchInspiration } from "@/lib/feed";
+import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
+import { getOccasionCovers, getOccasions } from "@/lib/occasions";
+import { getSharedPieces } from "@/lib/wardrobe";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
+import { NO_FILTERS } from "@/lib/listings";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/feed", () => ({
   ...jest.requireActual("@/lib/feed"),
   getFeed: jest.fn(),
-  searchInspiration: jest.fn(),
 }));
+jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), getOccasions: jest.fn(), getOccasionCovers: jest.fn(), createPlannedOccasion: jest.fn() }));
+jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getSharedPieces: jest.fn() }));
 jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}` }));
 jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
 jest.mock("@/lib/campaigns", () => ({ ...jest.requireActual("@/lib/campaigns"), getRunningCampaign: jest.fn().mockResolvedValue({ ok: true, value: null }) }));
@@ -28,6 +32,11 @@ const article: FeedItem = {
   type: "post",
   post: { id: "a1", kind: "article", title: "Investment pieces", caption: "", body: "Buy less.", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [], post_videos: null },
 };
+const ama = { id: "ama-id", username: "ama", display_name: "Ama Owusu", avatar_path: null, style_tags: [] };
+const linen: FeedItem = {
+  type: "post",
+  post: { id: "l1", kind: "article", title: "Linen for the office", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author: ama, post_media: [], post_videos: null },
+};
 const guide: FeedItem = {
   type: "post",
   post: { id: "g1", kind: "guide", title: "Knitwear gifting guide", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author, post_media: [], post_videos: null },
@@ -35,37 +44,84 @@ const guide: FeedItem = {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: "2026-12-14T10:00:00Z", skippedAt: null } });
+  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getOccasionCovers).mockResolvedValue({ ok: true, value: {} });
+  jest.mocked(getSharedPieces).mockResolvedValue({ ok: true, value: [] });
 });
 
-test("For you shows posts, filters narrow them by type, and there's no filter for pieces", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, guide] });
+test("For you is a row for each creator: their name opens their page, and their posts follow", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, linen, guide] });
   await render(<Inspiration />);
 
   expect(await screen.findByText("Investment pieces")).toBeOnTheScreen();
   expect(getFeed).toHaveBeenCalledWith("for_you", "me");
-  for (const label of ["All", "Images", "Long form", "Shorts", "Audio", "Articles", "Guides"]) {
-    expect(screen.getByRole("button", { name: label })).toBeOnTheScreen();
-  }
-  expect(screen.queryByRole("button", { name: "Pieces" })).toBeNull();
+  expect(getSharedPieces).toHaveBeenCalledWith(["hattie-id", "ama-id"]);
+  expect(screen.getByLabelText("Hattie Blake")).toHaveTextContent(/Investment pieces.*Knitwear gifting guide/);
+  expect(screen.getByLabelText("Ama Owusu")).toHaveTextContent(/Linen for the office/);
 
-  await fireEvent.press(screen.getByRole("button", { name: "Guides" }));
-  expect(screen.getByText("Knitwear gifting guide")).toBeOnTheScreen();
-  expect(screen.queryByText("Investment pieces")).toBeNull();
-
-  await fireEvent.press(screen.getByRole("button", { name: "Shorts" }));
-  expect(screen.getByText("Nothing of this kind here yet.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Open Hattie Blake’s page" }));
+  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });
 
-test("each tab loads its own feed", async () => {
+test("a creator's shared pieces show as a card in their row, which opens their page", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, guide] });
+  jest.mocked(getSharedPieces).mockResolvedValue({ ok: true, value: [{ id: "p1", ownerId: "hattie-id", photoUrl: null, colours: [], fabric: "" }] });
+  await render(<Inspiration />);
+
+  await fireEvent.press(await screen.findByRole("link", { name: "Pieces from Hattie Blake’s wardrobe" }));
+  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
+});
+
+test("choosing an occasion brings the creators who suit it to the top", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, linen] });
+  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [{ id: "work", name: "Office days", filters: NO_FILTERS, brief: "", looksFor: [] }] });
+  await render(<Inspiration />);
+  await screen.findByText("Linen for the office");
+  const order = () => screen.getAllByRole("link", { name: /^Open .*’s page$/ }).map((link) => link.props.accessibilityLabel);
+  expect(order()).toEqual(["Open Hattie Blake’s page", "Open Ama Owusu’s page"]);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Office days" }));
+  expect(order()).toEqual(["Open Ama Owusu’s page", "Open Hattie Blake’s page"]);
+});
+
+test("the top of Inspiration offers to sell my wardrobe in one upload, then my occasions, then For you and Saved", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
   await render(<Inspiration />);
 
-  await fireEvent.press(await screen.findByRole("tab", { name: "Following" }));
-  expect(getFeed).toHaveBeenLastCalledWith("following", "me");
-  expect(await screen.findByText("Follow people to see their posts here.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Sell your wardrobe in one upload" }));
+  expect(router.push).toHaveBeenCalledWith("/sell");
+  expect(await screen.findByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "New occasion" })).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "For you", selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "Saved" })).toBeOnTheScreen();
+});
+
+test("there's no search, Following tab or filter by type any more", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
+  await render(<Inspiration />);
+  await screen.findByText("Investment pieces");
+
+  expect(screen.queryByLabelText("Search inspiration")).toBeNull();
+  expect(screen.queryByRole("tab", { name: "Following" })).toBeNull();
+  for (const label of ["Images", "Long form", "Shorts", "Articles", "Guides"]) {
+    expect(screen.queryByRole("button", { name: label })).toBeNull();
+  }
+});
+
+test("Saved shows the posts I've saved, or says there are none", async () => {
+  jest.mocked(getFeed).mockImplementation(async (tab) => ({ ok: true, value: tab === "saved" ? [guide] : [article] }));
+  await render(<Inspiration />);
+  await screen.findByText("Investment pieces");
 
   await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
   expect(getFeed).toHaveBeenLastCalledWith("saved", "me");
+  expect(await screen.findByText("Knitwear gifting guide")).toBeOnTheScreen();
+  expect(screen.queryByText("Investment pieces")).toBeNull();
+
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
+  await fireEvent.press(screen.getByRole("tab", { name: "For you" }));
+  await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
+  expect(await screen.findByText("Nothing saved here yet")).toBeOnTheScreen();
 });
 
 test("a feed that fails to load says so", async () => {
@@ -75,57 +131,14 @@ test("a feed that fails to load says so", async () => {
   expect(await screen.findByText("We couldn't load this. Check your connection and try again.")).toBeOnTheScreen();
 });
 
-test("Creators shows the authors of the top For you posts, leaving me out, and opens the full list of creators", async () => {
+test("my own posts don't get a row", async () => {
   const me = { ...author, id: "me", username: "me", display_name: "Me Myself" };
   const mine: FeedItem = { type: "post", post: { ...article.post, id: "m1", author: me } };
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, mine, guide] });
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, mine] });
   await render(<Inspiration />);
 
-  expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
-  expect(screen.queryByText("for you")).toBeNull();
-  expect(screen.getAllByRole("link", { name: "Hattie Blake" })).toHaveLength(1);
-  expect(screen.queryByRole("link", { name: "Me Myself" })).toBeNull();
-  expect(screen.queryByLabelText("Search creators")).toBeNull();
-
-  await fireEvent.press(screen.getByRole("link", { name: "All creators" }));
-  expect(router.push).toHaveBeenCalledWith("/creators");
-});
-
-test("with no posts yet, there's no Creators row", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
-  await render(<Inspiration />);
-
-  expect(await screen.findByText("Nothing here yet. Check back soon.")).toBeOnTheScreen();
-  expect(screen.queryByRole("header", { name: "Creators" })).toBeNull();
-});
-
-test("searching Inspiration finds posts, and clearing goes back to the feed", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
-  jest.mocked(searchInspiration).mockResolvedValue({ ok: true, value: [guide] });
-  await render(<Inspiration />);
-  expect(await screen.findByText("Investment pieces")).toBeOnTheScreen();
-
-  await fireEvent.changeText(screen.getByLabelText("Search inspiration"), " knitwear ");
-  await fireEvent(screen.getByLabelText("Search inspiration"), "submitEditing");
-
-  expect(searchInspiration).toHaveBeenCalledWith("knitwear");
-  expect(await screen.findByText("Knitwear gifting guide")).toBeOnTheScreen();
-  expect(screen.getByText("Results for “knitwear”")).toBeOnTheScreen();
-  expect(screen.queryByText("Investment pieces")).toBeNull();
-
-  await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
-  expect(await screen.findByText("Investment pieces")).toBeOnTheScreen();
-});
-
-test("a search with no results says so", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
-  jest.mocked(searchInspiration).mockResolvedValue({ ok: true, value: [] });
-  await render(<Inspiration />);
-
-  await fireEvent.changeText(screen.getByLabelText("Search inspiration"), "velvet");
-  await fireEvent(screen.getByLabelText("Search inspiration"), "submitEditing");
-
-  expect(await screen.findByText("Nothing matches that search yet.")).toBeOnTheScreen();
+  expect(await screen.findByRole("link", { name: "Open Hattie Blake’s page" })).toBeOnTheScreen();
+  expect(screen.queryByRole("link", { name: "Open Me Myself’s page" })).toBeNull();
 });
 
 describe("Inspiration is where the app opens", () => {
@@ -166,44 +179,11 @@ test("Inspiration's top bar has no Sell or New post button: Sell is in the botto
   await screen.findByText("Nothing here yet. Check back soon.");
   expect(screen.queryByRole("button", { name: "Sell" })).toBeNull();
   expect(screen.queryByText("New post")).toBeNull();
-});
-
-test("For you, Following and Saved sit between the search and Creators", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
-  await render(<Inspiration />);
-
-  await screen.findByRole("header", { name: "Creators" });
-  const order = screen.toJSON() ? JSON.stringify(screen.toJSON()) : "";
-  const search = order.indexOf("Search inspiration");
-  const forYou = order.indexOf('"For you"');
-  const creators = order.indexOf('"Creators"');
-  expect(search).toBeLessThan(forYou);
-  expect(forYou).toBeLessThan(creators);
-});
-
-test("Creators shows on For you and Following, but not on Saved", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, guide] });
-  await render(<Inspiration />);
-  expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
-
-  for (const tab of ["Saved"]) {
-    await fireEvent.press(screen.getByRole("tab", { name: tab }));
-    expect(screen.queryByRole("header", { name: "Creators" })).toBeNull();
-  }
-  await fireEvent.press(screen.getByRole("tab", { name: "Following" }));
-  expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
-});
-
-test("Inspiration has no Your uploads tab or New post button: my posts are in Wardrobe → Posts", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
-  await render(<Inspiration />);
-  await screen.findByRole("header", { name: "Creators" });
-
   expect(screen.queryByRole("tab", { name: "Your uploads" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "New post" })).toBeNull();
 });
 
 test("a link with ?tab=saved opens Inspiration on Saved", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
   mockParams = { tab: "saved" };
   await render(<Inspiration />);
   expect(await screen.findByRole("tab", { name: "Saved", selected: true })).toBeOnTheScreen();

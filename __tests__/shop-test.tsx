@@ -78,7 +78,7 @@ test("the Shop shows each piece with its price, size and fastest delivery", asyn
   expect(screen.getByText("Size 12 · Next day")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
   expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
-  expect(screen.getByLabelText("Search All")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Search")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
   expect(search).toHaveBeenCalledWith(NO_FILTERS, []);
 });
@@ -86,8 +86,8 @@ test("the Shop shows each piece with its price, size and fastest delivery", asyn
 test("searching looks for the words I typed", async () => {
   await render(<Shop />);
 
-  await fireEvent.changeText(screen.getByLabelText(/^Search /), "pink blouse");
-  await fireEvent(screen.getByLabelText(/^Search /), "submitEditing");
+  await fireEvent.changeText(screen.getByLabelText("Search"), "pink blouse");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
 
   expect(search).toHaveBeenLastCalledWith({ ...NO_FILTERS, query: "pink blouse" }, []);
 });
@@ -97,14 +97,14 @@ test("in an occasion, searching only narrows the feed; nothing is saved to the o
   await render(<Shop />);
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
 
-  await fireEvent.changeText(screen.getByLabelText(/^Search /), "blazer");
-  await fireEvent(screen.getByLabelText(/^Search /), "submitEditing");
+  await fireEvent.changeText(screen.getByLabelText("Search"), "blazer");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
 
   expect(search).toHaveBeenLastCalledWith({ ...work.filters, query: "blazer" }, []);
   expect(saveOccasionFilters).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: /^Add words/ })).toBeNull();
 
-  await fireEvent.changeText(screen.getByLabelText(/^Search /), "");
+  await fireEvent.changeText(screen.getByLabelText("Search"), "");
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
 });
 
@@ -142,29 +142,29 @@ test("if nothing matches my search, I see the closest pieces: any of its words f
   });
   await render(<Shop />);
 
-  await fireEvent.changeText(screen.getByLabelText(/^Search /), "zebra blouses");
-  await fireEvent(screen.getByLabelText(/^Search /), "submitEditing");
+  await fireEvent.changeText(screen.getByLabelText("Search"), "zebra blouses");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
 
   expect(await screen.findByText("Nothing matches “zebra blouses” exactly, so here are the closest pieces.")).toBeOnTheScreen();
   expect(screen.getByText("Frill collar pink blouse")).toBeOnTheScreen();
   expect(search).toHaveBeenCalledWith(NO_FILTERS, ["zebra", "blouse"]);
 
-  await fireEvent.changeText(screen.getByLabelText(/^Search /), "zebra");
-  await fireEvent(screen.getByLabelText(/^Search /), "submitEditing");
+  await fireEvent.changeText(screen.getByLabelText("Search"), "zebra");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
   await waitFor(() => expect(search).toHaveBeenLastCalledWith(NO_FILTERS, []));
 });
 
 test("no results says so and offers to clear my filters", async () => {
   search.mockResolvedValue({ ok: true, value: [] });
   await render(<Shop />);
-  await fireEvent.changeText(screen.getByLabelText(/^Search /), "zebra");
-  await fireEvent(screen.getByLabelText(/^Search /), "submitEditing");
+  await fireEvent.changeText(screen.getByLabelText("Search"), "zebra");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
 
   expect(await screen.findByText("Nothing matches that yet")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
 
   expect(search).toHaveBeenLastCalledWith(NO_FILTERS, []);
-  expect(screen.getByLabelText(/^Search /)).toHaveDisplayValue("");
+  expect(screen.getByLabelText("Search")).toHaveDisplayValue("");
 });
 
 test("a failed search shows a clear message", async () => {
@@ -181,7 +181,7 @@ test("choosing an occasion shows pieces that match its own filters", async () =>
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
 
   expect(screen.getByRole("button", { name: "Work", selected: true })).toBeOnTheScreen();
-  expect(screen.getByLabelText(/^Search /)).toBeOnTheScreen();
+  expect(screen.getByLabelText("Search")).toBeOnTheScreen();
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
 });
 
@@ -306,7 +306,7 @@ test("All and each occasion are photo tiles of pieces they match, and tapping an
   await fireEvent.press(await screen.findByRole("button", { name: "Work" }));
   expect(screen.getByRole("button", { name: "Work", selected: true })).toBeOnTheScreen();
   expect(screen.getByRole("header", { name: "Work" })).toBeOnTheScreen();
-  expect(screen.getByLabelText("Search Work")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Search")).toBeOnTheScreen();
   expect(search).toHaveBeenLastCalledWith(work.filters, []);
   expect(getOccasionCovers).toHaveBeenLastCalledWith([expect.objectContaining({ id: "all", filters: NO_FILTERS }), work]);
 

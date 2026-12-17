@@ -3,67 +3,46 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { CampaignBanner } from "@/components/campaign-banner";
-import { Chip } from "@/components/chip";
-import { CreatorRow } from "@/components/creator-row";
+import { CreatorRail } from "@/components/creator-rail";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
+import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
+import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { PageHeader } from "@/components/page-header";
-import { SearchField } from "@/components/search-field";
-import { SectionHeading } from "@/components/section-heading";
 import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
-import {
-  type Creator,
-  creatorsIn,
-  FEED_FILTERS,
-  FEED_TABS,
-  type FeedFilter,
-  type FeedItem,
-  type FeedTab,
-  filterFeed,
-  getFeed,
-  searchInspiration,
-} from "@/lib/feed";
+import { type CreatorRail as Rail, creatorRails, railsForOccasion } from "@/lib/creator-rails";
+import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
+import { NO_FILTERS, type Result } from "@/lib/listings";
+import { createPlannedOccasion, getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
 import { useSession } from "@/lib/session";
+import { getSharedPieces } from "@/lib/wardrobe";
 
-type FeedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: FeedItem[] };
+type Tab = "for_you" | "saved";
+type Loaded<T> = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; value: T };
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
 
-/** P7: For you, Following and Saved under the search, then creators (opening the full list), filtered by type. My own posts are in Wardrobe → Posts. D2: search posts. W1: the Fitting invitation. */
+/** P7, as in the prototype: a way to sell my wardrobe, my occasions, then For you (a row per creator) or Saved. My own posts are in Wardrobe → Posts. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
-  const { width } = useWindowDimensions();
-  const isWide = width >= WIDE_SCREEN;
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   // Saving a post to References links here with ?tab=saved.
   const opened = useLocalSearchParams<{ tab?: string }>().tab;
-  const [tab, setTab] = useState<FeedTab>(opened === "saved" ? "saved" : "for_you");
-  const [filter, setFilter] = useState<FeedFilter>("all");
-  const [feed, setFeed] = useState<FeedState>({ status: "loading" });
-  const [query, setQuery] = useState("");
-  const [searched, setSearched] = useState("");
-  const [creators, setCreators] = useState<Creator[]>([]);
-
-  useFocusEffect(
-    useCallback(() => {
-      let current = true;
-      setFeed({ status: "loading" });
-      (searched ? searchInspiration(searched) : getFeed(tab, userId)).then((result) => {
-        if (current) {
-          setFeed(result.ok ? { status: "loaded", items: result.value } : { status: "error", message: result.message });
-        }
-      });
-      return () => {
-        current = false;
-      };
-    }, [tab, userId, searched]),
-  );
+  const [tab, setTab] = useState<Tab>(opened === "saved" ? "saved" : "for_you");
+  const [rails, setRails] = useState<Loaded<Rail[]>>({ status: "loading" });
+  const [saved, setSaved] = useState<Loaded<FeedItem[]>>({ status: "loading" });
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [covers, setCovers] = useState<Record<string, string[]>>({});
+  const [occasionId, setOccasionId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [occasionError, setOccasionError] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
-    getFeed("for_you", userId).then((result) => {
-      if (current && result.ok) {
-        setCreators(creatorsIn(result.value, userId));
+    loadRails(userId).then((result) => {
+      if (current) {
+        setRails(result.ok ? { status: "loaded", value: result.value } : { status: "error", message: result.message });
       }
     });
     return () => {
@@ -71,96 +50,152 @@ export default function Inspiration() {
     };
   }, [userId]);
 
-  function chooseTab(next: FeedTab) {
-    setTab(next);
-    setQuery("");
-    setSearched("");
+  useFocusEffect(
+    useCallback(() => {
+      if (tab !== "saved") {
+        return;
+      }
+      let current = true;
+      getFeed("saved", userId).then((result) => {
+        if (current) {
+          setSaved(result.ok ? { status: "loaded", value: result.value } : { status: "error", message: result.message });
+        }
+      });
+      return () => {
+        current = false;
+      };
+    }, [tab, userId]),
+  );
+
+  useEffect(() => {
+    if (!userId) {
+      return;
+    }
+    let current = true;
+    getOccasions().then(async (list) => {
+      if (!current) {
+        return;
+      }
+      if (!list.ok) {
+        setOccasionError(list.message);
+        return;
+      }
+      setOccasions(list.value);
+      const pictures = await getOccasionCovers([{ id: ALL_COVERS, name: "All", filters: NO_FILTERS, brief: "", looksFor: [] }, ...list.value]);
+      if (current) {
+        if (pictures.ok) {
+          setCovers(pictures.value);
+        } else {
+          setOccasionError(pictures.message);
+        }
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [userId]);
+
+  async function addOccasion(name: string, brief: string): Promise<Result<unknown>> {
+    const result = await createPlannedOccasion(name, NO_FILTERS, brief);
+    if (result.ok) {
+      setOccasions((list) => [...list, result.value.occasion]);
+      setOccasionId(result.value.occasion.id);
+    }
+    return result;
   }
 
-  const items = feed.status === "loaded" ? filterFeed(feed.items, filter) : [];
-  const searchField = (
-    <SearchField
-      label="Search inspiration"
-      value={query}
-      onChangeText={setQuery}
-      onSubmit={() => setSearched(query.trim())}
-    />
-  );
-  const filterChips = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {FEED_FILTERS.map((option) => (
-        <Chip key={option.filter} label={option.label} selected={filter === option.filter} onPress={() => setFilter(option.filter)} />
-      ))}
-    </ScrollView>
-  );
-
+  const occasion = occasions.find((item) => item.id === occasionId) ?? null;
   return (
     <ScrollView style={styles.screen}>
       <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
-        {searchField}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
-          {FEED_TABS.map((option) => (
-            <Pressable
-              key={option.tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: !searched && tab === option.tab }}
-              onPress={() => chooseTab(option.tab)}
-              style={[styles.tab, !searched && tab === option.tab && styles.tabSelected]}
-            >
-              <Text style={styles.tabLabel}>{option.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/sell")} style={styles.sell}>
+          <Icon name="video" size={16} color={colors.surface} />
+          <Text style={styles.sellLabel}>Sell your wardrobe in one upload</Text>
+        </Pressable>
         <CampaignBanner />
-        {/* Creators belongs with the feeds of other people's posts, not my saves. */}
-        {creators.length > 0 && (tab === "for_you" || tab === "following") ? (
-          <View style={styles.creators}>
-            <Pressable accessibilityRole="link" accessibilityLabel="All creators" onPress={() => router.push("/creators")} style={styles.creatorsLink}>
-              <SectionHeading plain="Creators" />
-              <Icon name="arrowRight" size={20} color={colors.ink} />
-            </Pressable>
-            <CreatorRow creators={creators} />
-          </View>
-        ) : null}
-        {filterChips}
-        {searched ? (
-          <View style={styles.searchedRow}>
-            <Text style={styles.searchedText}>Results for “{searched}”</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setQuery("");
-                setSearched("");
-              }}
-            >
-              <Text style={styles.clear}>Clear search</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
-        {feed.status === "error" ? <FormError message={feed.message} /> : null}
-        {feed.status === "loaded" && items.length === 0 ? (
-          <Text style={styles.empty}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text>
-        ) : null}
-        {items.length > 0 ? <FeedGrid items={items} savedIds={NO_SAVED} onToggleSave={() => undefined} /> : null}
+        <OccasionTiles
+          covers={covers}
+          occasions={occasions}
+          selectedId={occasionId}
+          onSelect={setOccasionId}
+          onAdd={() => setCreating(true)}
+        />
+        <FormError message={occasionError} />
+        <View accessibilityRole="tablist" style={styles.tabs}>
+          <TabButton label="For you" selected={tab === "for_you"} onPress={() => setTab("for_you")} />
+          <TabButton label="Saved" selected={tab === "saved"} onPress={() => setTab("saved")} icon />
+        </View>
+        {tab === "for_you" ? <ForYou rails={rails} occasion={occasion} /> : <Saved saved={saved} />}
       </View>
+      {creating ? (
+        <OccasionNameDialog
+          title="What’s the occasion?"
+          initialName=""
+          submitLabel="Create occasion"
+          onSubmit={addOccasion}
+          briefCategories={BRIEF_CATEGORIES}
+          onClose={() => setCreating(false)}
+        />
+      ) : null}
     </ScrollView>
   );
 }
 
-function emptyMessage(tab: FeedTab, filter: FeedFilter): string {
-  if (filter !== "all") {
-    return "Nothing of this kind here yet.";
+async function loadRails(userId: string | undefined): Promise<Result<Rail[]>> {
+  const feed = await getFeed("for_you", userId);
+  if (!feed.ok) {
+    return feed;
   }
-  switch (tab) {
-    case "following":
-      return "Follow people to see their posts here.";
-    case "saved":
-      return "Posts you save to References appear here.";
-    case "for_you":
-      return "Nothing here yet. Check back soon.";
+  const pieces = await getSharedPieces(creatorsIn(feed.value, userId).map((creator) => creator.id));
+  return pieces.ok ? { ok: true, value: creatorRails(feed.value, pieces.value, userId) } : pieces;
+}
+
+function ForYou({ rails, occasion }: { rails: Loaded<Rail[]>; occasion: Occasion | null }) {
+  if (rails.status === "loading") {
+    return <ActivityIndicator color={colors.ink} />;
   }
+  if (rails.status === "error") {
+    return <FormError message={rails.message} />;
+  }
+  if (rails.value.length === 0) {
+    return <Text style={styles.empty}>Nothing here yet. Check back soon.</Text>;
+  }
+  return (
+    <View style={styles.rails}>
+      {railsForOccasion(rails.value, occasion).map((rail) => (
+        <CreatorRail key={rail.creator.id} rail={rail} />
+      ))}
+    </View>
+  );
+}
+
+function Saved({ saved }: { saved: Loaded<FeedItem[]> }) {
+  if (saved.status === "loading") {
+    return <ActivityIndicator color={colors.ink} />;
+  }
+  if (saved.status === "error") {
+    return <FormError message={saved.message} />;
+  }
+  if (saved.value.length === 0) {
+    return <Text style={styles.empty}>Nothing saved here yet</Text>;
+  }
+  return <FeedGrid items={saved.value} savedIds={NO_SAVED} onToggleSave={() => undefined} />;
+}
+
+function TabButton({ label, selected, onPress, icon = false }: { label: string; selected: boolean; onPress: () => void; icon?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.tab, selected && styles.tabSelected]}
+    >
+      {icon ? <Icon name="bookmark" size={15} color={colors.ink} filled={selected} /> : null}
+      <Text style={styles.tabLabel}>{label}</Text>
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -169,23 +204,41 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 16,
-    paddingTop: 20,
+    paddingTop: 12,
     paddingBottom: 32,
   },
   contentWide: widePage,
-
-  tabs: {
+  sell: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.cobalt,
+  },
+  sellLabel: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.surface,
+  },
+  tabs: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: -6,
   },
   tab: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 20,
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: colors.ink,
+    borderColor: colors.chip,
     borderRadius: radius.pill,
+    backgroundColor: colors.surface,
   },
   tabSelected: {
     borderColor: colors.highlight,
@@ -193,40 +246,11 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.ink,
-  },
-  filters: {
-    gap: 8,
-  },
-  creatorsLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-  },
-  creators: {
-    gap: 14,
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  searchedRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  searchedText: {
-    flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.ink,
-  },
-  clear: {
-    fontFamily: fonts.body,
     fontSize: 14,
     color: colors.ink,
-    textDecorationLine: "underline",
+  },
+  rails: {
+    gap: 18,
   },
   empty: {
     fontFamily: fonts.body,

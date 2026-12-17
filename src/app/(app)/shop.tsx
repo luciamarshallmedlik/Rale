@@ -239,7 +239,7 @@ export default function Shop() {
   const title = selected ? selected.name : "All";
   const searchBar = (
     <SearchField
-      label={`Search ${title}`}
+      label="Search"
       value={typed}
       onChangeText={(text) => (text === "" ? search("") : setTyped(text))}
       onSubmit={() => search(typed)}

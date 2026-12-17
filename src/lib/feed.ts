@@ -1,30 +1,13 @@
 import { kindShares, type KindShares, mixKinds } from "@/lib/feed-mix";
 import { type Candidate, type FeedWeights, rankForYou, tasteFrom } from "@/lib/for-you";
 import type { ListingSummary, Result } from "@/lib/listings";
-import { POST_SUMMARY_COLUMNS, type PostKind, type PostSummary } from "@/lib/posts";
+import { POST_SUMMARY_COLUMNS, type PostSummary } from "@/lib/posts";
 import { getReferences } from "@/lib/references";
 import { supabase } from "@/lib/supabase";
 
 export type FeedItem = { type: "post"; post: PostSummary } | { type: "listing"; listing: ListingSummary };
 export type Creator = NonNullable<PostSummary["author"]>;
 export type FeedTab = "for_you" | "following" | "saved";
-export type FeedFilter = "all" | PostKind;
-
-export const FEED_TABS: { tab: FeedTab; label: string }[] = [
-  { tab: "for_you", label: "For you" },
-  { tab: "following", label: "Following" },
-  { tab: "saved", label: "Saved" },
-];
-
-export const FEED_FILTERS: { filter: FeedFilter; label: string }[] = [
-  { filter: "all", label: "All" },
-  { filter: "images", label: "Images" },
-  { filter: "long_video", label: "Long form" },
-  { filter: "short_video", label: "Shorts" },
-  { filter: "audio", label: "Audio" },
-  { filter: "article", label: "Articles" },
-  { filter: "guide", label: "Guides" },
-];
 
 const FEED_SIZE = 60;
 // For you looks this far down the ranking for posts of each kind to mix in.
@@ -65,29 +48,6 @@ export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<R
   return posts.ok ? { ok: true, value: posts.value.map(asPost) } : posts;
 }
 
-/** D2 and P2: posts matching what I typed. */
-export async function searchInspiration(query: string): Promise<Result<FeedItem[]>> {
-  const posts = await searchPosts(query);
-  return posts.ok ? { ok: true, value: posts.value.map(asPost) } : posts;
-}
-
-async function searchPosts(query: string): Promise<Result<PostSummary[]>> {
-  const { data: ids, error } = await supabase.rpc("search_posts", { p_query: query });
-  if (error) {
-    console.error("Searching posts failed", error);
-    return { ok: false, message: LOAD_ERROR };
-  }
-  if (ids.length === 0) {
-    return { ok: true, value: [] };
-  }
-  const { data, error: loadError } = await supabase.from("posts").select(POST_SUMMARY_COLUMNS).in("id", ids);
-  if (loadError) {
-    console.error("Loading found posts failed", loadError);
-    return { ok: false, message: LOAD_ERROR };
-  }
-  return { ok: true, value: ids.flatMap((id) => data.filter((post) => post.id === id)) };
-}
-
 /** The authors of the posts For you ranks highest, once each, leaving me out. */
 export function creatorsIn(feed: FeedItem[], myId: string | undefined): Creator[] {
   const creators: Creator[] = [];
@@ -102,13 +62,6 @@ export function creatorsIn(feed: FeedItem[], myId: string | undefined): Creator[
 
 export function postsIn(items: FeedItem[]): PostSummary[] {
   return items.flatMap((item) => (item.type === "post" ? [item.post] : []));
-}
-
-export function filterFeed(items: FeedItem[], filter: FeedFilter): FeedItem[] {
-  if (filter === "all") {
-    return items;
-  }
-  return items.filter((item) => item.type === "post" && item.post.kind === filter);
 }
 
 async function getRankedFeed(tab: "for_you" | "following", myId: string | undefined): Promise<Result<FeedItem[]>> {

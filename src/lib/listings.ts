@@ -103,6 +103,22 @@ export async function searchShop(filters: ShopFilters, looksFor: string[] = []):
   return { ok: true, value: data };
 }
 
+/** P9: what someone has for sale now, newest first, for the For sale tab on their page. */
+export async function getListingsBy(sellerId: string): Promise<Result<ListingSummary[]>> {
+  const { data, error } = await supabase
+    .from("listings")
+    .select(SUMMARY_COLUMNS)
+    .eq("seller_id", sellerId)
+    .eq("status", "live")
+    .is("removed_at", null)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("Loading someone's listings failed", error);
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
 export async function getListing(id: string): Promise<Result<ListingDetail | null>> {
   const { data, error } = await supabase
     .from("listings")

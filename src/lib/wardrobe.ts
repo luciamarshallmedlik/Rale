@@ -122,6 +122,32 @@ export async function getWardrobePieces(ownerId: string): Promise<Result<Wardrob
   };
 }
 
+export type SharedPiece = { id: string; ownerId: string; photoUrl: string | null; colours: string[]; fabric: string };
+
+/** The pieces these people have shared on their pages, oldest first, for Inspiration's rows. */
+export async function getSharedPieces(ownerIds: string[]): Promise<Result<SharedPiece[]>> {
+  if (ownerIds.length === 0) {
+    return { ok: true, value: [] };
+  }
+  const { data, error } = await supabase
+    .from("wardrobe_pieces")
+    .select("id, owner_id, colours, fabric, front_photo_path")
+    .in("owner_id", ownerIds)
+    .eq("is_public", true)
+    .eq("status", "saved")
+    .is("archived_at", null)
+    .order("created_at", { ascending: true });
+  if (error) {
+    console.error("Loading shared pieces failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  const photos = data.length === 0 ? [] : await signedPhotoUrls(data.map((row) => row.front_photo_path));
+  return {
+    ok: true,
+    value: data.map((row, index) => ({ id: row.id, ownerId: row.owner_id, photoUrl: photos[index] ?? null, colours: row.colours, fabric: row.fabric ?? "" })),
+  };
+}
+
 // The photos are private, so each is shown through a link that works for an hour.
 export async function signedPhotoUrls(paths: string[]): Promise<(string | null)[]> {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, PHOTO_SECONDS);
