@@ -168,7 +168,7 @@ test("Inspiration's top bar has no Sell or New post button: Sell is in the botto
   expect(screen.queryByText("New post")).toBeNull();
 });
 
-test("For you, Following and Your uploads sit between the search and Creators", async () => {
+test("For you, Following and Saved sit between the search and Creators", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
   await render(<Inspiration />);
 
@@ -181,12 +181,12 @@ test("For you, Following and Your uploads sit between the search and Creators", 
   expect(forYou).toBeLessThan(creators);
 });
 
-test("Creators shows on For you and Following, but not on Your uploads or Saved", async () => {
+test("Creators shows on For you and Following, but not on Saved", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, guide] });
   await render(<Inspiration />);
   expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
 
-  for (const tab of ["Your uploads", "Saved"]) {
+  for (const tab of ["Saved"]) {
     await fireEvent.press(screen.getByRole("tab", { name: tab }));
     expect(screen.queryByRole("header", { name: "Creators" })).toBeNull();
   }
@@ -194,26 +194,13 @@ test("Creators shows on For you and Following, but not on Your uploads or Saved"
   expect(await screen.findByRole("header", { name: "Creators" })).toBeOnTheScreen();
 });
 
-test("Your uploads has a New post button; the other tabs don't", async () => {
+test("Inspiration has no Your uploads tab or New post button: my posts are in Wardrobe → Posts", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
   await render(<Inspiration />);
   await screen.findByRole("header", { name: "Creators" });
+
+  expect(screen.queryByRole("tab", { name: "Your uploads" })).toBeNull();
   expect(screen.queryByRole("button", { name: "New post" })).toBeNull();
-
-  await fireEvent.press(screen.getByRole("tab", { name: "Your uploads" }));
-  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
-
-  expect(router.push).toHaveBeenCalledWith("/new-post");
-});
-
-test("an empty Your uploads shows only the New post button, with no empty message", async () => {
-  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
-  await render(<Inspiration />);
-
-  await fireEvent.press(screen.getByRole("tab", { name: "Your uploads" }));
-
-  expect(await screen.findByRole("button", { name: "New post" })).toBeOnTheScreen();
-  expect(screen.queryByText("Your posts will appear here.")).toBeNull();
 });
 
 test("a link with ?tab=saved opens Inspiration on Saved", async () => {

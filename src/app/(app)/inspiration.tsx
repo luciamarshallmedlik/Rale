@@ -8,7 +8,6 @@ import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
-import { NewPostButton } from "@/components/new-post-button";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
@@ -31,7 +30,7 @@ type FeedState = { status: "loading" } | { status: "error"; message: string } | 
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
 
-/** P7: For you, Following, Your uploads and Saved under the search, then creators (opening the full list), Following, Your uploads and Saved, filtered by type. D2: search posts. W1: the Fitting invitation. */
+/** P7: For you, Following and Saved under the search, then creators (opening the full list), filtered by type. My own posts are in Wardrobe → Posts. D2: search posts. W1: the Fitting invitation. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
   const { width } = useWindowDimensions();
@@ -114,7 +113,7 @@ export default function Inspiration() {
           ))}
         </ScrollView>
         <CampaignBanner />
-        {/* Creators belongs with the feeds of other people's posts, not my own uploads or saves. */}
+        {/* Creators belongs with the feeds of other people's posts, not my saves. */}
         {creators.length > 0 && (tab === "for_you" || tab === "following") ? (
           <View style={styles.creators}>
             <Pressable accessibilityRole="link" accessibilityLabel="All creators" onPress={() => router.push("/creators")} style={styles.creatorsLink}>
@@ -139,12 +138,9 @@ export default function Inspiration() {
             </Pressable>
           </View>
         ) : null}
-        {tab === "uploads" && !searched ? (
-          <NewPostButton empty={feed.status === "loaded" && items.length === 0} />
-        ) : null}
         {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {feed.status === "error" ? <FormError message={feed.message} /> : null}
-        {feed.status === "loaded" && items.length === 0 && (searched || emptyMessage(tab, filter)) ? (
+        {feed.status === "loaded" && items.length === 0 ? (
           <Text style={styles.empty}>{searched ? "Nothing matches that search yet." : emptyMessage(tab, filter)}</Text>
         ) : null}
         {items.length > 0 ? <FeedGrid items={items} savedIds={NO_SAVED} onToggleSave={() => undefined} /> : null}
@@ -153,16 +149,13 @@ export default function Inspiration() {
   );
 }
 
-/** Your uploads with nothing in it says nothing: the New post button is there instead. */
-function emptyMessage(tab: FeedTab, filter: FeedFilter): string | null {
+function emptyMessage(tab: FeedTab, filter: FeedFilter): string {
   if (filter !== "all") {
     return "Nothing of this kind here yet.";
   }
   switch (tab) {
     case "following":
       return "Follow people to see their posts here.";
-    case "uploads":
-      return null;
     case "saved":
       return "Posts you save to References appear here.";
     case "for_you":

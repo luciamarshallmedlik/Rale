@@ -61,7 +61,8 @@ test("rules open on an overview of my look and a card per group, as in the proto
   await render(<Rules />);
 
   expect(await screen.findByText("Tonal, soft, relaxed.")).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Colours, 1 suggested" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Colours" })).toBeOnTheScreen();
+  expect(screen.queryByText(/suggested/)).toBeNull();
   for (const group of ["Styles", "Fits", "Materials", "Patterns", "Occasions", "Nevers"]) {
     expect(screen.getByRole("button", { name: group })).toBeOnTheScreen();
   }
@@ -127,7 +128,7 @@ test("only Nevers lets me write a rule in words", async () => {
 test("there's no button to ask for rule suggestions: the Fitting suggests them", async () => {
   await render(<Rules />);
 
-  expect(await screen.findByRole("button", { name: "Colours, 1 suggested" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Colours" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Suggest again" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Suggest rules" })).toBeNull();
 });
@@ -248,10 +249,10 @@ test("outside Nevers, the overview's cards show pictures, not the rules' words, 
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [acrylic, label] });
   await render(<Rules />);
 
-  const materials = await screen.findByRole("button", { name: "Materials, 1 suggested" });
+  const materials = await screen.findByRole("button", { name: "Materials" });
   expect(within(materials).queryByText("Read the fabric label before you buy")).toBeNull();
   expect(within(materials).getByTestId("example-slots")).toBeOnTheScreen();
-  expect(within(materials).getByText("1 suggested")).toBeOnTheScreen();
+  expect(within(materials).queryByText("1 suggested")).toBeNull();
   expect(screen.getByText("Never buy acrylic knits")).toBeOnTheScreen();
   expect(screen.getByTestId("example-palette")).toBeOnTheScreen();
 });

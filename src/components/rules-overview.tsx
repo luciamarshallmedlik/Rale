@@ -163,13 +163,12 @@ function ExampleMedia({ group }: { group: RuleGroup }) {
 
 function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
-  const waiting = rules.filter((rule) => rule.suggested).length;
   const swatches = group === "Colours" ? rules.filter((rule) => rule.swatch).slice(0, 4) : [];
   const photos = groupPhotos(group, rules, answers).slice(0, SHOWN[group]);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={waiting > 0 ? `${group}, ${waiting} suggested` : group}
+      accessibilityLabel={group}
       onPress={() => onOpen(group)}
       style={[styles.card, group === "Nevers" && styles.nevers, style]}
     >
@@ -205,7 +204,6 @@ function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
           {group}
         </Text>
       </View>
-      {waiting > 0 ? <Text style={styles.waiting}>{waiting} suggested</Text> : null}
     </Pressable>
   );
 }
@@ -260,18 +258,4 @@ const styles = StyleSheet.create({
   cardFootPhone: { paddingTop: 8, paddingHorizontal: 12, paddingBottom: 10 },
   cardName: { ...italicRoom, flexShrink: 1, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
   cardNamePhone: { fontSize: 22, lineHeight: 25 },
-  // Sits on the card's picture, so the group's name always has the full width.
-  waiting: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    overflow: "hidden",
-    backgroundColor: colors.highlight,
-    fontFamily: fonts.body,
-    fontSize: 11,
-    color: colors.ink,
-  },
 });

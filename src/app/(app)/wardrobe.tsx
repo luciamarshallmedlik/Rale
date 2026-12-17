@@ -6,6 +6,7 @@ import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
+import { MyPosts } from "@/components/my-posts";
 import { FittingInvite } from "@/components/fitting-invite";
 import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
@@ -21,7 +22,7 @@ import type { RuleGroup } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
-const TABS = ["Rules", "Pieces", "Outfits", "Creators"] as const;
+const TABS = ["Posts", "Rules", "Pieces", "Outfits", "Creators"] as const;
 type Tab = (typeof TABS)[number] | "Saved";
 
 type Loaded = { listings: ListingSummary[]; pieces: WardrobePiece[]; creators: Creator[] };
@@ -98,6 +99,7 @@ export default function Wardrobe() {
         {state.status === "error" ? <FormError message={state.message} /> : null}
         {state.status === "loaded" && userId ? (
           <>
+            {tab === "Posts" ? <MyPosts userId={userId} /> : null}
             {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}

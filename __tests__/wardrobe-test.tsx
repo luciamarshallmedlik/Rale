@@ -3,7 +3,7 @@ import { router } from "expo-router";
 
 import Wardrobe from "@/app/(app)/wardrobe";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
-import { getPostsBy } from "@/lib/posts";
+import { getMyPosts } from "@/lib/posts";
 import { getReferenceCards } from "@/lib/references";
 import { addRule } from "@/lib/rules";
 import { getSavedListings } from "@/lib/saved";
@@ -69,7 +69,7 @@ jest.mock("@/lib/rules", () => ({
   getRules: () => Promise.resolve({ ok: true, value: [] }),
   getRulesPublic: () => Promise.resolve({ ok: true, value: true }),
 }));
-jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), getPostsBy: jest.fn(), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
+jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), getMyPosts: jest.fn(), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
 const mockSession = { session: { user: { id: "u1" } }, profile: { seller_kind: "individual" } };
 jest.mock("@/lib/session", () => ({ useSession: () => mockSession }));
 jest.mock("expo-router", () => ({
@@ -147,10 +147,10 @@ test("Wardrobe → Pieces, while empty, shows the prototype's filters and exampl
   expect(screen.queryByText("Film your wardrobe and your pieces will appear here")).toBeNull();
 });
 
-test("Wardrobe has Rules, Pieces, Outfits and Creators, starting on Rules, and no References or Uploads", async () => {
+test("Wardrobe has Posts, Rules, Pieces, Outfits and Creators, starting on Rules, and no References or Uploads", async () => {
   await render(<Wardrobe />);
 
-  for (const tab of ["Rules", "Pieces", "Outfits", "Creators", "Purchases"]) {
+  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "Creators", "Purchases"]) {
     expect(await screen.findByRole("button", { name: tab })).toBeOnTheScreen();
   }
   expect(screen.queryByRole("button", { name: "References" })).toBeNull();
@@ -310,6 +310,16 @@ test("from a saved piece in my wardrobe I can create an outfit", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "More for Knitwear" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create an outfit" }));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { piece: "p1" } });
+});
+
+test("Posts has New post and lists my posts", async () => {
+  jest.mocked(getMyPosts).mockResolvedValue({ ok: true, value: [] });
+  await render(<Wardrobe />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Posts" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
+  expect(router.push).toHaveBeenLastCalledWith("/new-post");
+  expect(getMyPosts).toHaveBeenCalled();
 });
 
 test("someone who hasn't taken the Fitting is invited at the top of the Wardrobe, and Not now hides the invitation", async () => {

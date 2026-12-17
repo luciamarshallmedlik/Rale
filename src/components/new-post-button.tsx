@@ -4,10 +4,10 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 
-// With no uploads yet, New post sits this far down the screen, about the middle of the space under the tabs.
+// With no posts yet, New post sits this far down the screen, about the middle of the space under the tabs.
 const MIDDLE_OF_EMPTY_SPACE = 0.16;
 
-/** An olive plus with New post under it, on Inspiration's Your uploads and Wardrobe's Uploads. With no posts it sits in the middle of the empty space; with posts, above them. */
+/** An olive plus with New post under it, on Wardrobe → Posts. With no posts it sits in the middle of the empty space; with posts, above them. */
 export function NewPostButton({ empty }: { empty: boolean }) {
   const { height } = useWindowDimensions();
   return (

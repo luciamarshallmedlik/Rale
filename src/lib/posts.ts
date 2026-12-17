@@ -141,6 +141,21 @@ export async function getPostsBy(authorId: string): Promise<Result<PostSummary[]
   return { ok: true, value: data };
 }
 
+/** Wardrobe → Posts: everything I've posted, newest first, including videos still being prepared. */
+export async function getMyPosts(myId: string): Promise<Result<PostSummary[]>> {
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_SUMMARY_COLUMNS)
+    .eq("author_id", myId)
+    .is("removed_at", null)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("Loading my posts failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: data };
+}
+
 export async function deletePost(id: string): Promise<Result<null>> {
   const { error } = await supabase.from("posts").delete().eq("id", id);
   if (error) {

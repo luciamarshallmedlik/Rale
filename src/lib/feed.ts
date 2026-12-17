@@ -7,13 +7,12 @@ import { supabase } from "@/lib/supabase";
 
 export type FeedItem = { type: "post"; post: PostSummary } | { type: "listing"; listing: ListingSummary };
 export type Creator = NonNullable<PostSummary["author"]>;
-export type FeedTab = "for_you" | "following" | "uploads" | "saved";
+export type FeedTab = "for_you" | "following" | "saved";
 export type FeedFilter = "all" | PostKind;
 
 export const FEED_TABS: { tab: FeedTab; label: string }[] = [
   { tab: "for_you", label: "For you" },
   { tab: "following", label: "Following" },
-  { tab: "uploads", label: "Your uploads" },
   { tab: "saved", label: "Saved" },
 ];
 
@@ -62,7 +61,7 @@ export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<R
   if (!myId) {
     return { ok: true, value: [] };
   }
-  const posts = tab === "uploads" ? await getMyPosts(myId) : await getReferences(myId);
+  const posts = await getReferences(myId);
   return posts.ok ? { ok: true, value: posts.value.map(asPost) } : posts;
 }
 
@@ -163,20 +162,6 @@ async function summariesInOrder(candidates: Candidate[]): Promise<Result<FeedIte
       return post ? [asPost(post)] : [];
     }),
   };
-}
-
-async function getMyPosts(myId: string): Promise<Result<PostSummary[]>> {
-  const { data, error } = await supabase
-    .from("posts")
-    .select(POST_SUMMARY_COLUMNS)
-    .eq("author_id", myId)
-    .is("removed_at", null)
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("Loading my posts failed", error);
-    return { ok: false, message: LOAD_ERROR };
-  }
-  return { ok: true, value: data };
 }
 
 /** P7: opening a post and leaving within a few seconds makes its tags count less for me. */
