@@ -23,7 +23,12 @@ let mockOwnProfile: Profile | null = null;
 
 jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl: jest.fn() }));
 jest.mock("@/lib/messages", () => ({ isBlockedByMe: jest.fn(), setBlocked: jest.fn() }));
-jest.mock("@/lib/follows", () => ({ getFollowSummary: jest.fn(), setFollowing: jest.fn() }));
+jest.mock("@/lib/follows", () => ({
+  getFollowSummary: jest.fn(),
+  setFollowing: jest.fn(),
+  getFollowing: jest.fn(async () => ({ ok: true, value: [] })),
+  getFollowers: jest.fn(async () => ({ ok: true, value: [] })),
+}));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/rules", () => ({ ...jest.requireActual("@/lib/rules"), getPublishedRules: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getWardrobePieces: jest.fn() }));
@@ -52,13 +57,18 @@ beforeEach(() => {
   jest.mocked(getPostsBy).mockResolvedValue({ ok: true, value: [] });
 });
 
-test("a profile shows the name, username, style tags and bio", async () => {
+test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces and Creators", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   await render(<ProfileScreen />);
 
   expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
+  expect(screen.getByText("Hattie’s", { exact: false })).toBeOnTheScreen();
   expect(screen.getByText("@hattieblake")).toBeOnTheScreen();
-  expect(screen.getByText("Knitwear")).toBeOnTheScreen();
+  for (const tab of ["Posts", "Rules", "Pieces", "Creators"]) {
+    expect(screen.getByRole("button", { name: tab })).toBeOnTheScreen();
+  }
+  expect(screen.queryByRole("button", { name: "Outfits" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Posts", selected: true })).toBeOnTheScreen();
   expect(screen.getByText("Soft, bright, handmade.")).toBeOnTheScreen();
   expect(screen.getByLabelText("Hattie Blake has no profile photo")).toBeOnTheScreen();
 });
@@ -145,7 +155,7 @@ const post = (id: string, kind: PostSummary["kind"], title: string): PostSummary
     post_videos: null,
 });
 
-test("a creator's page shows their guides first, then their other posts, under Inspiration", async () => {
+test("a creator's Posts tab shows their guides first, then their other posts", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getPostsBy).mockResolvedValue({
     ok: true,
@@ -153,7 +163,7 @@ test("a creator's page shows their guides first, then their other posts, under I
   });
   await render(<ProfileScreen />);
 
-  expect(await screen.findByRole("header", { name: "Inspiration" })).toBeOnTheScreen();
+  await screen.findByText("Knitwear gifting guide");
   const titles = screen.getAllByText(/Knitwear gifting guide|Investment pieces/).map((node) => node.props.children);
   expect(titles).toEqual(["Knitwear gifting guide", "Investment pieces"]);
   expect(getPostsBy).toHaveBeenCalledWith(hattie.id);
@@ -163,11 +173,11 @@ test("a creator with no posts says so", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   await render(<ProfileScreen />);
 
-  expect(await screen.findByText("No posts yet.")).toBeOnTheScreen();
+  expect(await screen.findByText("No posts yet")).toBeOnTheScreen();
   expect(screen.queryByText("Guides")).toBeNull();
 });
 
-test("a profile shows the wardrobe pieces its owner made public", async () => {
+test("Pieces shows only the wardrobe pieces its owner made public, with no buttons to change them", async () => {
   const piece = (id: string, category: string, isPublic: boolean, archived = false): WardrobePiece => ({
     id,
     status: "saved",
@@ -190,16 +200,19 @@ test("a profile shows the wardrobe pieces its owner made public", async () => {
     value: [piece("p1", "Coats and jackets", true), piece("p2", "Jeans", false), piece("p3", "Dresses", true, true)],
   });
   await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "Show rules and pieces" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Pieces" }));
 
-  expect(await screen.findByText("Coats and jackets")).toBeOnTheScreen();
-  expect(screen.getByText("Blue · Wool")).toBeOnTheScreen();
+  expect(await screen.findByText("Blue · Wool")).toBeOnTheScreen();
+  expect(screen.getAllByText("Coats and jackets").length).toBeGreaterThan(0);
   expect(screen.queryByText("Jeans")).toBeNull();
   expect(screen.queryByText("Dresses")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^More for/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Archived" })).toBeNull();
+  expect(screen.queryByText("Film your wardrobe")).toBeNull();
   expect(getWardrobePieces).toHaveBeenCalledWith("hattie-id");
 });
 
-test("a profile shows the rules its owner published, by group", async () => {
+test("Rules shows the rules its owner published, as cards that open read only", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getPublishedRules).mockResolvedValue({
     ok: true,
@@ -209,45 +222,25 @@ test("a profile shows the rules its owner published, by group", async () => {
     ],
   });
   await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "Show rules and pieces" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Rules" }));
 
-  expect(await screen.findByText("Rules")).toBeOnTheScreen();
-  expect(screen.getByText("Cobalt")).toBeOnTheScreen();
-  expect(screen.getByText("Never buy acrylic knits")).toBeOnTheScreen();
-  expect(screen.queryByText("Fits")).toBeNull();
+  expect(await screen.findByText("Cobalt")).toBeOnTheScreen();
+  expect(screen.getByText("Knitwear.")).toBeOnTheScreen();
+  expect(screen.queryByRole("link", { name: /Fitting|Start|Edit/ })).toBeNull();
   expect(getPublishedRules).toHaveBeenCalledWith("hattie-id");
-});
 
-test("published rules show as pictures, with nevers crossed", async () => {
-  getProfile.mockResolvedValue({ ok: true, value: hattie });
-  jest.mocked(getPublishedRules).mockResolvedValue({
-    ok: true,
-    value: [
-      { id: "r1", group: "Patterns", body: "Classic checks", swatch: null, suggested: false },
-      { id: "r2", group: "Nevers", body: "Never buy acrylic knits", swatch: null, suggested: false },
-    ],
-  });
-  await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "Show rules and pieces" }));
-
-  expect(await screen.findByLabelText("Classic checks")).toBeOnTheScreen();
-  expect(screen.getAllByTestId("picture-photo")).toHaveLength(1);
+  await fireEvent.press(screen.getByRole("button", { name: "Nevers" }));
   expect(screen.getByLabelText("Never: Never buy acrylic knits")).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Add a rule to Nevers")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
 });
 
-test("the Wardrobe card shows the bio, the colour palette and photos of public pieces", async () => {
+test("Creators shows who they follow and who follows them", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
-  jest.mocked(getPublishedRules).mockResolvedValue({
-    ok: true,
-    value: [{ id: "r1", group: "Colours", body: "Cobalt", swatch: "#2340D9", suggested: false }],
-  });
   await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Creators" }));
 
-  expect(await screen.findByRole("header", { name: "Wardrobe" })).toBeOnTheScreen();
-  expect(screen.getByText("Soft, bright, handmade.")).toBeOnTheScreen();
-  expect(screen.queryByText("Cobalt")).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "Show rules and pieces" }));
-  expect(screen.getByText("Cobalt")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("button", { name: "Hide rules and pieces" }));
-  expect(screen.queryByText("Cobalt")).toBeNull();
+  expect(await screen.findByText("Not following anyone yet")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Followers" }));
+  expect(await screen.findByText("No followers yet")).toBeOnTheScreen();
 });

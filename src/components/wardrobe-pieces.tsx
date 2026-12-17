@@ -20,8 +20,13 @@ const hidden = { accessibilityElementsHidden: true, importantForAccessibility: "
 
 type PendingDelete = { piece: WardrobePiece; timer: ReturnType<typeof setTimeout> };
 
-/** W3: my saved pieces, sorted by category, favourites and archive, each with a menu, as in the prototype. */
-export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: string; pieces: WardrobePiece[]; onSaved: () => void }) {
+type WardrobePiecesProps = { userId: string; pieces: WardrobePiece[]; onSaved: () => void; readOnly?: boolean };
+
+/**
+ * W3: my saved pieces, sorted by category, favourites and archive, each with a menu, as in the prototype.
+ * With `readOnly`, someone else's public pieces, laid out the same way without the buttons that change them.
+ */
+export function WardrobePieces({ userId, pieces: loaded, onSaved, readOnly = false }: WardrobePiecesProps) {
   const { profile } = useSession();
   const [pieces, setPieces] = useState(loaded);
   const [filter, setFilter] = useState(ALL);
@@ -50,7 +55,8 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
   const saved = pieces.filter((piece) => piece.status === "saved");
   const toCheck = pieces.length - saved.length;
   const isEmpty = saved.length === 0;
-  const categories = isEmpty
+  const showExamples = isEmpty && !readOnly;
+  const categories = showExamples
     ? EXAMPLE_PIECE_CATEGORIES
     : [...new Set(saved.filter((piece) => !piece.archived).map((piece) => piece.category).filter((category) => category !== null))];
   const colours = [...new Set(saved.filter((piece) => !piece.archived).flatMap((piece) => piece.colours))].filter((name) => colourSwatch(name));
@@ -122,17 +128,19 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
 
   return (
     <View style={styles.box}>
-      {toCheck > 0 ? (
+      {toCheck > 0 && !readOnly ? (
         <Pressable accessibilityRole="link" onPress={() => router.push("/wardrobe-drafts")} style={styles.toCheck}>
           <Text style={styles.toCheckText}>{toCheck === 1 ? "1 piece to check" : `${toCheck} pieces to check`}</Text>
         </Pressable>
       ) : null}
+      {readOnly && isEmpty ? null : (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {[ALL, FAVOURITES, ...categories, ARCHIVED].map((name) => (
+        {(readOnly ? [ALL, ...categories] : [ALL, FAVOURITES, ...categories, ARCHIVED]).map((name) => (
           <PillTab key={name} label={name} small filter selected={filter === name} onPress={() => setFilter(name)} />
         ))}
       </ScrollView>
-      {isEmpty ? (
+      )}
+      {showExamples ? (
         <View style={[styles.dots, styles.exampleDots, { opacity: EXAMPLE_OPACITY }]} {...hidden}>
           {EXAMPLE_PIECE_COLOURS.map((swatch) => (
             <View key={swatch} style={[styles.dot, { backgroundColor: swatch }]} />
@@ -159,7 +167,9 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
           <Text style={styles.toCheckText}>{notice}</Text>
         </Pressable>
       ) : null}
-      {isEmpty ? (
+      {isEmpty && readOnly ? (
+        <Text style={styles.empty}>No public pieces yet</Text>
+      ) : isEmpty ? (
         <>
           <ExampleTag inline />
           <View style={styles.grid} {...hidden}>
@@ -196,6 +206,8 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
                 ) : (
                   <View style={styles.photo} />
                 )}
+                {readOnly ? null : (
+                <>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${piece.isFavourite ? "Remove from favourites" : "Favourite"} ${piece.category ?? "this piece"}`}
@@ -235,6 +247,8 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
                     <MenuItem label="Delete" danger onPress={() => remove(piece)} />
                   </View>
                 ) : null}
+                </>
+                )}
               </View>
               <Text style={styles.name} numberOfLines={1}>
                 {piece.category}
@@ -254,14 +268,18 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
           </Pressable>
         </View>
       ) : null}
-      <FilmWardrobe label={saved.length === 0 ? "Film your wardrobe" : "Film more pieces"} />
-      <Text style={styles.empty}>
-        Pieces you&apos;ve saved to buy are in{" "}
-        <Text accessibilityRole="link" onPress={onSaved} style={styles.link}>
-          Saved
-        </Text>
-        .
-      </Text>
+      {readOnly ? null : (
+        <>
+          <FilmWardrobe label={saved.length === 0 ? "Film your wardrobe" : "Film more pieces"} />
+          <Text style={styles.empty}>
+            Pieces you&apos;ve saved to buy are in{" "}
+            <Text accessibilityRole="link" onPress={onSaved} style={styles.link}>
+              Saved
+            </Text>
+            .
+          </Text>
+        </>
+      )}
     </View>
   );
 }

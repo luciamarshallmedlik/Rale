@@ -15,6 +15,7 @@ import {
   addRule,
   deleteRule,
   editRule,
+  getPublishedRules,
   getRules,
   getRulesPublic,
   MAX_RULE_LENGTH,
@@ -27,11 +28,22 @@ import { useSession } from "@/lib/session";
 
 type Outcome = { ok: true } | { ok: false; message: string };
 
-/** W4: my rules by group. Suggestions wait for me to accept them; I can edit or delete any rule and add my own. */
-type RulesTabProps = { userId: string; photos: string[]; open: RuleGroup | null; onOpen: (group: RuleGroup | null) => void };
+/**
+ * W4: my rules by group. Suggestions wait for me to accept them; I can edit or delete any rule and add my own.
+ * With `readOnly`, someone else's published rules, laid out the same way, from their style tags and public pieces.
+ */
+type RulesTabProps = {
+  userId: string;
+  photos: string[];
+  open: RuleGroup | null;
+  onOpen: (group: RuleGroup | null) => void;
+  readOnly?: { styleTags: string[] };
+};
 
-export function RulesTab({ userId, photos, open, onOpen }: RulesTabProps) {
-  const styleTags = useSession().profile?.style_tags ?? [];
+export function RulesTab({ userId, photos, open, onOpen, readOnly }: RulesTabProps) {
+  const myStyleTags = useSession().profile?.style_tags ?? [];
+  const styleTags = readOnly ? readOnly.styleTags : myStyleTags;
+  const isMine = !readOnly;
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [rules, setRules] = useState<StyleRule[] | null>(null);
   const [rulesPublic, setRulesPublicState] = useState(true);
@@ -48,6 +60,12 @@ export function RulesTab({ userId, photos, open, onOpen }: RulesTabProps) {
 
   useEffect(() => {
     let current = true;
+    if (!isMine) {
+      getPublishedRules(userId).then((result) => current && show(result));
+      return () => {
+        current = false;
+      };
+    }
     getRules().then((result) => current && show(result));
     getRulesPublic(userId).then((result) => current && result.ok && setRulesPublicState(result.value));
     getMyFitting().then((result) => {
@@ -59,7 +77,7 @@ export function RulesTab({ userId, photos, open, onOpen }: RulesTabProps) {
     return () => {
       current = false;
     };
-  }, [show, userId]);
+  }, [show, userId, isMine]);
 
   // W6: each time I accept a rule while my rules are private, I'm asked whether to publish them.
   async function accept(id: string): Promise<Outcome> {
@@ -105,9 +123,16 @@ export function RulesTab({ userId, photos, open, onOpen }: RulesTabProps) {
           answers={answers}
           fittingDone={fittingDone}
           onOpen={onOpen}
+          readOnly={!isMine}
         />
       ) : (
-        <Group group={open} rules={rules.filter((rule) => rule.group === open)} answers={answers} run={run} accept={accept} isWide={isWide} />
+        <Group
+          group={open}
+          rules={rules.filter((rule) => rule.group === open)}
+          answers={answers}
+          controls={isMine ? { run, accept } : null}
+          isWide={isWide}
+        />
       )}
     </View>
   );
@@ -118,9 +143,10 @@ type RuleProps = { run: (action: () => Promise<Outcome>) => Promise<boolean>; ac
 // Nevers stay as crossed tiles; every other group's page lists its rules as numbered cards, as in the prototype.
 const AS_TILES: RuleGroup[] = ["Nevers"];
 
-type GroupProps = { group: RuleGroup; rules: StyleRule[]; answers: FittingAnswers; isWide: boolean } & RuleProps;
+// `controls` is null on someone else's page, where the rules can only be read.
+type GroupProps = { group: RuleGroup; rules: StyleRule[]; answers: FittingAnswers; isWide: boolean; controls: RuleProps | null };
 
-function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
+function Group({ group, rules, answers, controls, isWide }: GroupProps) {
   const [adding, setAdding] = useState("");
   const photos = fittingPhotos(group, answers);
   const palette = group === "Colours" ? rules.filter((rule) => rule.swatch) : [];
@@ -138,24 +164,24 @@ function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
           </View>
         ) : null}
       </View>
-      {group === "Occasions" ? <MyOccasions /> : null}
+      {group === "Occasions" && controls ? <MyOccasions /> : null}
       {AS_TILES.includes(group) ? (
         <Grid columns={isWide ? 5 : 2} gap={12} rowGap={18}>
           {rules.map((rule) => (
-            <RuleCard key={rule.id} rule={rule} run={run} accept={accept} />
+            <RuleCard key={rule.id} rule={rule} controls={controls} />
           ))}
         </Grid>
       ) : (
         <View style={styles.articles}>
           {rules.map((rule, index) => (
             <RuleArticle key={rule.id} rule={rule} number={index + 1} pictures={rulePictures(rule, index, photos)} isWide={isWide}>
-              <RuleControls rule={rule} run={run} accept={accept} />
+              {controls ? <RuleControls rule={rule} run={controls.run} accept={controls.accept} /> : null}
             </RuleArticle>
           ))}
         </View>
       )}
       {/* Only nevers are written in words; every other group comes from the Fitting and my pieces. */}
-      {group === "Nevers" ? (
+      {group === "Nevers" && controls ? (
       <View style={styles.addRow}>
         <TextInput
           accessibilityLabel={`Add a rule to ${group}`}
@@ -170,7 +196,7 @@ function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
           accessibilityRole="button"
           accessibilityLabel={`Add to ${group}`}
           disabled={adding.trim() === ""}
-          onPress={async () => (await run(() => addRule(group, adding))) && setAdding("")}
+          onPress={async () => (await controls.run(() => addRule(group, adding))) && setAdding("")}
           style={[styles.small, adding.trim() === "" && styles.disabled]}
         >
           <Text style={styles.smallText}>Add</Text>
@@ -182,11 +208,11 @@ function Group({ group, rules, answers, run, accept, isWide }: GroupProps) {
 }
 
 /** A never as a crossed picture, with its controls below. */
-function RuleCard({ rule, run, accept }: { rule: StyleRule } & RuleProps) {
+function RuleCard({ rule, controls }: { rule: StyleRule; controls: RuleProps | null }) {
   return (
     <View style={[styles.rule, rule.suggested && styles.suggested]}>
       <RuleTile rule={rule} />
-      <RuleControls rule={rule} run={run} accept={accept} />
+      {controls ? <RuleControls rule={rule} run={controls.run} accept={controls.accept} /> : null}
     </View>
   );
 }

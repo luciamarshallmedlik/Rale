@@ -1,19 +1,28 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
-import { BackButton } from "@/components/back-button";
-import { CreatorPosts } from "@/components/creator-posts";
 import { Button } from "@/components/button";
+import { CreatorPosts } from "@/components/creator-posts";
+import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
-import { ProfileWardrobe } from "@/components/profile-wardrobe";
-import { colors, fonts, italicRoom, radius } from "@/constants/theme";
-import { type FollowSummary, getFollowSummary, setFollowing } from "@/lib/follows";
+import { PageHeader } from "@/components/page-header";
+import { PillTab } from "@/components/pill-tab";
+import { BackToRules, RulesTab } from "@/components/rules-tab";
+import { WardrobePieces } from "@/components/wardrobe-pieces";
+import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
+import type { Creator } from "@/lib/feed";
+import { type FollowSummary, getFollowing, getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
+import type { RuleGroup } from "@/lib/rules";
 import { useSession } from "@/lib/session";
+import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
+
+// The Wardrobe's tabs, seen by someone else. Outfits are private, so they aren't here.
+const TABS = ["Posts", "Rules", "Pieces", "Creators"] as const;
+type Tab = (typeof TABS)[number];
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; profile: Profile | null };
 
@@ -21,7 +30,6 @@ export default function ProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const { profile: ownProfile } = useSession();
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     let current = true;
@@ -53,46 +61,102 @@ export default function ProfileScreen() {
     );
   }
 
-  const { profile } = state;
-  const isOwn = ownProfile?.id === profile.id;
+  return <CreatorWardrobe profile={state.profile} isOwn={ownProfile?.id === state.profile.id} myId={ownProfile?.id} />;
+}
 
+type Shared = { pieces: WardrobePiece[]; following: Creator[] };
+
+/** P9 and W3: a creator's page, laid out like my Wardrobe, showing only what they've made public. */
+function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: boolean; myId: string | undefined }) {
+  const isWide = useWindowDimensions().width >= WIDE_SCREEN;
+  const [tab, setTab] = useState<Tab>("Posts");
+  const [openGroup, setOpenGroup] = useState<RuleGroup | null>(null);
+  const [shared, setShared] = useState<Shared | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const follow = useFollowSummary(profile.id, myId);
+
+  useEffect(() => {
+    let current = true;
+    Promise.all([getWardrobePieces(profile.id), getFollowing(profile.id)]).then(([pieces, following]) => {
+      if (!current) {
+        return;
+      }
+      if (!pieces.ok || !following.ok) {
+        setError(!pieces.ok ? pieces.message : !following.ok ? following.message : null);
+        return;
+      }
+      setShared({ pieces: pieces.value.filter((piece) => piece.isPublic && !piece.archived), following: following.value });
+    });
+    return () => {
+      current = false;
+    };
+  }, [profile.id]);
+
+  function chooseTab(name: Tab) {
+    setTab(name);
+    setOpenGroup(null);
+  }
+
+  const firstName = profile.display_name.split(" ")[0];
+  const photos = shared?.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : [])) ?? [];
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
-      <BackButton />
-      <View style={styles.header}>
-        <Avatar path={profile.avatar_path} name={profile.display_name} size={64} />
-        <View style={styles.identity}>
-          <Text accessibilityRole="header" style={styles.name}>
-            {profile.display_name}
-          </Text>
-          <View style={styles.tags}>
-            <Text style={styles.username}>@{profile.username}</Text>
-            {profile.style_tags.map((tag) => (
-              <Text key={tag} style={styles.tag}>
-                {tag}
-              </Text>
-            ))}
+    <ScrollView style={styles.screen}>
+      <PageHeader showBack />
+      <View style={[styles.content, isWide && styles.contentWide]}>
+        <View style={styles.titleBlock}>
+          <View style={styles.titleActions}>
+            {isOwn ? (
+              <Pill label="Edit profile" variant="outline" onPress={() => router.push("/edit-profile")} />
+            ) : (
+              <FollowButton profileId={profile.id} myId={myId} follow={follow} />
+            )}
           </View>
-          <FollowCounts profileId={profile.id} myId={ownProfile?.id} isOwn={isOwn} />
+          <Text accessibilityRole="header" accessibilityLabel={profile.display_name} style={[styles.title, isWide && styles.titleWide]}>
+            {`${firstName}’s `}
+            <Text style={[styles.titleItalic, isWide && styles.titleItalicWide]}>wardrobe</Text>
+          </Text>
+          <View style={styles.identity}>
+            <Avatar path={profile.avatar_path} name={profile.display_name} size={36} />
+            <View style={styles.identityText}>
+              <Text style={styles.username}>@{profile.username}</Text>
+              <FollowCounts follow={follow} />
+            </View>
+          </View>
+          {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
         </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={!isWide && styles.tabRowPhone}
+          contentContainerStyle={[styles.tabs, !isWide && styles.tabsPhone]}
+        >
+          {tab === "Rules" && openGroup ? <BackToRules onPress={() => setOpenGroup(null)} /> : null}
+          {TABS.map((name) => (
+            <PillTab key={name} label={name} selected={tab === name} onPress={() => chooseTab(name)} />
+          ))}
+        </ScrollView>
+        <FormError message={error} />
+        {tab === "Posts" ? <CreatorPosts authorId={profile.id} /> : null}
+        {shared === null && !error && tab !== "Posts" ? <ActivityIndicator color={colors.ink} /> : null}
+        {shared ? (
+          <>
+            {tab === "Rules" ? (
+              <RulesTab userId={profile.id} open={openGroup} onOpen={setOpenGroup} photos={photos} readOnly={{ styleTags: profile.style_tags }} />
+            ) : null}
+            {tab === "Pieces" ? <WardrobePieces userId={profile.id} pieces={shared.pieces} onSaved={() => undefined} readOnly /> : null}
+            {tab === "Creators" ? <CreatorsTab ownerId={profile.id} following={shared.following} isMine={false} /> : null}
+          </>
+        ) : null}
+        {isOwn ? null : (
+          <View style={styles.footer}>
+            <BlockButton userId={profile.id} username={profile.username} />
+            <TextButton
+              label="Report"
+              onPress={() => router.push({ pathname: "/report", params: { kind: "profile", id: profile.id, name: `@${profile.username}` } })}
+            />
+          </View>
+        )}
       </View>
-      {isOwn ? (
-        <View style={styles.actions}>
-          <Pill label="New post" onPress={() => router.push("/new-post")} />
-          <Pill label="Edit profile" variant="outline" onPress={() => router.push("/edit-profile")} />
-        </View>
-      ) : null}
-      <ProfileWardrobe ownerId={profile.id} bio={profile.bio} />
-      <CreatorPosts authorId={profile.id} isOwn={isOwn} />
-      {isOwn ? null : (
-        <View style={styles.footer}>
-          <BlockButton userId={profile.id} username={profile.username} />
-          <TextButton
-            label="Report"
-            onPress={() => router.push({ pathname: "/report", params: { kind: "profile", id: profile.id, name: `@${profile.username}` } })}
-          />
-        </View>
-      )}
     </ScrollView>
   );
 }
@@ -119,10 +183,9 @@ function TextButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
-/** P4 and P9: follower counts, and a Follow button on other people's profiles. */
-function FollowCounts({ profileId, myId, isOwn }: { profileId: string; myId: string | undefined; isOwn: boolean }) {
+/** P4: follower counts, loaded once for the counts and the Follow button. */
+function useFollowSummary(profileId: string, myId: string | undefined) {
   const [summary, setSummary] = useState<FollowSummary | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -137,6 +200,27 @@ function FollowCounts({ profileId, myId, isOwn }: { profileId: string; myId: str
       current = false;
     };
   }, [profileId, myId]);
+
+  return { summary, setSummary, error, setError };
+}
+
+type Follow = ReturnType<typeof useFollowSummary>;
+
+function FollowCounts({ follow: { summary, error } }: { follow: Follow }) {
+  if (!summary) {
+    return <FormError message={error} />;
+  }
+  return (
+    <Text style={styles.counts}>
+      {summary.followers} {summary.followers === 1 ? "follower" : "followers"} · {summary.following} following
+    </Text>
+  );
+}
+
+/** P9: Follow sits where Purchases sits on my Wardrobe. */
+function FollowButton({ profileId, myId, follow }: { profileId: string; myId: string | undefined; follow: Follow }) {
+  const { summary, setSummary, error, setError } = follow;
+  const [busy, setBusy] = useState(false);
 
   async function toggle() {
     if (!summary || !myId) {
@@ -153,19 +237,14 @@ function FollowCounts({ profileId, myId, isOwn }: { profileId: string; myId: str
     setSummary({ ...summary, followedByMe: follow, followers: summary.followers + (follow ? 1 : -1) });
   }
 
-  if (!summary) {
+  if (!summary || !myId) {
     return <FormError message={error} />;
   }
   return (
-    <View style={styles.follow}>
-      <Text style={styles.counts}>
-        {summary.followers} {summary.followers === 1 ? "follower" : "followers"} · {summary.following} following
-      </Text>
-      {isOwn || !myId ? null : (
-        <Pill label={summary.followedByMe ? "Following" : "Follow"} variant={summary.followedByMe ? "outline" : "solid"} onPress={toggle} busy={busy} />
-      )}
+    <>
+      <Pill label={summary.followedByMe ? "Following" : "Follow"} variant={summary.followedByMe ? "outline" : "solid"} onPress={toggle} busy={busy} />
       <FormError message={error} />
-    </View>
+    </>
   );
 }
 
@@ -225,111 +304,31 @@ function BlockButton({ userId, username }: { userId: string; username: string })
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    gap: 24,
-    width: "100%",
-    maxWidth: 1100,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 40,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
-  identity: {
-    flex: 1,
-    gap: 4,
-  },
-  name: {
-    ...italicRoom,
-    fontFamily: fonts.serifItalic,
-    fontSize: 32,
-    color: colors.ink,
-  },
-  username: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.muted,
-  },
-  tags: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: 10,
-  },
-  tag: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.ink,
-  },
-  follow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 12,
-  },
-  counts: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.muted,
-  },
-  actions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  pill: {
-    minHeight: 34,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  pillSolid: {
-    borderColor: colors.ink,
-    backgroundColor: colors.ink,
-  },
-  pillOutline: {
-    borderColor: colors.ink,
-  },
-  pillLabel: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.ink,
-  },
-  pillLabelSolid: {
-    color: colors.background,
-  },
-  footer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    gap: 20,
-  },
-  textButton: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.muted,
-    textDecorationLine: "underline",
-  },
-  block: {
-    gap: 10,
-  },
-  bio: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.ink,
-  },
-  centred: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: colors.background,
-  },
+  screen: { flex: 1, backgroundColor: colors.background },
+  // The same spacing, title and tab row as my Wardrobe.
+  content: { gap: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96 },
+  contentWide: { ...widePage, paddingTop: 32 },
+  titleBlock: { gap: 8 },
+  titleActions: { flexDirection: "row", alignSelf: "flex-end", alignItems: "center", gap: 8 },
+  title: { fontFamily: fonts.body, fontSize: 28, lineHeight: 36, textTransform: "uppercase", color: colors.ink },
+  titleWide: { fontSize: 44, lineHeight: 50 },
+  titleItalic: { fontFamily: fonts.serifItalic, fontSize: 34, textTransform: "none" },
+  titleItalicWide: { fontSize: 53 },
+  identity: { flexDirection: "row", alignItems: "center", gap: 10 },
+  identityText: { gap: 2 },
+  username: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
+  counts: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  tabs: { gap: 6 },
+  tabRowPhone: { marginHorizontal: -16 },
+  tabsPhone: { paddingHorizontal: 16 },
+  pill: { minHeight: 38, justifyContent: "center", paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1 },
+  pillSolid: { borderColor: colors.ink, backgroundColor: colors.ink },
+  pillOutline: { borderColor: colors.ink },
+  pillLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
+  pillLabelSolid: { color: colors.background },
+  footer: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 20, marginTop: 12 },
+  textButton: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, textDecorationLine: "underline" },
+  block: { gap: 10 },
+  bio: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
+  centred: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.background },
 });

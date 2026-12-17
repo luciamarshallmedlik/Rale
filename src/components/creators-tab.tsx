@@ -13,10 +13,10 @@ import { getFollowers } from "@/lib/follows";
 import { avatarUrl } from "@/lib/profiles";
 
 type Showing = "following" | "followers";
-type CreatorsTabProps = { myId: string; following: Creator[] };
+type CreatorsTabProps = { ownerId: string; following: Creator[]; isMine?: boolean };
 
-/** W3: Wardrobe → Creators: Following or Followers, laid out like the creators list on Inspiration. */
-export function CreatorsTab({ myId, following }: CreatorsTabProps) {
+/** W3: Wardrobe → Creators: who someone follows or who follows them, laid out like the creators list on Inspiration. */
+export function CreatorsTab({ ownerId, following, isMine = true }: CreatorsTabProps) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [showing, setShowing] = useState<Showing>("following");
   const [followers, setFollowers] = useState<Creator[] | null>(null);
@@ -28,7 +28,7 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
       return;
     }
     let current = true;
-    getFollowers(myId).then((result) => {
+    getFollowers(ownerId).then((result) => {
       if (current) {
         setError(result.ok ? null : result.message);
         setFollowers(result.ok ? result.value : []);
@@ -37,7 +37,7 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
     return () => {
       current = false;
     };
-  }, [showing, followers, myId]);
+  }, [showing, followers, ownerId]);
 
   const list = showing === "following" ? following : followers;
   const shown = list ? matchCreators(list, query) : null;
@@ -61,7 +61,7 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
       {shown === null ? <ActivityIndicator color={colors.ink} /> : null}
       {shown?.length === 0 ? (
         <Text style={styles.empty}>
-          {query.trim() ? "No creators match that search." : showing === "following" ? "Creators you follow will appear here" : "People who follow you will appear here"}
+          {query.trim() ? "No creators match that search." : emptyText(showing, isMine)}
         </Text>
       ) : null}
       <Grid columns={isWide ? 5 : 2} gap={10} rowGap={18}>
@@ -82,6 +82,13 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
       </Grid>
     </View>
   );
+}
+
+function emptyText(showing: Showing, isMine: boolean): string {
+  if (showing === "following") {
+    return isMine ? "Creators you follow will appear here" : "Not following anyone yet";
+  }
+  return isMine ? "People who follow you will appear here" : "No followers yet";
 }
 
 const styles = StyleSheet.create({

@@ -16,6 +16,8 @@ type RulesOverviewProps = {
   answers: FittingAnswers;
   fittingDone: boolean;
   onOpen: (group: RuleGroup) => void;
+  /** On someone else's page: no Fitting button, and no examples in place of what they haven't shared. */
+  readOnly?: boolean;
 };
 
 const CARD_HEIGHT = 250;
@@ -34,7 +36,7 @@ function headline(styleTags: string[]): string {
 }
 
 /** W4: the prototype's Rules overview. A big card for my look, then one card per group that opens its rules. */
-export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, onOpen }: RulesOverviewProps) {
+export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, onOpen, readOnly = false }: RulesOverviewProps) {
   const fittingAction = fittingDone ? "Edit" : "Start";
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const colours = rules.filter((rule) => rule.group === "Colours" && rule.swatch);
@@ -49,15 +51,17 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
   const lead = (
     <View style={[styles.lead, isWide ? styles.leadWide : styles.leadPhone]}>
       <View style={styles.leadTop}>
-        <Text style={[styles.headline, !isWide && styles.headlinePhone]}>{headline(styleTags)}</Text>
+        <Text style={[styles.headline, !isWide && styles.headlinePhone]}>{readOnly && styleTags.length === 0 ? "Their style" : headline(styleTags)}</Text>
         {/* Start is filled to draw the eye before I've done the Fitting; Edit is outlined once I have. */}
+        {readOnly ? null : (
         <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")} style={[styles.outline, !fittingDone && styles.filled]}>
           <Text style={[styles.outlineText, !fittingDone && styles.filledText]}>
             {styleTags.length > 0 ? `Your Fitting · ${fittingAction}` : fittingAction}
           </Text>
         </Pressable>
+        )}
       </View>
-      {palette.length === 0 ? (
+      {palette.length === 0 && readOnly ? null : palette.length === 0 ? (
         <View testID="example-palette" style={[styles.palette, !isWide && styles.palettePhone, { opacity: EXAMPLE_OPACITY }]}>
           {EXAMPLE_PALETTE.map((swatch) => (
             <View key={swatch} style={[styles.paletteSwatch, { backgroundColor: swatch }]} />
@@ -74,7 +78,7 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
           ))}
         </View>
       )}
-      {leadPhotos.length > 0 ? (
+      {leadPhotos.length === 0 && readOnly ? null : leadPhotos.length > 0 ? (
         <View style={styles.photos}>
           {leadPhotos.slice(0, 4).map((photo, index) => (
             <Image key={index} testID="lead-photo" source={photo} contentFit="cover" style={styles.photo} />

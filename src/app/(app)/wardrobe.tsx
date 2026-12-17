@@ -103,7 +103,7 @@ export default function Wardrobe() {
             {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}
-            {tab === "Creators" ? <CreatorsTab myId={userId} following={state.creators} /> : null}
+            {tab === "Creators" ? <CreatorsTab ownerId={userId} following={state.creators} /> : null}
             {tab === "Saved" ? (
               <>
                 <Text style={styles.section}>Saved</Text>

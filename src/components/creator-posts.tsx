@@ -3,13 +3,13 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
-import { colors, fonts, italicRoom } from "@/constants/theme";
+import { colors, fonts } from "@/constants/theme";
 import { getPostsBy, type PostSummary } from "@/lib/posts";
 
 const NO_SAVED = new Set<string>();
 
-/** P9: a creator's posts with their guides first, as on Hattie Blake's page in the prototype. */
-export function CreatorPosts({ authorId, isOwn }: { authorId: string; isOwn: boolean }) {
+/** P9: the Posts tab on a creator's page: their posts with their guides first, as on Hattie Blake's page in the prototype. */
+export function CreatorPosts({ authorId }: { authorId: string }) {
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,13 +36,10 @@ export function CreatorPosts({ authorId, isOwn }: { authorId: string; isOwn: boo
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        Inspiration
-      </Text>
       {ordered.length > 0 ? (
         <FeedGrid items={ordered.map((post) => ({ type: "post", post }))} savedIds={NO_SAVED} onToggleSave={() => undefined} />
       ) : (
-        <Text style={styles.empty}>{isOwn ? "Your posts will appear here." : "No posts yet."}</Text>
+        <Text style={styles.empty}>No posts yet</Text>
       )}
     </View>
   );
@@ -52,13 +49,6 @@ const styles = StyleSheet.create({
   section: {
     alignSelf: "stretch",
     gap: 12,
-    marginTop: 12,
-  },
-  heading: {
-    ...italicRoom,
-    fontFamily: fonts.serifItalic,
-    fontSize: 28,
-    color: colors.ink,
   },
   empty: {
     fontFamily: fonts.body,
