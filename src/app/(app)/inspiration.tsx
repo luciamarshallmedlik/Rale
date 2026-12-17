@@ -10,9 +10,10 @@ import { Icon } from "@/components/icon";
 import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name-dialog";
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { PageHeader } from "@/components/page-header";
-import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { SearchField } from "@/components/search-field";
+import { colors, fonts, italicRoom, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import { type CreatorRail as Rail, creatorRails, type OccasionMatch, railsForOccasion } from "@/lib/creator-rails";
-import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
+import { creatorsIn, type FeedItem, getFeed, searchInspiration } from "@/lib/feed";
 import { NO_FILTERS, type Result, searchShop } from "@/lib/listings";
 import { createPlannedOccasion, getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
 import { getLinkedListings } from "@/lib/posts";
@@ -24,14 +25,18 @@ type Loaded<T> = { status: "loading" } | { status: "error"; message: string } | 
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
 
-/** P7, as in the prototype: a way to sell my wardrobe, my occasions, then For you (a row per creator) or Saved. My own posts are in Wardrobe → Posts. */
+/** P7, as in the prototype: a way to sell my wardrobe, my occasions, a search as on the Shop, then For you (a row per creator) or Saved. My own posts are in Wardrobe → Posts. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   // Saving a post to References links here with ?tab=saved.
   const opened = useLocalSearchParams<{ tab?: string }>().tab;
   const [tab, setTab] = useState<Tab>(opened === "saved" ? "saved" : "for_you");
-  const [rails, setRails] = useState<Loaded<Rail[]>>({ status: "loading" });
+  const [typed, setTyped] = useState("");
+  const [searched, setSearched] = useState("");
+  // Rails for the search they were loaded for, so a new search shows loading rather than the last results.
+  const [loadedRails, setLoadedRails] = useState<{ searched: string; rails: Loaded<Rail[]> } | null>(null);
+  const rails: Loaded<Rail[]> = loadedRails?.searched === searched ? loadedRails.rails : { status: "loading" };
   const [saved, setSaved] = useState<Loaded<FeedItem[]>>({ status: "loading" });
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [covers, setCovers] = useState<Record<string, string[]>>({});
@@ -45,15 +50,21 @@ export default function Inspiration() {
 
   useEffect(() => {
     let current = true;
-    loadRails(userId).then((result) => {
+    loadRails(userId, searched).then((result) => {
       if (current) {
-        setRails(result.ok ? { status: "loaded", value: result.value } : { status: "error", message: result.message });
+        setLoadedRails({ searched, rails: result.ok ? { status: "loaded", value: result.value } : { status: "error", message: result.message } });
       }
     });
     return () => {
       current = false;
     };
-  }, [userId]);
+  }, [userId, searched]);
+
+  function search(text: string) {
+    setTyped(text);
+    setSearched(text.trim());
+    setTab("for_you");
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -148,11 +159,24 @@ export default function Inspiration() {
           onAdd={() => setCreating(true)}
         />
         <FormError message={occasionError} />
+        {/* As on the Shop: the occasion's name, then a search. Side by side on wide screens. */}
+        <View style={[styles.heading, isWide && styles.headingWide]}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {occasion ? occasion.name : "All"}
+          </Text>
+          <View style={isWide && styles.searchWide}>
+            <SearchField label="Search" value={typed} onChangeText={(text) => (text === "" ? search("") : setTyped(text))} onSubmit={() => search(typed)} />
+          </View>
+        </View>
         <View accessibilityRole="tablist" style={styles.tabs}>
           <TabButton label="For you" selected={tab === "for_you"} onPress={() => setTab("for_you")} />
           <TabButton label="Saved" selected={tab === "saved"} onPress={() => setTab("saved")} icon />
         </View>
-        {tab === "for_you" ? <ForYou rails={rails} match={match && match.occasion.id === occasionId ? match : null} /> : <Saved saved={saved} />}
+        {tab === "for_you" ? (
+          <ForYou rails={rails} match={match && match.occasion.id === occasionId ? match : null} searched={searched} />
+        ) : (
+          <Saved saved={saved} />
+        )}
       </View>
       {creating ? (
         <OccasionNameDialog
@@ -168,8 +192,8 @@ export default function Inspiration() {
   );
 }
 
-async function loadRails(userId: string | undefined): Promise<Result<Rail[]>> {
-  const feed = await getFeed("for_you", userId);
+async function loadRails(userId: string | undefined, searched: string): Promise<Result<Rail[]>> {
+  const feed = searched ? await searchInspiration(searched) : await getFeed("for_you", userId);
   if (!feed.ok) {
     return feed;
   }
@@ -177,7 +201,7 @@ async function loadRails(userId: string | undefined): Promise<Result<Rail[]>> {
   return pieces.ok ? { ok: true, value: creatorRails(feed.value, pieces.value, userId) } : pieces;
 }
 
-function ForYou({ rails, match }: { rails: Loaded<Rail[]>; match: OccasionMatch | null }) {
+function ForYou({ rails, match, searched }: { rails: Loaded<Rail[]>; match: OccasionMatch | null; searched: string }) {
   if (rails.status === "loading") {
     return <ActivityIndicator color={colors.ink} />;
   }
@@ -185,7 +209,7 @@ function ForYou({ rails, match }: { rails: Loaded<Rail[]>; match: OccasionMatch 
     return <FormError message={rails.message} />;
   }
   if (rails.value.length === 0) {
-    return <Text style={styles.empty}>Nothing here yet. Check back soon.</Text>;
+    return <Text style={styles.empty}>{searched ? `Nothing matches “${searched}” yet` : "Nothing here yet. Check back soon."}</Text>;
   }
   return (
     <View style={styles.rails}>
@@ -255,6 +279,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.surface,
   },
+  heading: { gap: 14, marginTop: 4 },
+  headingWide: { flexDirection: "row", alignItems: "center", gap: 18 },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
+  searchWide: { flex: 1, maxWidth: 560 },
   tabs: {
     flexDirection: "row",
     gap: 8,

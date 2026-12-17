@@ -48,6 +48,24 @@ export async function getFeed(tab: FeedTab, myId: string | undefined): Promise<R
   return posts.ok ? { ok: true, value: posts.value.map(asPost) } : posts;
 }
 
+/** D2: posts matching what I typed in Inspiration's search. */
+export async function searchInspiration(query: string): Promise<Result<FeedItem[]>> {
+  const { data: ids, error } = await supabase.rpc("search_posts", { p_query: query });
+  if (error) {
+    console.error("Searching posts failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  if (ids.length === 0) {
+    return { ok: true, value: [] };
+  }
+  const { data, error: loadError } = await supabase.from("posts").select(POST_SUMMARY_COLUMNS).in("id", ids);
+  if (loadError) {
+    console.error("Loading found posts failed", loadError);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  return { ok: true, value: ids.flatMap((id) => data.filter((post) => post.id === id).map(asPost)) };
+}
+
 /** The authors of the posts For you ranks highest, once each, leaving me out. */
 export function creatorsIn(feed: FeedItem[], myId: string | undefined): Creator[] {
   const creators: Creator[] = [];

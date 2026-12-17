@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { router } from "expo-router";
 
 import Inspiration from "@/app/(app)/inspiration";
-import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
+import { creatorsIn, type FeedItem, getFeed, searchInspiration } from "@/lib/feed";
 import { getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
 import { getSharedPieces } from "@/lib/wardrobe";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
@@ -13,6 +13,7 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/feed", () => ({
   ...jest.requireActual("@/lib/feed"),
   getFeed: jest.fn(),
+  searchInspiration: jest.fn(),
 }));
 jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), getOccasions: jest.fn(), getOccasionCovers: jest.fn(), createPlannedOccasion: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getSharedPieces: jest.fn() }));
@@ -114,12 +115,39 @@ test("Inspiration's occasion tiles have no arrow to open them in my wardrobe", a
   expect(screen.queryByRole("button", { name: /in your wardrobe$/ })).toBeNull();
 });
 
-test("there's no search, Following tab or filter by type any more", async () => {
+test("like the Shop, Inspiration shows the occasion's name over a search, which finds posts and goes back to For you when cleared", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
+  jest.mocked(searchInspiration).mockResolvedValue({ ok: true, value: [linen] });
+  await render(<Inspiration />);
+  await screen.findByText("Investment pieces");
+  expect(screen.getByRole("header", { name: "All" })).toBeOnTheScreen();
+
+  await fireEvent.changeText(screen.getByLabelText("Search"), " linen ");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
+  expect(searchInspiration).toHaveBeenCalledWith("linen");
+  expect(await screen.findByText("Linen for the office")).toBeOnTheScreen();
+  expect(screen.queryByText("Investment pieces")).toBeNull();
+
+  await fireEvent.changeText(screen.getByLabelText("Search"), "");
+  expect(await screen.findByText("Investment pieces")).toBeOnTheScreen();
+});
+
+test("a search that finds nothing says so", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
+  jest.mocked(searchInspiration).mockResolvedValue({ ok: true, value: [] });
+  await render(<Inspiration />);
+  await screen.findByText("Investment pieces");
+
+  await fireEvent.changeText(screen.getByLabelText("Search"), "velvet");
+  await fireEvent(screen.getByLabelText("Search"), "submitEditing");
+  expect(await screen.findByText("Nothing matches “velvet” yet")).toBeOnTheScreen();
+});
+
+test("there's no Following tab or filter by type any more", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
   await render(<Inspiration />);
   await screen.findByText("Investment pieces");
 
-  expect(screen.queryByLabelText("Search inspiration")).toBeNull();
   expect(screen.queryByRole("tab", { name: "Following" })).toBeNull();
   for (const label of ["Images", "Long form", "Shorts", "Articles", "Guides"]) {
     expect(screen.queryByRole("button", { name: label })).toBeNull();
