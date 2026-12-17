@@ -26,7 +26,7 @@ export function PostCard({ post }: { post: PostSummary }) {
         <Image source={postPhotoUrl(cover.path)} style={styles.photo} contentFit="cover" />
       ) : video?.kind === "video" && video.playback_id ? (
         <View>
-          <Image source={videoThumbnailUrl(video.playback_id)} style={styles.photo} contentFit="cover" />
+          <Image source={videoThumbnailUrl(video.playback_id)} style={[styles.photo, post.kind === "long_video" && styles.landscape]} contentFit="cover" />
           {duration ? (
             <View style={styles.badge}>
               <Icon name="play" size={10} color={colors.ink} filled />
@@ -132,6 +132,10 @@ const styles = StyleSheet.create({
     aspectRatio: 4 / 5,
     borderRadius: radius.input,
     backgroundColor: colors.placeholder,
+  },
+  // Long videos are filmed sideways and span the feed's width.
+  landscape: {
+    aspectRatio: 16 / 9,
   },
   text: {
     gap: 6,
