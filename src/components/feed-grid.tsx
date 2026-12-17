@@ -1,56 +1,68 @@
+import { useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { ListingTile } from "@/components/listing-grid";
 import { PostCard } from "@/components/post-card";
 import { WIDE_SCREEN } from "@/constants/theme";
 import type { FeedItem } from "@/lib/feed";
+import { feedItemId, layoutFeed } from "@/lib/feed-layout";
+
+const GAP = 10;
+const ROW_GAP = 18;
 
 type FeedGridProps = { items: FeedItem[]; savedIds: Set<string>; onToggleSave: (listingId: string) => void };
 
-const isLongVideo = (item: FeedItem) => item.type === "post" && item.post.kind === "long_video";
-
-/** The feed in order, as runs of long videos and runs of everything else. */
-function runs(items: FeedItem[]): { long: boolean; items: FeedItem[] }[] {
-  return items.reduce<{ long: boolean; items: FeedItem[] }[]>((all, item) => {
-    const last = all[all.length - 1];
-    if (last && last.long === isLongVideo(item)) {
-      last.items.push(item);
-    } else {
-      all.push({ long: isLongVideo(item), items: [item] });
-    }
-    return all;
-  }, []);
-}
-
 /**
- * P7: posts and pieces in the prototype's masonry columns, two on phones and four on wide screens.
- * Long videos are twice as wide, so on phones each one has the whole row.
+ * P7: posts and pieces in the prototype's masonry columns, two on phones and four on wide screens, with videos in full rows.
+ * Each card's height is measured once it has drawn, so the columns can be kept level above each row.
  */
 export function FeedGrid({ items, savedIds, onToggleSave }: FeedGridProps) {
   const count = useWindowDimensions().width >= WIDE_SCREEN ? 4 : 2;
-  const tile = (item: FeedItem) =>
+  const [width, setWidth] = useState(0);
+  const [heights, setHeights] = useState(() => new Map<string, number>());
+  const columnWidth = (width - GAP * (count - 1)) / count;
+
+  function measure(id: string, height: number) {
+    setHeights((current) => (current.get(id) === height ? current : new Map(current).set(id, height)));
+  }
+
+  const tile = (item: FeedItem, fill: boolean) =>
     item.type === "post" ? (
-      <PostCard key={item.post.id} post={item.post} />
+      <PostCard post={item.post} fill={fill} />
     ) : (
-      <ListingTile key={item.listing.id} listing={item.listing} saved={savedIds.has(item.listing.id)} onToggleSave={() => onToggleSave(item.listing.id)} />
+      <ListingTile listing={item.listing} saved={savedIds.has(item.listing.id)} onToggleSave={() => onToggleSave(item.listing.id)} fill={fill} />
     );
 
   return (
-    <View style={styles.feed}>
-      {runs(items).map((run, runIndex) =>
-        run.long ? (
-          <View key={runIndex} style={styles.longRow}>
-            {run.items.map((item) => (
-              <View key={item.type === "post" ? item.post.id : item.listing.id} testID={count === 2 ? "whole-row" : "half-row"} style={{ width: count === 2 ? "100%" : "49%" }}>
-                {tile(item)}
+    <View style={styles.feed} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {layoutFeed(items, count, heights, columnWidth).map((block, index) =>
+        block.kind === "row" ? (
+          <View key={index} style={styles.row}>
+            {block.items.map((item) => (
+              <View key={feedItemId(item)} testID={count === 2 ? "whole-row" : "half-row"} style={{ width: count === 2 ? "100%" : "49%" }}>
+                {tile(item, false)}
               </View>
             ))}
           </View>
         ) : (
-          <View key={runIndex} style={styles.grid}>
-            {Array.from({ length: count }, (_, column) => (
-              <View key={column} testID="column" style={styles.column}>
-                {run.items.filter((_, index) => index % count === column).map(tile)}
+          <View key={index} style={styles.grid}>
+            {block.columns.map((column, columnIndex) => (
+              <View key={columnIndex} testID="column" style={styles.column}>
+                {column.map((item, index) => {
+                  const id = feedItemId(item);
+                  const natural = heights.get(id);
+                  const stretch = index === column.length - 1 && natural !== undefined ? (block.stretch[columnIndex] ?? 0) : 0;
+                  // A stretched card has its measured height plus the gap to close; the others are measured as they draw.
+                  return stretch > 0 && natural !== undefined ? (
+                    <View key={id} style={{ height: natural - ROW_GAP + stretch }}>
+                      {tile(item, true)}
+                    </View>
+                  ) : (
+                    <View key={id} onLayout={(event) => measure(id, event.nativeEvent.layout.height + ROW_GAP)}>
+                      {tile(item, false)}
+                    </View>
+                  );
+                })}
               </View>
             ))}
           </View>
@@ -61,14 +73,8 @@ export function FeedGrid({ items, savedIds, onToggleSave }: FeedGridProps) {
 }
 
 const styles = StyleSheet.create({
-  feed: { gap: 18 },
-  longRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 18 },
-  grid: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  column: {
-    flex: 1,
-    gap: 18,
-  },
+  feed: { gap: ROW_GAP },
+  row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: ROW_GAP },
+  grid: { flexDirection: "row", gap: GAP },
+  column: { flex: 1, gap: ROW_GAP },
 });

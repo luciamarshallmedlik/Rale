@@ -7,8 +7,12 @@ import { Icon } from "@/components/icon";
 import { colors, fonts, radius } from "@/constants/theme";
 import { formatDuration, POST_KIND_LABELS, postPhotoUrl, type PostSummary, videoThumbnailUrl } from "@/lib/posts";
 
-/** A post in a grid, as in the prototype's Inspiration feed: photo and video posts lead with a picture, the rest with their title. */
-export function PostCard({ post }: { post: PostSummary }) {
+/**
+ * A post in a grid, as in the prototype's Inspiration feed: photo and video posts lead with a picture, the rest with their title.
+ * With `fill`, the picture or text box grows to fill the height it's given, so a column of the feed ends level with the next.
+ */
+export function PostCard({ post, fill = false }: { post: PostSummary; fill?: boolean }) {
+  const shape = fill ? styles.fill : styles.portrait;
   const photos = [...post.post_media].sort((a, b) => a.position - b.position);
   const cover = photos[0];
   const words = post.kind === "images" || post.kind === "audio" ? post.caption : post.body;
@@ -20,13 +24,17 @@ export function PostCard({ post }: { post: PostSummary }) {
       accessibilityRole="link"
       accessibilityLabel={post.title ?? `Post by ${post.author?.display_name ?? "someone"}`}
       onPress={() => router.push(`/post/${post.id}`)}
-      style={styles.card}
+      style={[styles.card, fill && styles.fill]}
     >
       {post.kind === "images" && cover ? (
-        <Image source={postPhotoUrl(cover.path)} style={styles.photo} contentFit="cover" />
+        <Image source={postPhotoUrl(cover.path)} style={[styles.photo, shape]} contentFit="cover" />
       ) : video?.kind === "video" && video.playback_id ? (
-        <View>
-          <Image source={videoThumbnailUrl(video.playback_id)} style={[styles.photo, post.kind === "long_video" && styles.landscape]} contentFit="cover" />
+        <View style={fill && styles.fill}>
+          <Image
+            source={videoThumbnailUrl(video.playback_id)}
+            style={[styles.photo, fill ? styles.fill : post.kind === "long_video" ? styles.landscape : styles.portrait]}
+            contentFit="cover"
+          />
           {duration ? (
             <View style={styles.badge}>
               <Icon name="play" size={10} color={colors.ink} filled />
@@ -35,8 +43,8 @@ export function PostCard({ post }: { post: PostSummary }) {
           ) : null}
         </View>
       ) : post.kind === "audio" ? (
-        <View style={styles.audioWrap}>
-          <View style={styles.audio}>
+        <View style={[styles.audioWrap, fill && styles.fill]}>
+          <View style={[styles.audio, fill ? styles.fill : styles.audioShape]}>
             <View style={styles.play}>
               <Icon name="play" size={16} color={colors.ink} filled />
             </View>
@@ -49,7 +57,7 @@ export function PostCard({ post }: { post: PostSummary }) {
           ) : null}
         </View>
       ) : (
-        <View style={[styles.text, post.kind === "article" && styles.article]}>
+        <View style={[styles.text, post.kind === "article" && styles.article, fill && styles.fill]}>
           <Text style={styles.kind}>{POST_KIND_LABELS[post.kind]}</Text>
           {post.title ? <Text style={styles.title}>{post.title}</Text> : null}
           {words ? (
@@ -102,8 +110,10 @@ const styles = StyleSheet.create({
   audioWrap: {
     gap: 8,
   },
-  audio: {
+  audioShape: {
     aspectRatio: 4 / 3,
+  },
+  audio: {
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
@@ -128,14 +138,20 @@ const styles = StyleSheet.create({
   article: {
     backgroundColor: colors.sage,
   },
-  photo: {
+  portrait: {
     aspectRatio: 4 / 5,
+  },
+  fill: {
+    flex: 1,
+  },
+  photo: {
     borderRadius: radius.input,
     backgroundColor: colors.placeholder,
   },
-  // Long videos are filmed sideways and span the feed's width.
+  // In the feed's full rows: a short video is twice a card's size (the same shape, 4:5), a long video is twice as wide
+  // but one card tall.
   landscape: {
-    aspectRatio: 16 / 9,
+    aspectRatio: 8 / 5,
   },
   text: {
     gap: 6,

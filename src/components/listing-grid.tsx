@@ -47,13 +47,15 @@ export function ListingGrid({ listings, savedIds, onToggleSave, onOpen }: Listin
   );
 }
 
-type ListingTileProps = { listing: ListingSummary; saved: boolean; onToggleSave: () => void; onOpen?: () => void };
+/** `fill`: the photo grows to fill the height the tile is given, so a column of the feed ends level with the next. */
+type ListingTileProps = { listing: ListingSummary; saved: boolean; onToggleSave: () => void; onOpen?: () => void; fill?: boolean };
 
 /** One piece: photo, title, price, size and delivery speed, with a save button. */
-export function ListingTile({ listing, saved, onToggleSave, onOpen }: ListingTileProps) {
+export function ListingTile({ listing, saved, onToggleSave, onOpen, fill = false }: ListingTileProps) {
   return (
-    <View style={styles.tileBody}>
+    <View style={[styles.tileBody, fill && styles.fill]}>
       <Pressable
+        style={fill && styles.fill}
         accessibilityRole="link"
         accessibilityLabel={`${listing.title}, ${listing.price_pence === null ? "" : formatPrice(listing.price_pence)}`}
         onPress={() => {
@@ -61,7 +63,7 @@ export function ListingTile({ listing, saved, onToggleSave, onOpen }: ListingTil
           router.push(`/listing/${listing.id}`);
         }}
       >
-        <View style={styles.photo}>
+        <View style={[styles.photo, fill ? styles.fill : styles.photoShape]}>
           {listing.front_photo_path ? (
             <Image source={photoUrl(listing.front_photo_path)} contentFit="cover" style={StyleSheet.absoluteFill} />
           ) : null}
@@ -107,8 +109,13 @@ const styles = StyleSheet.create({
   tileBody: {
     position: "relative",
   },
-  photo: {
+  photoShape: {
     aspectRatio: 3 / 4,
+  },
+  fill: {
+    flex: 1,
+  },
+  photo: {
     borderRadius: radius.photo,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
