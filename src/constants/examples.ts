@@ -99,6 +99,15 @@ export const EXAMPLE_BAG = [
     avatar: look.rosa,
     pieces: [{ title: "Buckle clogs", size: "Size 5", price: "£24", photo: require("../../assets/images/examples/clogs.jpg") }],
   },
+  // Empty image slots, ready for the founder's own photos.
+  {
+    seller: "Jas Kaur",
+    avatar: look.jas,
+    pieces: [
+      { title: "Striped polo", size: "Size 12", price: "£18", photo: null },
+      { title: "Barrel jeans", size: "Size 10", price: "£30", photo: null },
+    ],
+  },
 ];
 
 // Faded image slots on the Wardrobe rule cards until a group has its own. One entry per slot the card shows.

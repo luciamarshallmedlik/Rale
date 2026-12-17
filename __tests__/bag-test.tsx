@@ -92,8 +92,20 @@ test("the bag groups pieces by seller and totals the seller I'm checking out", a
   expect(screen.getByText("From Rosa Bennett")).toBeOnTheScreen();
   expect(screen.getByText("1 piece")).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole("button", { name: "Check out Rosa’s piece" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Pay Now" }));
   expect(router.push).toHaveBeenCalledWith("/checkout/rosa-id?speed=standard");
+});
+
+test("the sellers I'm not checking out are faded", async () => {
+  jest.mocked(getBag).mockResolvedValue({ ok: true, value: [beanie, flats] });
+  await render(<Bag />);
+
+  const card = async (name: string) => (await screen.findByRole("radio", { name })).parent;
+  expect(await card("Check out Rosa Bennett")).toHaveStyle({ opacity: 0.45 });
+  expect(await card("Check out Hattie Blake")).not.toHaveStyle({ opacity: 0.45 });
+
+  await fireEvent.press(screen.getByRole("radio", { name: "Check out Rosa Bennett" }));
+  expect(await card("Check out Hattie Blake")).toHaveStyle({ opacity: 0.45 });
 });
 
 test("I choose delivery in the bag and see the total, then check out with that speed", async () => {
@@ -108,7 +120,7 @@ test("I choose delivery in the bag and see the total, then check out with that s
   expect(screen.getByText("Hattie accepts next day first, then you pay.")).toBeOnTheScreen();
   expect(screen.queryByRole("radio", { name: /Same day/ })).toBeNull();
 
-  await fireEvent.press(screen.getByRole("button", { name: "Check out Hattie’s pieces" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Pay Now" }));
   expect(router.push).toHaveBeenCalledWith("/checkout/hattie-id?speed=next_day");
 });
 
@@ -153,8 +165,10 @@ test("an empty bag shows faded example sellers and pieces that can't be tapped",
 
   expect(await screen.findByText("Your bag is empty")).toBeOnTheScreen();
   expect(screen.getByText("Example")).toBeOnTheScreen();
-  expect(screen.getByText("Cobalt beanie", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getAllByText("Cobalt beanie", { includeHiddenElements: true }).length).toBeGreaterThan(0);
   expect(screen.getByText("Rosa Bennett", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("Jas Kaur", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("Pay Now", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
 });

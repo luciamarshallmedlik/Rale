@@ -134,7 +134,7 @@ export default function Bag() {
               ) : null}
             </View>
             {chosen && state.status === "loaded" ? <Summary key={chosen.sellerId} group={chosen} postage={state.postage} wide={wide} /> : null}
-            {groups.length === 0 && wide ? <ExampleSummary /> : null}
+            {groups.length === 0 ? <ExampleSummary wide={wide} /> : null}
           </View>
         ) : null}
       </View>
@@ -143,13 +143,18 @@ export default function Bag() {
 }
 
 const hidden = { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const;
+// Sellers I'm not checking out are faded, so the one I'm paying for stands out.
+const UNCHOSEN_OPACITY = 0.45;
 
 /** Faded example sellers and pieces from the prototype, until my bag has pieces. Nothing in them can be tapped. */
 function ExampleBag() {
   return (
     <View style={styles.list} {...hidden}>
       {EXAMPLE_BAG.map((example, index) => (
-        <View key={example.seller} style={[styles.card, styles.sellerCard, index === 0 && styles.cardChosen, { opacity: EXAMPLE_OPACITY }]}>
+        <View
+          key={example.seller}
+          style={[styles.card, styles.sellerCard, index === 0 && styles.cardChosen, { opacity: index === 0 ? EXAMPLE_OPACITY : EXAMPLE_OPACITY * UNCHOSEN_OPACITY }]}
+        >
           <View style={styles.sellerRow}>
             <View style={styles.radio}>{index === 0 ? <View style={styles.radioDot} /> : null}</View>
             <Image source={example.avatar} contentFit="cover" style={styles.exampleAvatar} />
@@ -158,7 +163,7 @@ function ExampleBag() {
           </View>
           {example.pieces.map((piece) => (
             <View key={piece.title} style={styles.row}>
-              <Image source={piece.photo} contentFit="cover" style={styles.photo} />
+              {piece.photo ? <Image source={piece.photo} contentFit="cover" style={styles.photo} /> : <View style={styles.photo} />}
               <View style={styles.rowText}>
                 <Text style={styles.itemTitle}>{piece.title}</Text>
                 <Text style={styles.small}>{piece.size}</Text>
@@ -177,14 +182,14 @@ function ExampleBag() {
 }
 
 /** The summary beside the faded examples: the first example seller's pieces, with standard delivery. */
-function ExampleSummary() {
+function ExampleSummary({ wide }: { wide: boolean }) {
   const [first] = EXAMPLE_BAG;
   return (
-    <View style={[styles.card, styles.summary, styles.summaryWide, { opacity: EXAMPLE_OPACITY }]} {...hidden}>
+    <View style={[styles.card, styles.summary, wide && styles.summaryWide, { opacity: EXAMPLE_OPACITY }]} {...hidden}>
       <Text style={styles.small}>From {first.seller}</Text>
       {first.pieces.map((piece) => (
         <View key={piece.title} style={styles.summaryItem}>
-          <Image source={piece.photo} contentFit="cover" style={styles.thumb} />
+          {piece.photo ? <Image source={piece.photo} contentFit="cover" style={styles.thumb} /> : <View style={styles.thumb} />}
           <Text style={styles.summaryTitle}>{piece.title}</Text>
           <Text style={styles.summaryPrice}>{piece.price}</Text>
         </View>
@@ -213,7 +218,7 @@ function ExampleSummary() {
         <Text style={styles.total}>£41.50</Text>
       </View>
       <View style={[styles.checkout, styles.exampleButton]}>
-        <Text style={styles.exampleButtonLabel}>Check out Hattie’s pieces</Text>
+        <Text style={styles.exampleButtonLabel}>Pay Now</Text>
       </View>
     </View>
   );
@@ -230,7 +235,7 @@ type SellerCardProps = {
 function SellerCard({ group, chosen, onChoose, onRemove, onSaveForLater }: SellerCardProps) {
   const canChoose = availableItems(group).length > 0;
   return (
-    <View style={[styles.card, styles.sellerCard, chosen && styles.cardChosen]}>
+    <View style={[styles.card, styles.sellerCard, chosen ? styles.cardChosen : { opacity: UNCHOSEN_OPACITY }]}>
       <Pressable
         accessibilityRole="radio"
         accessibilityLabel={`Check out ${group.sellerName}`}
@@ -345,7 +350,7 @@ function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePr
       <Text style={styles.small}>The buyer protection fee is added at checkout.</Text>
       <View style={styles.checkout}>
         <Button
-          label={`Check out ${group.sellerName.split(" ")[0]}’s ${items.length === 1 ? "piece" : "pieces"}`}
+          label="Pay Now"
           disabled={speed === null}
           onPress={() => router.push(speed ? `/checkout/${group.sellerId}?speed=${speed}` : `/checkout/${group.sellerId}`)}
         />
