@@ -1,4 +1,4 @@
-import { creatorRails, railsForOccasion } from "@/lib/creator-rails";
+import { creatorRails, railCards, railsForOccasion } from "@/lib/creator-rails";
 import type { FeedItem } from "@/lib/feed";
 import { NO_FILTERS } from "@/lib/listings";
 import type { SharedPiece } from "@/lib/wardrobe";
@@ -12,7 +12,7 @@ const post = (id: string, who: string, title = ""): FeedItem => ({
 });
 const piece = (id: string, ownerId: string, colours: string[] = []): SharedPiece => ({ id, ownerId, photoUrl: null, colours, fabric: "" });
 const shape = (feed: FeedItem[], pieces: SharedPiece[]) =>
-  creatorRails(feed, pieces, "me").map((rail) => [rail.creator.id, rail.cards.map((card) => (card.type === "post" ? card.post.id : card.pieces.map((p) => p.id).join("+")))]);
+  creatorRails(feed, pieces, "me").map((rail) => [rail.creator.id, railCards(rail).map((card) => (card.type === "post" ? card.post.id : card.pieces.map((p) => p.id).join("+")))]);
 
 test("each creator's row has their posts in order, with four shared pieces after the second post and after every fourth after that", () => {
   const feed = ["1", "2", "3", "4", "5", "6", "7"].map((id) => post(id, "bea"));
@@ -28,10 +28,19 @@ test("a creator with one post still shows their pieces, and someone with no shar
   ]);
 });
 
-test("an occasion puts creators whose posts mention it or whose pieces match its colours first, keeping the rest in order", () => {
-  const rails = creatorRails([post("1", "bea"), post("2", "mina", "Wedding guest edit"), post("3", "nina")], [piece("a", "nina", ["Pink"])], "me");
-  const occasion = { id: "o", name: "Tom’s wedding", filters: { ...NO_FILTERS, colours: ["Pink"] }, brief: "", looksFor: [] };
+const occasion = { id: "o", name: "Tom’s wedding", filters: { ...NO_FILTERS, colours: ["Pink"] }, brief: "", looksFor: [] };
+const order = (rails: ReturnType<typeof creatorRails>) => rails.map((rail) => [rail.creator.id, rail.posts.map((p) => p.id)]);
 
-  expect(railsForOccasion(rails, occasion).map((rail) => rail.creator.id)).toEqual(["mina", "nina", "bea"]);
-  expect(railsForOccasion(rails, null).map((rail) => rail.creator.id)).toEqual(["bea", "mina", "nina"]);
+test("an occasion puts posts linking to pieces its Shop search finds first, then posts mentioning it, then pink pieces", () => {
+  const feed = [post("1", "bea"), post("2", "mina", "Wedding guest edit"), post("3", "nina"), post("4", "sam"), post("5", "sam")];
+  const rails = creatorRails(feed, [piece("a", "nina", ["Pink"])], "me");
+  const match = { occasion, listingIds: new Set(["l1"]), linkedListings: new Map([["5", ["l1"]]]) };
+
+  expect(order(railsForOccasion(rails, match))).toEqual([
+    ["sam", ["5", "4"]],
+    ["mina", ["2"]],
+    ["nina", ["3"]],
+    ["bea", ["1"]],
+  ]);
+  expect(order(railsForOccasion(rails, null)).map(([id]) => id)).toEqual(["bea", "mina", "nina", "sam"]);
 });

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { PostCard } from "@/components/post-card";
 import { colors, fonts, italicRoom } from "@/constants/theme";
-import type { CreatorRail as Rail } from "@/lib/creator-rails";
+import { type CreatorRail as Rail, railCards } from "@/lib/creator-rails";
 import type { SharedPiece } from "@/lib/wardrobe";
 
 const CARD_HEIGHT = 187;
@@ -21,7 +21,7 @@ export function CreatorRail({ rail }: { rail: Rail }) {
         <Text style={styles.nameText}>{creator.display_name}</Text>
       </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {rail.cards.map((card) =>
+        {railCards(rail).map((card) =>
           card.type === "post" ? (
             <View key={card.post.id} style={styles.post}>
               <PostCard post={card.post} fill withAuthor={false} />

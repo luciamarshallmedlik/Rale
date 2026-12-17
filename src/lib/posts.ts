@@ -133,6 +133,23 @@ export async function getPostsBy(authorId: string): Promise<Result<PostSummary[]
   return { ok: true, value: data };
 }
 
+/** The pieces for sale each of these posts links to, by post. */
+export async function getLinkedListings(postIds: string[]): Promise<Result<Map<string, string[]>>> {
+  const linked = new Map<string, string[]>();
+  if (postIds.length === 0) {
+    return { ok: true, value: linked };
+  }
+  const { data, error } = await supabase.from("post_listings").select("post_id, listing_id").in("post_id", postIds);
+  if (error) {
+    console.error("Loading posts' linked pieces failed", error);
+    return { ok: false, message: LOAD_ERROR };
+  }
+  for (const row of data) {
+    linked.set(row.post_id, [...(linked.get(row.post_id) ?? []), row.listing_id]);
+  }
+  return { ok: true, value: linked };
+}
+
 /** Wardrobe → Posts: everything I've posted, newest first, including videos still being prepared. */
 export async function getMyPosts(myId: string): Promise<Result<PostSummary[]>> {
   const { data, error } = await supabase

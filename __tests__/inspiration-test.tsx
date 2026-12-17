@@ -1,12 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Inspiration from "@/app/(app)/inspiration";
 import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
-import { getOccasionCovers, getOccasions } from "@/lib/occasions";
+import { getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
 import { getSharedPieces } from "@/lib/wardrobe";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
-import { NO_FILTERS } from "@/lib/listings";
+import { NO_FILTERS, searchShop, type ShopListing } from "@/lib/listings";
+import { getLinkedListings } from "@/lib/posts";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/feed", () => ({
@@ -15,8 +16,8 @@ jest.mock("@/lib/feed", () => ({
 }));
 jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), getOccasions: jest.fn(), getOccasionCovers: jest.fn(), createPlannedOccasion: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getSharedPieces: jest.fn() }));
-jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}` }));
-jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}` }));
+jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}`, searchShop: jest.fn() }));
+jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhotoUrl: (path: string) => `https://posts.test/${path}`, getLinkedListings: jest.fn() }));
 jest.mock("@/lib/campaigns", () => ({ ...jest.requireActual("@/lib/campaigns"), getRunningCampaign: jest.fn().mockResolvedValue({ ok: true, value: null }) }));
 jest.mock("@/lib/fitting", () => ({ getMyFitting: jest.fn(), skipFitting: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "me" } } }) }));
@@ -72,16 +73,24 @@ test("a creator's shared pieces show as a card in their row, which opens their p
   expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });
 
-test("choosing an occasion brings the creators who suit it to the top", async () => {
+test("choosing an occasion runs its Shop search, and creators whose posts link to what it finds come first", async () => {
+  const blouse: ShopListing = { id: "l9", title: "Silk blouse", price_pence: 2000, size: "10", delivery_speeds: [], front_photo_path: null, status: "live", category: "Tops", colours: [], fabric: "Silk", brand_id: null };
+  const office: Occasion = { id: "work", name: "Interview", filters: { ...NO_FILTERS, sizes: ["10"] }, brief: "", looksFor: ["blouse"] };
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, linen] });
-  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [{ id: "work", name: "Office days", filters: NO_FILTERS, brief: "", looksFor: [] }] });
+  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [office] });
+  jest.mocked(searchShop).mockResolvedValue({ ok: true, value: [blouse] });
+  jest.mocked(getLinkedListings).mockResolvedValue({ ok: true, value: new Map([["l1", ["l9"]]]) });
   await render(<Inspiration />);
   await screen.findByText("Linen for the office");
   const order = () => screen.getAllByRole("link", { name: /^Open .*’s page$/ }).map((link) => link.props.accessibilityLabel);
   expect(order()).toEqual(["Open Hattie Blake’s page", "Open Ama Owusu’s page"]);
 
-  await fireEvent.press(screen.getByRole("button", { name: "Office days" }));
-  expect(order()).toEqual(["Open Ama Owusu’s page", "Open Hattie Blake’s page"]);
+  await fireEvent.press(screen.getByRole("button", { name: "Interview" }));
+  expect(searchShop).toHaveBeenCalledWith(office.filters, ["blouse"]);
+  await waitFor(() => expect(order()).toEqual(["Open Ama Owusu’s page", "Open Hattie Blake’s page"]));
+
+  await fireEvent.press(screen.getByRole("button", { name: "All" }));
+  expect(order()).toEqual(["Open Hattie Blake’s page", "Open Ama Owusu’s page"]);
 });
 
 test("the top of Inspiration offers to sell my wardrobe in one upload, then my occasions, then For you and Saved", async () => {

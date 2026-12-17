@@ -11,10 +11,11 @@ import { BRIEF_CATEGORIES, OccasionNameDialog } from "@/components/occasion-name
 import { ALL_COVERS, OccasionTiles } from "@/components/occasion-tiles";
 import { PageHeader } from "@/components/page-header";
 import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
-import { type CreatorRail as Rail, creatorRails, railsForOccasion } from "@/lib/creator-rails";
+import { type CreatorRail as Rail, creatorRails, type OccasionMatch, railsForOccasion } from "@/lib/creator-rails";
 import { creatorsIn, type FeedItem, getFeed } from "@/lib/feed";
-import { NO_FILTERS, type Result } from "@/lib/listings";
+import { NO_FILTERS, type Result, searchShop } from "@/lib/listings";
 import { createPlannedOccasion, getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
+import { getLinkedListings } from "@/lib/posts";
 import { useSession } from "@/lib/session";
 import { getSharedPieces } from "@/lib/wardrobe";
 
@@ -37,6 +38,10 @@ export default function Inspiration() {
   const [occasionId, setOccasionId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [occasionError, setOccasionError] = useState<string | null>(null);
+  const [match, setMatch] = useState<OccasionMatch | null>(null);
+  const occasion = occasions.find((item) => item.id === occasionId) ?? null;
+  const postIds = rails.status === "loaded" ? rails.value.flatMap((rail) => rail.posts.map((post) => post.id)) : null;
+  const postKey = postIds?.join(",");
 
   useEffect(() => {
     let current = true;
@@ -95,6 +100,28 @@ export default function Inspiration() {
     };
   }, [userId]);
 
+  // Choosing an occasion runs its Shop search, so Inspiration leads with posts linking to the pieces it finds.
+  useEffect(() => {
+    if (!occasion || !postKey) {
+      return;
+    }
+    let current = true;
+    Promise.all([searchShop(occasion.filters, occasion.looksFor), getLinkedListings(postKey.split(","))]).then(([listings, linked]) => {
+      if (!current) {
+        return;
+      }
+      if (!listings.ok || !linked.ok) {
+        setOccasionError(!listings.ok ? listings.message : !linked.ok ? linked.message : null);
+        return;
+      }
+      setOccasionError(null);
+      setMatch({ occasion, listingIds: new Set(listings.value.map((listing) => listing.id)), linkedListings: linked.value });
+    });
+    return () => {
+      current = false;
+    };
+  }, [occasion, postKey]);
+
   async function addOccasion(name: string, brief: string): Promise<Result<unknown>> {
     const result = await createPlannedOccasion(name, NO_FILTERS, brief);
     if (result.ok) {
@@ -104,12 +131,11 @@ export default function Inspiration() {
     return result;
   }
 
-  const occasion = occasions.find((item) => item.id === occasionId) ?? null;
   return (
     <ScrollView style={styles.screen}>
       <PageHeader />
       <View style={[styles.content, isWide && styles.contentWide]}>
-        <Pressable accessibilityRole="link" onPress={() => router.push("/sell")} style={styles.sell}>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/sell")} style={[styles.sell, isWide && styles.sellWide]}>
           <Icon name="video" size={16} color={colors.surface} />
           <Text style={styles.sellLabel}>Sell your wardrobe in one upload</Text>
         </Pressable>
@@ -126,7 +152,7 @@ export default function Inspiration() {
           <TabButton label="For you" selected={tab === "for_you"} onPress={() => setTab("for_you")} />
           <TabButton label="Saved" selected={tab === "saved"} onPress={() => setTab("saved")} icon />
         </View>
-        {tab === "for_you" ? <ForYou rails={rails} occasion={occasion} /> : <Saved saved={saved} />}
+        {tab === "for_you" ? <ForYou rails={rails} match={match && match.occasion.id === occasionId ? match : null} /> : <Saved saved={saved} />}
       </View>
       {creating ? (
         <OccasionNameDialog
@@ -151,7 +177,7 @@ async function loadRails(userId: string | undefined): Promise<Result<Rail[]>> {
   return pieces.ok ? { ok: true, value: creatorRails(feed.value, pieces.value, userId) } : pieces;
 }
 
-function ForYou({ rails, occasion }: { rails: Loaded<Rail[]>; occasion: Occasion | null }) {
+function ForYou({ rails, match }: { rails: Loaded<Rail[]>; match: OccasionMatch | null }) {
   if (rails.status === "loading") {
     return <ActivityIndicator color={colors.ink} />;
   }
@@ -163,7 +189,7 @@ function ForYou({ rails, occasion }: { rails: Loaded<Rail[]>; occasion: Occasion
   }
   return (
     <View style={styles.rails}>
-      {railsForOccasion(rails.value, occasion).map((rail) => (
+      {railsForOccasion(rails.value, match).map((rail) => (
         <CreatorRail key={rail.creator.id} rail={rail} />
       ))}
     </View>
@@ -218,6 +244,11 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: radius.pill,
     backgroundColor: colors.cobalt,
+  },
+  // On wide screens the button fits its words instead of stretching across the page.
+  sellWide: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 24,
   },
   sellLabel: {
     fontFamily: fonts.body,
