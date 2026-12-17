@@ -373,3 +373,21 @@ test("opening a piece inside an occasion teaches that occasion", async () => {
 
   expect(addOccasionSignal).toHaveBeenCalledWith("work-id", "blouse-id", "opened");
 });
+
+test("only one of Delivery speed, Filters and Saved is open at a time", async () => {
+  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [{ ...blouse, id: "saved-1", title: "Saved silk scarf" }] });
+  await render(<Shop />);
+  const delivery = await screen.findByRole("button", { name: "Delivery speed" });
+
+  await fireEvent.press(delivery);
+  expect(screen.getByRole("button", { name: "Delivery speed", expanded: true })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Saved" }));
+  expect(await screen.findByText("Saved silk scarf")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Delivery speed", expanded: false })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
+  expect(screen.getByRole("button", { name: "Filters", expanded: true })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Saved", selected: false })).toBeOnTheScreen();
+  expect(screen.queryByText("Saved silk scarf")).toBeNull();
+});

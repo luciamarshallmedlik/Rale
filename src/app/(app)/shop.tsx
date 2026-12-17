@@ -173,7 +173,9 @@ export default function Shop() {
     setOpenPanel(null);
   }
 
+  // Delivery speed, Filters and Saved: only one is open at a time.
   async function togglePanel(panel: ShopPanel) {
+    setSaved(null);
     setOpenPanel((open) => (open === panel ? null : panel));
     if (panel === "filters" && !options) {
       const result = await getShopOptions();
@@ -228,6 +230,7 @@ export default function Shop() {
     if (!userId) {
       return;
     }
+    setOpenPanel(null);
     const result = await getSavedListings(userId);
     if (result.ok) {
       setSaved(result.value);
