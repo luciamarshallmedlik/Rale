@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { CreatorPosts } from "@/components/creator-posts";
-import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
 import { OutfitCards } from "@/components/outfit-cards";
 import { PageHeader } from "@/components/page-header";
@@ -13,8 +12,7 @@ import { PillTab } from "@/components/pill-tab";
 import { BackToRules, RulesTab } from "@/components/rules-tab";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
-import type { Creator } from "@/lib/feed";
-import { type FollowSummary, getFollowing, getFollowSummary, setFollowing } from "@/lib/follows";
+import { type FollowSummary, getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
 import { getOutfits, type Outfit } from "@/lib/outfits";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
@@ -23,7 +21,7 @@ import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 // The Wardrobe's tabs, seen by someone else. Outfits shows only the ones they've shared.
-const TABS = ["Posts", "Rules", "Pieces", "Outfits", "Creators"] as const;
+const TABS = ["Posts", "Rules", "Pieces", "Outfits"] as const;
 type Tab = (typeof TABS)[number];
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; profile: Profile | null };
@@ -66,7 +64,7 @@ export default function ProfileScreen() {
   return <CreatorWardrobe profile={state.profile} isOwn={ownProfile?.id === state.profile.id} myId={ownProfile?.id} />;
 }
 
-type Shared = { pieces: WardrobePiece[]; outfits: Outfit[]; following: Creator[] };
+type Shared = { pieces: WardrobePiece[]; outfits: Outfit[] };
 
 /** P9 and W3: a creator's page, laid out like my Wardrobe, showing only what they've made public. */
 function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: boolean; myId: string | undefined }) {
@@ -79,19 +77,21 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
 
   useEffect(() => {
     let current = true;
-    Promise.all([getWardrobePieces(profile.id), getOutfits(profile.id), getFollowing(profile.id)]).then(([pieces, outfits, following]) => {
+    Promise.all([getWardrobePieces(profile.id), getOutfits(profile.id)]).then(([pieces, outfits]) => {
       if (!current) {
         return;
       }
-      if (!pieces.ok || !outfits.ok || !following.ok) {
-        const failed = [pieces, outfits, following].find((result) => !result.ok);
-        setError(failed && !failed.ok ? failed.message : null);
+      if (!pieces.ok) {
+        setError(pieces.message);
+        return;
+      }
+      if (!outfits.ok) {
+        setError(outfits.message);
         return;
       }
       setShared({
         pieces: pieces.value.filter((piece) => piece.isPublic && !piece.archived),
         outfits: outfits.value.filter((outfit) => outfit.isPublic),
-        following: following.value,
       });
     });
     return () => {
@@ -154,7 +154,6 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
             {tab === "Outfits" ? (
               shared.outfits.length > 0 ? <OutfitCards outfits={shared.outfits} /> : <Text style={styles.empty}>No shared outfits yet</Text>
             ) : null}
-            {tab === "Creators" ? <CreatorsTab ownerId={profile.id} following={shared.following} isMine={false} /> : null}
           </>
         ) : null}
         {isOwn ? null : (

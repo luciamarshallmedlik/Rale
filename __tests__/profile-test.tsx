@@ -60,16 +60,17 @@ beforeEach(() => {
   jest.mocked(getOutfits).mockResolvedValue({ ok: true, value: [] });
 });
 
-test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces and Creators", async () => {
+test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces and Outfits, with no Creators tab", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   await render(<ProfileScreen />);
 
   expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
   expect(screen.getByText("Hattie’s", { exact: false })).toBeOnTheScreen();
   expect(screen.getByText("@hattieblake")).toBeOnTheScreen();
-  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "Creators"]) {
+  for (const tab of ["Posts", "Rules", "Pieces", "Outfits"]) {
     expect(screen.getByRole("button", { name: tab })).toBeOnTheScreen();
   }
+  expect(screen.queryByRole("button", { name: "Creators" })).toBeNull();
   expect(screen.getByRole("button", { name: "Posts", selected: true })).toBeOnTheScreen();
   expect(screen.getByText("Soft, bright, handmade.")).toBeOnTheScreen();
   expect(screen.getByLabelText("Hattie Blake has no profile photo")).toBeOnTheScreen();
@@ -235,16 +236,6 @@ test("Rules shows the rules its owner published, as cards that open read only", 
   expect(screen.getByLabelText("Never: Never buy acrylic knits")).toBeOnTheScreen();
   expect(screen.queryByLabelText("Add a rule to Nevers")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
-});
-
-test("Creators shows who they follow and who follows them", async () => {
-  getProfile.mockResolvedValue({ ok: true, value: hattie });
-  await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "Creators" }));
-
-  expect(await screen.findByText("Not following anyone yet")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("button", { name: "Followers" }));
-  expect(await screen.findByText("No followers yet")).toBeOnTheScreen();
 });
 
 test("Outfits shows only the outfits they've shared, with no buttons to change them", async () => {
