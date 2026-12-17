@@ -113,10 +113,13 @@ test("I choose delivery in the bag and see the total, then check out with that s
   await render(<Bag />);
 
   expect(await screen.findByRole("radio", { name: "Standard · £3.50" })).toBeChecked();
-  expect(screen.getByText("£43.50")).toBeOnTheScreen();
+  expect(screen.getByText("RALE service fee")).toBeOnTheScreen();
+  expect(screen.getByText("£2.70")).toBeOnTheScreen();
+  expect(screen.getByText("£46.20")).toBeOnTheScreen();
+  expect(screen.queryByText(/buyer protection/i)).toBeNull();
 
   await fireEvent.press(screen.getByRole("radio", { name: "Next day · £4.99" }));
-  expect(screen.getByText("£44.99")).toBeOnTheScreen();
+  expect(screen.getByText("£47.69")).toBeOnTheScreen();
   expect(screen.getByText("Hattie accepts next day first, then you pay.")).toBeOnTheScreen();
   expect(screen.queryByRole("radio", { name: /Same day/ })).toBeNull();
 

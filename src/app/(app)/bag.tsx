@@ -3,6 +3,8 @@ import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
+import { buyerProtectionFee } from "../../../supabase/functions/create-checkout/pricing";
+
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { FormError } from "@/components/form-error";
@@ -289,6 +291,8 @@ function BagRow({ item, onRemove, onSaveForLater }: { item: BagItem; onRemove: (
 function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePrices; wide: boolean }) {
   const items = availableItems(group);
   const subtotal = items.reduce((sum, item) => sum + (item.price_pence ?? 0), 0);
+  // A preview from the server's own formula; checkout works out the amount actually charged.
+  const serviceFee = buyerProtectionFee(subtotal);
   const speeds = sharedSpeeds(items, new Date());
   const [speed, setSpeed] = useState<DeliverySpeed | null>(speeds.includes("standard") ? "standard" : (speeds[0] ?? null));
   const delivery = speed === null ? undefined : postage[speed];
@@ -341,13 +345,16 @@ function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePr
           <Text style={styles.summaryPrice}>{formatPrice(delivery)}</Text>
         </View>
       ) : null}
+      <View style={styles.totalRow}>
+        <Text style={styles.summaryPrice}>RALE service fee</Text>
+        <Text style={styles.summaryPrice}>{formatPrice(serviceFee)}</Text>
+      </View>
       {delivery !== undefined ? (
         <View style={[styles.totalRow, styles.grandTotal]}>
           <Text style={styles.total}>Total</Text>
-          <Text style={styles.total}>{formatPrice(subtotal + delivery)}</Text>
+          <Text style={styles.total}>{formatPrice(subtotal + delivery + serviceFee)}</Text>
         </View>
       ) : null}
-      <Text style={styles.small}>The buyer protection fee is added at checkout.</Text>
       <View style={styles.checkout}>
         <Button
           label="Pay Now"
