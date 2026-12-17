@@ -22,6 +22,10 @@ export const EXAMPLE_WARDROBE = [
   { title: "Tweed trousers", details: "Trousers · Wool", price: "£30", highDemand: false, photo: require("../../assets/images/examples/tweed-trousers.jpg") },
 ];
 
+// The prototype's Pieces filters, shown before I've saved any pieces of my own.
+export const EXAMPLE_PIECE_CATEGORIES = ["Knitwear", "Tops", "Trousers", "Shorts and skirts", "Dresses", "Shoes"];
+export const EXAMPLE_PIECE_COLOURS = ["#1F2A44", "#5A3A2A", "#EDE6D3", "#7C7A3F", "#9DB8DE", "#6E1F2E", "#E07BA6", "#151413"];
+
 export const EXAMPLE_SALES = [
   { title: "Red puff sleeve top", date: "12 Nov", stage: "Delivered", price: "£38", photo: null },
   { title: "Copper sequin dress", date: "3 Nov", stage: "Delivered", price: "£90", photo: null },

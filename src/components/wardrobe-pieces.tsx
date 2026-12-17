@@ -7,7 +7,7 @@ import { FilmWardrobe } from "@/components/film-wardrobe";
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
 import { FormError } from "@/components/form-error";
 import { PillTab } from "@/components/pill-tab";
-import { EXAMPLE_WARDROBE } from "@/constants/examples";
+import { EXAMPLE_PIECE_CATEGORIES, EXAMPLE_PIECE_COLOURS, EXAMPLE_WARDROBE } from "@/constants/examples";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { colourSwatch, deleteWardrobePiece, listPieceForSale, organisePiece, pieceDetails, type WardrobePiece } from "@/lib/wardrobe";
@@ -16,6 +16,7 @@ const ALL = "All";
 const FAVOURITES = "★ Favourites";
 const ARCHIVED = "Archived";
 export const UNDO_SECONDS = 5;
+const hidden = { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const;
 
 type PendingDelete = { piece: WardrobePiece; timer: ReturnType<typeof setTimeout> };
 
@@ -48,7 +49,10 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
 
   const saved = pieces.filter((piece) => piece.status === "saved");
   const toCheck = pieces.length - saved.length;
-  const categories = [...new Set(saved.filter((piece) => !piece.archived).map((piece) => piece.category).filter((category) => category !== null))];
+  const isEmpty = saved.length === 0;
+  const categories = isEmpty
+    ? EXAMPLE_PIECE_CATEGORIES
+    : [...new Set(saved.filter((piece) => !piece.archived).map((piece) => piece.category).filter((category) => category !== null))];
   const colours = [...new Set(saved.filter((piece) => !piece.archived).flatMap((piece) => piece.colours))].filter((name) => colourSwatch(name));
   const shown = saved.filter(
     (piece) =>
@@ -128,6 +132,13 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
           <PillTab key={name} label={name} small filter selected={filter === name} onPress={() => setFilter(name)} />
         ))}
       </ScrollView>
+      {isEmpty ? (
+        <View style={[styles.dots, styles.exampleDots, { opacity: EXAMPLE_OPACITY }]} {...hidden}>
+          {EXAMPLE_PIECE_COLOURS.map((swatch) => (
+            <View key={swatch} style={[styles.dot, { backgroundColor: swatch }]} />
+          ))}
+        </View>
+      ) : null}
       {colours.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dots}>
           {colours.map((name) => (
@@ -148,15 +159,20 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
           <Text style={styles.toCheckText}>{notice}</Text>
         </Pressable>
       ) : null}
-      {saved.length === 0 ? (
+      {isEmpty ? (
         <>
-          <Text style={styles.empty}>Film your wardrobe and your pieces will appear here</Text>
-          <View style={styles.grid}>
+          <ExampleTag inline />
+          <View style={styles.grid} {...hidden}>
             {EXAMPLE_WARDROBE.map((example) => (
               <View key={example.title} style={[styles.piece, { width: `${100 / columns}%`, opacity: EXAMPLE_OPACITY }]}>
                 <View>
                   <Image source={example.photo} style={styles.photo} contentFit="cover" />
-                  <ExampleTag />
+                  <View style={[styles.round, styles.favourite]}>
+                    <Text style={styles.star}>☆</Text>
+                  </View>
+                  <View style={[styles.round, styles.more]}>
+                    <Text style={styles.moreText}>…</Text>
+                  </View>
                 </View>
                 <Text style={styles.name} numberOfLines={1}>
                   {example.title}
@@ -266,6 +282,7 @@ const styles = StyleSheet.create({
   dots: { alignItems: "center", gap: 10, paddingVertical: 4, paddingHorizontal: 2 },
   dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
   dotChosen: { borderWidth: 2, borderColor: colors.ink },
+  exampleDots: { flexDirection: "row" },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   link: { color: colors.ink, textDecorationLine: "underline" },
   // The prototype's grid: 8 between columns, 16 between rows.

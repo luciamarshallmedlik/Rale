@@ -137,12 +137,14 @@ test("Wardrobe → Pieces shows my saved pieces and how many are waiting to be c
   expect(screen.getByRole("button", { name: "Film more pieces" })).toBeOnTheScreen();
 });
 
-test("Wardrobe → Pieces invites me to film my wardrobe when it's empty", async () => {
+test("Wardrobe → Pieces, while empty, shows the prototype's filters and examples, and invites me to film my wardrobe", async () => {
   jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
   await renderOnPieces();
 
-  expect(await screen.findByText("Film your wardrobe and your pieces will appear here")).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Film your wardrobe" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Film your wardrobe" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Knitwear" })).toBeOnTheScreen();
+  expect(screen.getByText("Example")).toBeOnTheScreen();
+  expect(screen.queryByText("Film your wardrobe and your pieces will appear here")).toBeNull();
 });
 
 test("Wardrobe has Rules, Pieces, Outfits and Creators, starting on Rules, and no References or Uploads", async () => {
