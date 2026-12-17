@@ -8,6 +8,7 @@ import { CreatorRow } from "@/components/creator-row";
 import { FeedGrid } from "@/components/feed-grid";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
+import { NewPostButton } from "@/components/new-post-button";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { SectionHeading } from "@/components/section-heading";
@@ -29,13 +30,11 @@ import { useSession } from "@/lib/session";
 type FeedState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; items: FeedItem[] };
 // Inspiration has no pieces for sale, so nothing in it can be saved to the Shop's Saved.
 const NO_SAVED = new Set<string>();
-// With no uploads yet, New post sits this far down the screen, about the middle of the space under the filters.
-const MIDDLE_OF_EMPTY_SPACE = 0.16;
 
 /** P7: For you, Following, Your uploads and Saved under the search, then creators (opening the full list), Following, Your uploads and Saved, filtered by type. D2: search posts. W1: the Fitting invitation. */
 export default function Inspiration() {
   const userId = useSession().session?.user.id;
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const isWide = width >= WIDE_SCREEN;
   const [tab, setTab] = useState<FeedTab>("for_you");
   const [filter, setFilter] = useState<FeedFilter>("all");
@@ -139,15 +138,7 @@ export default function Inspiration() {
           </View>
         ) : null}
         {tab === "uploads" && !searched ? (
-          // With no posts yet it sits in the middle of the empty space; with posts, at the top of them.
-          <View style={feed.status === "loaded" && items.length === 0 && { paddingTop: height * MIDDLE_OF_EMPTY_SPACE }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="New post" onPress={() => router.push("/new-post")} style={styles.newPost}>
-            <View style={styles.newPostPlus}>
-              <Icon name="plus" size={20} color={colors.ink} />
-            </View>
-            <Text style={styles.newPostText}>New post</Text>
-          </Pressable>
-          </View>
+          <NewPostButton empty={feed.status === "loaded" && items.length === 0} />
         ) : null}
         {feed.status === "loading" ? <ActivityIndicator color={colors.ink} /> : null}
         {feed.status === "error" ? <FormError message={feed.message} /> : null}
@@ -213,22 +204,6 @@ const styles = StyleSheet.create({
   filters: {
     gap: 8,
   },
-  // An olive plus with New post under it, in the middle of where my posts show.
-  newPost: {
-    alignSelf: "center",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 24,
-  },
-  newPostPlus: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.pill,
-    backgroundColor: colors.highlight,
-  },
-  newPostText: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
   creatorsLink: {
     flexDirection: "row",
     alignItems: "center",

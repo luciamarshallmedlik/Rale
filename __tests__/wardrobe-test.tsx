@@ -375,18 +375,16 @@ test("from a saved piece in my wardrobe I can create an outfit", async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { piece: "p1" } });
 });
 
-test("Uploads opens a new post as photos or video, an article or a guide", async () => {
+test("Uploads is the same as Inspiration's Your uploads: New post, and no empty message", async () => {
   jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getPostsBy).mockResolvedValue({ ok: true, value: [] });
   await render(<Wardrobe />);
 
   await fireEvent.press(await screen.findByRole("button", { name: "Uploads" }));
-  await fireEvent.press(await screen.findByRole("button", { name: "Upload photos or video" }));
-  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "images" } });
-  await fireEvent.press(screen.getByRole("button", { name: "Write an article" }));
-  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "article" } });
-  await fireEvent.press(screen.getByRole("button", { name: "Create a guide" }));
-  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/new-post", params: { kind: "guide" } });
+  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
+  expect(router.push).toHaveBeenLastCalledWith("/new-post");
+  expect(screen.queryByText("Your posts will appear here.")).toBeNull();
+  expect(screen.queryByText("Your feed, in the order people see it.")).toBeNull();
 });
 
 test("someone who hasn't taken the Fitting is invited at the top of the Wardrobe, and Not now hides the invitation", async () => {

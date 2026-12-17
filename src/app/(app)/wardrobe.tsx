@@ -2,18 +2,17 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { CreatorPosts } from "@/components/creator-posts";
 import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
+import { MyUploads } from "@/components/my-uploads";
 import { FittingInvite } from "@/components/fitting-invite";
 import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { PillTab } from "@/components/pill-tab";
 import { ReferencesTab } from "@/components/references-tab";
 import { BackToRules, RulesTab } from "@/components/rules-tab";
-import { UploadActions } from "@/components/upload-actions";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
@@ -106,13 +105,7 @@ export default function Wardrobe() {
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}
             {tab === "References" ? <ReferencesTab references={state.references} /> : null}
-            {tab === "Uploads" ? (
-              <>
-                <UploadActions />
-                <Text style={styles.note}>Your feed, in the order people see it.</Text>
-                <CreatorPosts authorId={userId} isOwn />
-              </>
-            ) : null}
+            {tab === "Uploads" ? <MyUploads userId={userId} /> : null}
             {tab === "Creators" ? <CreatorsTab myId={userId} following={state.creators} /> : null}
             {tab === "Saved" ? (
               <>
@@ -157,5 +150,4 @@ const styles = StyleSheet.create({
   purchasesLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.surface },
   section: { fontFamily: fonts.body, fontSize: 18, color: colors.ink },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  note: { marginBottom: -8, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
 });
