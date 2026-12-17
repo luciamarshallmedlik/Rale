@@ -22,7 +22,7 @@ import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 // The Wardrobe's tabs, seen by someone else. Outfits shows only the ones they've shared.
-const TABS = ["Posts", "Rules", "Pieces", "Outfits", "For sale"] as const;
+const TABS = ["Posts", "Rules", "Pieces", "Outfits", "For Sale"] as const;
 type Tab = (typeof TABS)[number];
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; profile: Profile | null };
@@ -152,7 +152,7 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
               <RulesTab userId={profile.id} open={openGroup} onOpen={setOpenGroup} photos={photos} readOnly={{ styleTags: profile.style_tags }} />
             ) : null}
             {tab === "Pieces" ? <WardrobePieces userId={profile.id} pieces={shared.pieces} onSaved={() => undefined} readOnly /> : null}
-            {tab === "For sale" ? <CreatorListings sellerId={profile.id} /> : null}
+            {tab === "For Sale" ? <CreatorListings sellerId={profile.id} /> : null}
             {tab === "Outfits" ? (
               shared.outfits.length > 0 ? <OutfitCards outfits={shared.outfits} /> : <Text style={styles.empty}>No shared outfits yet</Text>
             ) : null}

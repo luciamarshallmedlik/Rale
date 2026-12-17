@@ -7,7 +7,7 @@ import { colors, fonts } from "@/constants/theme";
 import { getListingsBy, type ListingSummary } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
 
-/** The For sale tab on a creator's page: their live listings, which I can save like any in the Shop. */
+/** The For Sale tab on a creator's page: their live listings, which I can save like any in the Shop. */
 export function CreatorListings({ sellerId }: { sellerId: string }) {
   const [listings, setListings] = useState<ListingSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);

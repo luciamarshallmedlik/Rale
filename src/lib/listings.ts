@@ -103,7 +103,7 @@ export async function searchShop(filters: ShopFilters, looksFor: string[] = []):
   return { ok: true, value: data };
 }
 
-/** P9: what someone has for sale now, newest first, for the For sale tab on their page. */
+/** P9: what someone has for sale now, newest first, for the For Sale tab on their page. */
 export async function getListingsBy(sellerId: string): Promise<Result<ListingSummary[]>> {
   const { data, error } = await supabase
     .from("listings")

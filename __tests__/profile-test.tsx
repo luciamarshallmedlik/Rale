@@ -63,14 +63,14 @@ beforeEach(() => {
   jest.mocked(getOutfits).mockResolvedValue({ ok: true, value: [] });
 });
 
-test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces, Outfits and For sale, with no Creators tab", async () => {
+test("a profile is laid out like my Wardrobe: their name, username and bio, then Posts, Rules, Pieces, Outfits and For Sale, with no Creators tab", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   await render(<ProfileScreen />);
 
   expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
   expect(screen.getByText("Hattie’s", { exact: false })).toBeOnTheScreen();
   expect(screen.getByText("@hattieblake")).toBeOnTheScreen();
-  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "For sale"]) {
+  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "For Sale"]) {
     expect(screen.getByRole("button", { name: tab })).toBeOnTheScreen();
   }
   expect(screen.queryByRole("button", { name: "Creators" })).toBeNull();
@@ -271,7 +271,7 @@ test("For sale shows what they're selling now, or says there's nothing", async (
     value: [{ id: "l1", title: "Mohair cardigan", price_pence: 3500, size: "10", delivery_speeds: ["standard"], front_photo_path: null, status: "live" }],
   });
   await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "For sale" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "For Sale" }));
 
   expect(await screen.findByText("Mohair cardigan")).toBeOnTheScreen();
   expect(screen.getByText("£35")).toBeOnTheScreen();
@@ -282,7 +282,7 @@ test("For sale with nothing listed says so", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getListingsBy).mockResolvedValue({ ok: true, value: [] });
   await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "For sale" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "For Sale" }));
 
   expect(await screen.findByText("Nothing for sale yet")).toBeOnTheScreen();
 });
