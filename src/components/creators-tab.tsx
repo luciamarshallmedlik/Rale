@@ -18,7 +18,7 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
   const [followers, setFollowers] = useState<Creator[] | null>(null);
   const [followedIds, setFollowedIds] = useState(() => new Set(following.map((creator) => creator.id)));
   const [error, setError] = useState<string | null>(null);
-  const columns = useWindowDimensions().width >= WIDE_SCREEN ? 6 : 2;
+  const columns = useWindowDimensions().width >= WIDE_SCREEN ? 6 : 3;
 
   useEffect(() => {
     if (showing !== "followers" || followers) {
@@ -79,7 +79,7 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
         {list?.map((creator) => {
           const followed = followedIds.has(creator.id);
           return (
-            <View key={creator.id} style={{ width: `${100 / columns}%`, paddingHorizontal: 8, marginBottom: 28 }}>
+            <View key={creator.id} style={{ width: `${100 / columns}%`, paddingHorizontal: 4, marginBottom: 16 }}>
               <Pressable accessibilityRole="link" accessibilityLabel={creator.display_name} onPress={() => router.push(`/profile/${creator.username}`)}>
                 <View style={styles.photo}>
                   {creator.avatar_path ? (
@@ -91,6 +91,7 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
                 <Text style={styles.name} numberOfLines={2}>
                   {creator.display_name}
                 </Text>
+                {creator.style_tags[0] ? <Text style={styles.style}>{creator.style_tags[0]}</Text> : null}
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -98,7 +99,9 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
                 onPress={() => toggle(creator)}
                 style={[styles.follow, !followed && styles.followOff]}
               >
-                <Text style={[styles.followLabel, !followed && styles.followOffLabel]}>{followed ? "Following" : "Follow"}</Text>
+                <Text style={[styles.followLabel, !followed && styles.followOffLabel]}>
+                  {followed ? "Following" : showing === "followers" ? "Follow back" : "Follow"}
+                </Text>
               </Pressable>
             </View>
           );
@@ -109,16 +112,17 @@ export function CreatorsTab({ myId, following }: CreatorsTabProps) {
 }
 
 const styles = StyleSheet.create({
-  tab: { gap: 20 },
+  tab: { gap: 16 },
   switcher: { flexDirection: "row", alignSelf: "flex-start", gap: 2, padding: 3, borderRadius: radius.pill, backgroundColor: colors.chip },
   option: { minHeight: 36, justifyContent: "center", paddingHorizontal: 18, borderRadius: radius.pill },
-  optionChosen: { backgroundColor: colors.surface },
+  optionChosen: { backgroundColor: colors.surface, boxShadow: "0 1px 3px rgba(21,20,19,0.15)" },
   optionLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -8 },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   photo: { aspectRatio: 3 / 4, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden", backgroundColor: colors.placeholder },
-  initial: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 48, color: colors.muted },
-  name: { marginTop: 8, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },
+  initial: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 40, color: colors.muted },
+  name: { ...italicRoom, marginTop: 8, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 18, color: colors.ink },
+  style: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   follow: { minHeight: 34, alignItems: "center", justifyContent: "center", marginTop: 8, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
   followOff: { backgroundColor: colors.ink },
   followLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },

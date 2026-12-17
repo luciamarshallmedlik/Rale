@@ -125,7 +125,7 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {[ALL, FAVOURITES, ...categories, ARCHIVED].map((name) => (
-          <PillTab key={name} label={name} small selected={filter === name} onPress={() => setFilter(name)} />
+          <PillTab key={name} label={name} small filter selected={filter === name} onPress={() => setFilter(name)} />
         ))}
       </ScrollView>
       {colours.length > 1 ? (
@@ -233,8 +233,8 @@ export function WardrobePieces({ userId, pieces: loaded, onSaved }: { userId: st
       {deleted ? (
         <View accessibilityRole="alert" style={styles.toast}>
           <Text style={styles.toastText}>Piece deleted</Text>
-          <Pressable accessibilityRole="button" onPress={undo}>
-            <Text style={styles.toastUndo}>Undo</Text>
+          <Pressable accessibilityRole="button" onPress={undo} style={styles.toastUndo}>
+            <Text style={styles.toastUndoLabel}>Undo</Text>
           </Pressable>
         </View>
       ) : null}
@@ -268,8 +268,9 @@ const styles = StyleSheet.create({
   dotChosen: { borderWidth: 2, borderColor: colors.ink },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   link: { color: colors.ink, textDecorationLine: "underline" },
-  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -8, marginTop: 8 },
-  piece: { paddingHorizontal: 8, marginBottom: 28 },
+  // The prototype's grid: 8 between columns, 16 between rows.
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginTop: 2 },
+  piece: { paddingHorizontal: 4, marginBottom: 16 },
   raised: { zIndex: 2 },
   photo: { width: "100%", aspectRatio: 3 / 4, borderRadius: 12, backgroundColor: colors.placeholder },
   round: {
@@ -317,11 +318,15 @@ const styles = StyleSheet.create({
   toast: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    padding: 14,
+    alignSelf: "center",
+    gap: 12,
+    paddingVertical: 6,
+    paddingLeft: 18,
+    paddingRight: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.ink,
   },
   toastText: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
-  toastUndo: { fontFamily: fonts.body, fontSize: 14, color: colors.background, textDecorationLine: "underline" },
+  toastUndo: { minHeight: 34, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.highlight },
+  toastUndoLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
 });

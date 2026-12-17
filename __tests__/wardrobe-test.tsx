@@ -182,7 +182,7 @@ test("a reference can become one of my rules", async () => {
   await render(<Wardrobe />);
   await fireEvent.press(await screen.findByRole("button", { name: "References" }));
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Make it a rule" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Turn into a rule" }));
   await fireEvent.changeText(screen.getByLabelText("Rule"), "Deep red against cream");
   await fireEvent.press(screen.getByRole("button", { name: "Add rule" }));
 
@@ -246,6 +246,8 @@ test("Creators switches to my followers, and I can follow one back", async () =>
 
   await fireEvent.press(screen.getByRole("button", { name: "Followers" }));
   expect(await screen.findByText("Zoe Price")).toBeOnTheScreen();
+  expect(screen.getByText("Tonal")).toBeOnTheScreen();
+  expect(screen.getByText("Follow back")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Follow Zoe Price" }));
 
   expect(setFollowing).toHaveBeenCalledWith(expect.any(String), "z1", true);

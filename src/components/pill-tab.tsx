@@ -2,18 +2,19 @@ import { Pressable, StyleSheet, Text } from "react-native";
 
 import { colors, fonts, radius } from "@/constants/theme";
 
-type PillTabProps = { label: string; selected: boolean; onPress: () => void; small?: boolean };
+/** A filter is filled black when chosen; a tab is filled olive. */
+type PillTabProps = { label: string; selected: boolean; onPress: () => void; small?: boolean; filter?: boolean };
 
-/** The prototype's outlined tab pill, filled olive when chosen. */
-export function PillTab({ label, selected, onPress, small = false }: PillTabProps) {
+/** The prototype's outlined pill, for tabs and filters. */
+export function PillTab({ label, selected, onPress, small = false, filter = false }: PillTabProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.tab, small && styles.small, selected && styles.selected]}
+      style={[styles.tab, small && styles.small, selected && (filter ? styles.filterSelected : styles.selected)]}
     >
-      <Text style={[styles.label, small && styles.smallLabel]}>{label}</Text>
+      <Text style={[styles.label, small && styles.smallLabel, filter && selected && styles.filterSelectedLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -41,5 +42,11 @@ const styles = StyleSheet.create({
   },
   smallLabel: {
     fontSize: 13,
+  },
+  filterSelected: {
+    backgroundColor: colors.ink,
+  },
+  filterSelectedLabel: {
+    color: colors.background,
   },
 });

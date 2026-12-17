@@ -5,29 +5,40 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, Vi
 
 import { AddOutfitToBag } from "@/components/add-outfit-to-bag";
 import { FormError } from "@/components/form-error";
+import { OutfitBuilder } from "@/components/outfit-builder";
 import { OutfitSuggestions } from "@/components/outfit-suggestions";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { formatPrice, type Result } from "@/lib/listings";
+import { getOutfitChoices, type OutfitChoices } from "@/lib/outfit-choices";
 import { deleteOutfit, forSale, getOutfits, type Outfit, type OutfitPiece } from "@/lib/outfits";
 
-/** W9: Wardrobe → Outfits. Only I can see them. Pieces still for sale can go straight into my bag. */
-export function OutfitsTab({ onChoosePiece }: { onChoosePiece?: () => void }) {
+/**
+ * W9: Wardrobe → Outfits, as in the prototype: suggestions, my saved outfits, then a board to make my own.
+ * Only I can see them. Pieces still for sale can go straight into my bag.
+ */
+export function OutfitsTab({ userId }: { userId: string }) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [outfits, setOutfits] = useState<Outfit[] | null>(null);
+  const [choices, setChoices] = useState<OutfitChoices | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let current = true;
-      getOutfits().then((result) => {
-        if (current) {
-          show(result);
+      Promise.all([getOutfits(), getOutfitChoices(userId)]).then(([loaded, choosable]) => {
+        if (!current) {
+          return;
+        }
+        show(loaded);
+        setChoices(choosable.ok ? choosable.value : { mine: [], shop: [] });
+        if (!choosable.ok) {
+          setError(choosable.message);
         }
       });
       return () => {
         current = false;
       };
-    }, []),
+    }, [userId]),
   );
 
   function show(result: Result<Outfit[]>) {
@@ -45,19 +56,16 @@ export function OutfitsTab({ onChoosePiece }: { onChoosePiece?: () => void }) {
     }
   }
 
-  if (!outfits) {
+  if (!outfits || !choices) {
     return <ActivityIndicator color={colors.ink} />;
   }
   return (
     <View style={styles.tab}>
       <OutfitSuggestions onKept={() => getOutfits().then(show)} />
-      <Text accessibilityRole="header" style={styles.heading}>
-        Your outfits
-      </Text>
       <FormError message={error} />
-      {outfits.length === 0 && !error ? (
-        <Text style={styles.empty}>
-          Outfits you put together will appear here. Start from a piece in your wardrobe, or from a listing with Create an outfit.
+      {outfits.length > 0 ? (
+        <Text accessibilityRole="header" style={styles.heading}>
+          Your outfits
         </Text>
       ) : null}
       <View style={styles.cards}>
@@ -91,17 +99,12 @@ export function OutfitsTab({ onChoosePiece }: { onChoosePiece?: () => void }) {
           );
         })}
       </View>
-      {onChoosePiece ? (
-        <View style={styles.make}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            Make your own
-          </Text>
-          <Text style={styles.empty}>Pick a piece from your wardrobe, then add up to 3 more of yours or from Shop.</Text>
-          <Pressable accessibilityRole="button" onPress={onChoosePiece} style={styles.makeButton}>
-            <Text style={styles.makeLabel}>Choose a piece</Text>
-          </Pressable>
-        </View>
-      ) : null}
+      <View style={[styles.make, outfits.length > 0 && styles.makeAfterOutfits]}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          Make your own
+        </Text>
+        <OutfitBuilder mine={choices.mine} shop={choices.shop} onSaved={() => getOutfits().then(show)} />
+      </View>
     </View>
   );
 }
@@ -118,9 +121,9 @@ function pieceTag(piece: OutfitPiece): string {
 
 const styles = StyleSheet.create({
   tab: { gap: 12 },
-  heading: { fontFamily: fonts.body, fontSize: 18, color: colors.ink },
-  empty: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-  cards: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 32 },
+  // The prototype's section headings: small capitals.
+  heading: { fontFamily: fonts.body, fontSize: 16, textTransform: "uppercase", color: colors.ink },
+  cards: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 },
   outfit: { width: "100%", gap: 10, padding: 10, borderRadius: 16, backgroundColor: colors.surface },
   outfitWide: { width: 238 },
   pieces: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
@@ -139,11 +142,10 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   foot: { gap: 4, marginHorizontal: 4 },
-  name: { fontFamily: fonts.serifItalic, fontSize: 20, lineHeight: 21, color: colors.ink },
+  name: { fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 23, color: colors.ink },
   names: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   deleteRow: { marginHorizontal: 4 },
   delete: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, textDecorationLine: "underline" },
-  make: { gap: 12, marginTop: 32 },
-  makeButton: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: radius.pill, backgroundColor: colors.ink },
-  makeLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.background },
+  make: { gap: 12 },
+  makeAfterOutfits: { marginTop: 16 },
 });

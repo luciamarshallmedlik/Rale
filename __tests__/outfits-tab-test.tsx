@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { OutfitsTab } from "@/components/outfits-tab";
 import { addToBag } from "@/lib/bag";
-import { deleteOutfit, getOutfits, getOutfitSuggestions, keepSuggestion, type OutfitSuggestion, suggestOutfits } from "@/lib/outfits";
+import { getOutfitChoices } from "@/lib/outfit-choices";
+import { deleteOutfit, getOutfits, getOutfitSuggestions, keepSuggestion, type OutfitSuggestion, saveOutfit, suggestOutfits } from "@/lib/outfits";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
@@ -16,7 +17,9 @@ jest.mock("@/lib/outfits", () => ({
   getOutfitSuggestions: jest.fn(),
   suggestOutfits: jest.fn(),
   keepSuggestion: jest.fn(),
+  saveOutfit: jest.fn(),
 }));
+jest.mock("@/lib/outfit-choices", () => ({ getOutfitChoices: jest.fn() }));
 jest.mock("@/lib/bag", () => ({ addToBag: jest.fn() }));
 
 beforeEach(() => {
@@ -41,6 +44,17 @@ beforeEach(() => {
   jest.mocked(getOutfitSuggestions).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(suggestOutfits).mockResolvedValue({ ok: true, value: 0 });
   jest.mocked(keepSuggestion).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(saveOutfit).mockResolvedValue({ ok: true, value: null });
+  jest.mocked(getOutfitChoices).mockResolvedValue({
+    ok: true,
+    value: {
+      mine: [
+        { kind: "mine", id: "vest", name: "Knit vest", photoUrl: null },
+        { kind: "mine", id: "trousers", name: "Trousers", photoUrl: null },
+      ],
+      shop: [{ kind: "listing", id: "blazer", name: "Velvet blazer", photoUrl: null, pricePence: 6500, forSale: true }],
+    },
+  });
 });
 
 const monday: OutfitSuggestion = {
@@ -55,7 +69,7 @@ const monday: OutfitSuggestion = {
 
 test("suggested outfits from my own pieces show above my outfits, and I can save one", async () => {
   jest.mocked(getOutfitSuggestions).mockResolvedValue({ ok: true, value: [monday] });
-  await render(<OutfitsTab />);
+  await render(<OutfitsTab userId="me" />);
 
   expect(await screen.findByRole("header", { name: "Suggested for you" })).toBeOnTheScreen();
   expect(screen.getByText("Monday")).toBeOnTheScreen();
@@ -73,23 +87,23 @@ test("suggested outfits from my own pieces show above my outfits, and I can save
 test("when the server makes new suggestions, they appear", async () => {
   jest.mocked(getOutfitSuggestions).mockResolvedValueOnce({ ok: true, value: [] }).mockResolvedValueOnce({ ok: true, value: [monday] });
   jest.mocked(suggestOutfits).mockResolvedValue({ ok: true, value: 1 });
-  await render(<OutfitsTab />);
+  await render(<OutfitsTab userId="me" />);
 
   expect(await screen.findByText("Monday")).toBeOnTheScreen();
 });
 
 test("with no suggestions, there's no Suggested for you section, and a failed suggestion says so", async () => {
-  await render(<OutfitsTab />);
+  await render(<OutfitsTab userId="me" />);
   expect(await screen.findByLabelText("Outfit 1")).toBeOnTheScreen();
   expect(screen.queryByText("Suggested for you")).toBeNull();
 
   jest.mocked(suggestOutfits).mockResolvedValue({ ok: false, message: "We couldn't suggest outfits. Try again." });
-  await render(<OutfitsTab />);
+  await render(<OutfitsTab userId="me" />);
   expect(await screen.findByText("We couldn't suggest outfits. Try again.")).toBeOnTheScreen();
 });
 
 test("my outfits show their pieces, mark what's sold, and let me buy what's still for sale", async () => {
-  await render(<OutfitsTab />);
+  await render(<OutfitsTab userId="me" />);
 
   expect(await screen.findByLabelText("Outfit 1")).toBeOnTheScreen();
   expect(screen.getByText("Sold")).toBeOnTheScreen();
@@ -99,27 +113,42 @@ test("my outfits show their pieces, mark what's sold, and let me buy what's stil
 });
 
 test("I can delete an outfit", async () => {
-  await render(<OutfitsTab />);
+  await render(<OutfitsTab userId="me" />);
   await fireEvent.press(await screen.findByRole("button", { name: "Delete outfit 2" }));
 
   expect(deleteOutfit).toHaveBeenCalledWith("o2");
   expect(screen.queryByLabelText("Outfit 2")).toBeNull();
 });
 
-test("each outfit shows its pieces as Yours or their price, and Make your own opens my pieces", async () => {
-  const choosePiece = jest.fn();
-  await render(<OutfitsTab onChoosePiece={choosePiece} />);
+test("each outfit shows its pieces as Yours or their price", async () => {
+  await render(<OutfitsTab userId="me" />);
 
   expect(await screen.findByText("Jeans with Linen shirt with Leather bag with Skirt")).toBeOnTheScreen();
   expect(screen.getAllByText("Yours")).toHaveLength(3);
   expect(screen.getByText("£18")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("button", { name: "Choose a piece" }));
-  expect(choosePiece).toHaveBeenCalled();
 });
 
-test("with no outfits, it says how to make one", async () => {
-  jest.mocked(getOutfits).mockResolvedValue({ ok: true, value: [] });
-  await render(<OutfitsTab />);
+test("Make your own is a board on the page: I add pieces of mine or from Shop and save them as an outfit", async () => {
+  await render(<OutfitsTab userId="me" />);
 
-  expect(await screen.findByText(/Outfits you put together will appear here/)).toBeOnTheScreen();
+  expect(await screen.findByRole("header", { name: "Make your own" })).toBeOnTheScreen();
+  expect(getOutfitChoices).toHaveBeenCalledWith("me");
+  await fireEvent.press(screen.getByRole("button", { name: "Add Knit vest" }));
+  expect(screen.getByRole("button", { name: "Save outfit" })).toBeDisabled();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Shop" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Add Velvet blazer" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Save outfit" }));
+
+  expect(saveOutfit).toHaveBeenCalledWith(["vest"], ["blazer"]);
+  expect(getOutfits).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("button", { name: "Take out Velvet blazer" })).toBeNull();
+});
+
+test("with no outfits, there's no Your outfits heading, only Make your own", async () => {
+  jest.mocked(getOutfits).mockResolvedValue({ ok: true, value: [] });
+  await render(<OutfitsTab userId="me" />);
+
+  expect(await screen.findByRole("header", { name: "Make your own" })).toBeOnTheScreen();
+  expect(screen.queryByText("Your outfits")).toBeNull();
 });

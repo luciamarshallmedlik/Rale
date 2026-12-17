@@ -104,11 +104,12 @@ export default function Wardrobe() {
           <>
             {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
-            {tab === "Outfits" ? <OutfitsTab onChoosePiece={() => setTab("Pieces")} /> : null}
+            {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}
             {tab === "References" ? <ReferencesTab references={state.references} /> : null}
             {tab === "Uploads" ? (
               <>
                 <UploadActions />
+                <Text style={styles.note}>Your feed, in the order people see it.</Text>
                 <CreatorPosts authorId={userId} isOwn />
               </>
             ) : null}
@@ -156,4 +157,5 @@ const styles = StyleSheet.create({
   purchasesLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.surface },
   section: { fontFamily: fonts.body, fontSize: 18, color: colors.ink },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  note: { marginBottom: -8, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
 });

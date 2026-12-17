@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 72,
+    minHeight: 58,
     paddingHorizontal: 18,
     borderRadius: 16,
     backgroundColor: colors.surface,
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.body,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.ink,
   },
   primaryLabel: {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
+import { PillTab } from "@/components/pill-tab";
 import { colors, fonts, radius, WIDE_SCREEN } from "@/constants/theme";
 import { POST_KIND_LABELS, postCoverUrl } from "@/lib/posts";
 import { type Reference, referenceSummary } from "@/lib/references";
@@ -12,16 +13,25 @@ import { addRule, MAX_RULE_LENGTH, RULE_GROUPS, type RuleGroup } from "@/lib/rul
 /** W3 and P6: Wardrobe → References, as in the prototype. Each saved post shows what I like about it, and can become a rule. */
 export function ReferencesTab({ references }: { references: Reference[] }) {
   const columns = useWindowDimensions().width >= WIDE_SCREEN ? 4 : 1;
+  const [likedOnly, setLikedOnly] = useState(false);
   if (references.length === 0) {
     return <Text style={styles.empty}>Save posts that inspire you and they&apos;ll appear here</Text>;
   }
+  const shown = likedOnly ? references.filter((reference) => likedTags(reference).length > 0) : references;
   return (
-    <View style={styles.grid}>
-      {references.map((reference) => (
-        <View key={reference.post.id} style={{ width: `${100 / columns}%`, paddingHorizontal: 8, marginBottom: 16 }}>
-          <ReferenceCard reference={reference} />
-        </View>
-      ))}
+    <View style={styles.tab}>
+      <View style={styles.filters}>
+        <PillTab label="All" filter selected={!likedOnly} onPress={() => setLikedOnly(false)} />
+        <PillTab label="I like this" filter selected={likedOnly} onPress={() => setLikedOnly(true)} />
+      </View>
+      {shown.length === 0 ? <Text style={styles.empty}>Nothing you&apos;ve said you like yet</Text> : null}
+      <View style={styles.grid}>
+        {shown.map((reference) => (
+          <View key={reference.post.id} style={{ width: `${100 / columns}%`, paddingHorizontal: 4, marginBottom: 8 }}>
+            <ReferenceCard reference={reference} />
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -92,7 +102,7 @@ function MakeARule() {
   if (!writing) {
     return (
       <Pressable accessibilityRole="button" onPress={() => setWriting(true)} style={[styles.outline, styles.ruleButton]}>
-        <Text style={styles.outlineText}>Make it a rule</Text>
+        <Text style={styles.outlineText}>Turn into a rule</Text>
       </Pressable>
     );
   }
@@ -143,10 +153,12 @@ function MakeARule() {
 
 const styles = StyleSheet.create({
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  grid: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", marginHorizontal: -8 },
+  tab: { gap: 14 },
+  filters: { flexDirection: "row", gap: 6 },
+  grid: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", marginHorizontal: -4 },
   card: { padding: 12, borderRadius: 14, backgroundColor: colors.surface },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  cover: { width: 104, aspectRatio: 3 / 4, justifyContent: "flex-end", padding: 8, borderRadius: 8, overflow: "hidden", backgroundColor: colors.placeholder },
+  cover: { width: 88, aspectRatio: 3 / 4, justifyContent: "flex-end", padding: 8, borderRadius: 8, overflow: "hidden", backgroundColor: colors.placeholder },
   coverTitle: { fontFamily: fonts.serifItalic, fontSize: 16, lineHeight: 17, color: colors.ink },
   about: { flex: 1, minWidth: 0, gap: 8 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
@@ -163,7 +175,7 @@ const styles = StyleSheet.create({
   summary: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.ink },
   title: { fontFamily: fonts.serifItalic, fontSize: 18, lineHeight: 20, color: colors.ink },
   author: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  outline: { minHeight: 38, justifyContent: "center", paddingHorizontal: 14, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
+  outline: { minHeight: 36, justifyContent: "center", paddingHorizontal: 14, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill },
   outlineText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   ruleButton: { alignSelf: "flex-start", marginTop: 12 },
   added: { marginTop: 12, fontFamily: fonts.body, fontSize: 13, color: colors.muted },

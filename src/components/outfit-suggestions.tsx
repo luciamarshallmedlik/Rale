@@ -99,8 +99,8 @@ export function OutfitSuggestions({ onKept }: { onKept: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12, marginBottom: 32 },
-  heading: { fontFamily: fonts.body, fontSize: 18, color: colors.ink },
+  section: { gap: 12, marginBottom: 16 },
+  heading: { fontFamily: fonts.body, fontSize: 16, textTransform: "uppercase", color: colors.ink },
   cards: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 },
   card: { width: "100%", gap: 10, padding: 10, borderRadius: 16, backgroundColor: colors.surface },
   cardWide: { width: 300 },
