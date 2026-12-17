@@ -3,7 +3,7 @@
 RALE is a secondhand fashion app launching in London. It is one platform with three functions that work together:
 
 1. **Create** — anyone can post photos and videos of any length, linked to pieces for sale.
-2. **Style** — the Fitting and your Wardrobe help you understand your style through rules you control.
+2. **Style** — Your Fitting and your Wardrobe help you understand your style through rules you control.
 3. **Shop** — buy and sell secondhand pieces, with checkout, CitySprint delivery and disputes handled in the app.
 
 The clickable prototype (`RALE-prototype/index.html`) is the reference for screens, layout and copy. Where this spec and the prototype disagree, this spec wins.
@@ -413,7 +413,7 @@ As a user, I want to save what inspires me.
 
 **P7 [M2] Inspiration and For you**
 As a user, I want a feed of content and pieces I'll like.
-- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). The Fitting invitation is at the top of the Wardrobe (changed 16 December 2026). The Shop starts with All and my occasions as photo tiles of pieces they match, then the chosen occasion's name, a search, and Delivery speed, Filters and Saved (changed 17 December 2026, from the prototype).
+- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). Your Fitting invitation is at the top of the Wardrobe (changed 16 December 2026). The Shop starts with All and my occasions as photo tiles of pieces they match, then the chosen occasion's name, a search, and Delivery speed, Filters and Saved (changed 17 December 2026, from the prototype).
 - Inspiration is made only of posts: photos, long form videos and short form videos. Pieces for sale stay in the Shop.
 - Inspiration, as in the prototype (changed 17 December 2026): a Sell your wardrobe in one upload button, my occasions as photo tiles, then For you and Saved. For you is a row per creator of their posts, with cards of their shared wardrobe pieces; choosing an occasion brings the creators who suit it to the top. No search, Following tab or type filters.
 - For you ranks posts with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
@@ -434,17 +434,17 @@ As a creator, I want my profile to show my style.
 
 ### 4.9 Style: Fitting, wardrobe and rules
 
-**W1 [M3] The Fitting**
+**W1 [M3] Your Fitting**
 As a new user, I want a short quiz that helps RALE understand my style.
-- The Fitting has the prototype's chapters: style challenge, how I want to be seen, comfort versus aesthetic, looks I like, patterns and textures, colour, palettes, shapes, fabrics, occasions and nevers.
+- Your Fitting has the prototype's chapters: style challenge, how I want to be seen, comfort versus aesthetic, looks I like, patterns and textures, colour, palettes, shapes, fabrics, occasions and nevers.
 - Every question allows "None of these" or "Not sure yet".
-- I can skip the Fitting and come back to it from Settings → Your Fitting.
+- I can skip Your Fitting and come back to it from Settings → Your Fitting.
 - I can change my answers at any time.
 - Shapes, fabrics, occasions and nevers are picked from pictures, as are patterns and looks. Fabrics use the prototype's photos and colours are swatches. Until the founder supplies photos, shapes, occasions and the other nevers show plain tiles with their names. (Changed 15 December 2026.)
 
 **W2 [M3] Film my wardrobe**
 As a user, I want to add my wardrobe quickly.
-- During the Fitting, I'm invited to film my wardrobe. It's optional but recommended, and I can do it later.
+- During Your Fitting, I'm invited to film my wardrobe. It's optional but recommended, and I can do it later.
 - It uses the same guided capture as selling (S1 and S2): front and back photo for each piece, details said out loud, saved as I go, no video stored, no limit per session, a daily safety limit.
 - The AI creates a draft wardrobe piece for each item: photo, category, colours, fabric, pattern and brand.
 - I confirm, edit or delete each draft piece before it's saved.
@@ -459,12 +459,12 @@ As a user, I want to see everything I own.
 
 **W4 [M3] AI-suggested palettes and rules**
 As a user, I want RALE to suggest my style rules.
-- After the Fitting, the AI suggests palettes, textures, patterns, fabrics and rules, from my answers and my wardrobe photos if I filmed it.
+- After Your Fitting, the AI suggests palettes, textures, patterns, fabrics and rules, from my answers and my wardrobe photos if I filmed it.
 - Rules are grouped into Colours, Styles, Fits, Materials, Patterns, Occasions and Nevers, as in the prototype.
 - Every suggestion appears as "Suggested". It doesn't affect my feeds or matching until I accept it.
 - I can accept, edit or delete any suggestion, and add my own rules.
-- Each group's page in Wardrobe → Rules is laid out as in the prototype. Colours, Styles, Fits, Materials and Patterns list their rules as numbered cards: the rule in large words, a sentence or two from Claude on how to wear it (rules I add myself have none), Accept, Edit and Delete, and pictures joined with "+" (the rule's own picture, then what I picked in that part of the Fitting). Colours also shows the palette beside its heading. Occasions shows my occasions as photo collages with their name and what I'm looking for; tapping one opens it in the Shop. Nevers stay as crossed tiles. (Changed 16 December 2026.)
-- Rules show as pictures, in Wardrobe → Rules and on my profile: colours as swatches, a rule that names something the Fitting has a photo of (a fabric or pattern) with that photo, and any other rule as a tile with its words set large. Nevers are crossed. If my answers give nothing to suggest, I'm told so. (Changed 15 December 2026.)
+- Each group's page in Wardrobe → Rules is laid out as in the prototype. Colours, Styles, Fits, Materials and Patterns list their rules as numbered cards: the rule in large words, a sentence or two from Claude on how to wear it (rules I add myself have none), Accept, Edit and Delete, and pictures joined with "+" (the rule's own picture, then what I picked in that part of Your Fitting). Colours also shows the palette beside its heading. Occasions shows my occasions as photo collages with their name and what I'm looking for; tapping one opens it in the Shop. Nevers stay as crossed tiles. (Changed 16 December 2026.)
+- Rules show as pictures, in Wardrobe → Rules and on my profile: colours as swatches, a rule that names something Your Fitting has a photo of (a fabric or pattern) with that photo, and any other rule as a tile with its words set large. Nevers are crossed. If my answers give nothing to suggest, I'm told so. (Changed 15 December 2026.)
 
 **W5 [M3] Rules from References**
 As a user, I want what I save to shape my rules.
@@ -474,14 +474,14 @@ As a user, I want what I save to shape my rules.
 **W6 [M3] Publish my rules**
 As a user, I want to choose whether to share my rules.
 - My wardrobe and rules are private by default.
-- At the end of the Fitting, and each time I accept a new rule, I'm clearly asked whether to publish my rules on my profile, with publishing as the encouraged choice.
+- At the end of Your Fitting, and each time I accept a new rule, I'm clearly asked whether to publish my rules on my profile, with publishing as the encouraged choice.
 - I can change this at any time in Settings → Privacy.
 
 **W7 [M3] Does this fit my wardrobe?**
 As a buyer, I want to know if a piece suits my style.
 - On a listing page, "Does this fit my wardrobe?" asks whether it's for one moment or for my everyday wardrobe. For one moment, I choose an occasion.
 - It shows yes, maybe or no for each rule category (Colours, Styles, Fits, Materials, Patterns), with one line explaining why, based only on my accepted rules.
-- If I have no accepted rules, I'm invited to take the Fitting instead.
+- If I have no accepted rules, I'm invited to take Your Fitting instead.
 
 **W8 [M3] Wardrobe value**
 As a user, I want to know what my wardrobe could sell for.

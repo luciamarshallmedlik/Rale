@@ -200,12 +200,12 @@ describe("Inspiration is where the app opens", () => {
     await screen.findByText("Nothing here yet. Check back soon.");
   });
 
-  test("The Fitting isn't on Inspiration; it's at the top of the Wardrobe", async () => {
+  test("Your Fitting isn't on Inspiration; it's at the top of the Wardrobe", async () => {
     jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: null });
     await render(<Inspiration />);
 
     await screen.findByText("Nothing here yet. Check back soon.");
-    expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
+    expect(screen.queryByRole("header", { name: "Your Fitting" })).toBeNull();
   });
 });
 

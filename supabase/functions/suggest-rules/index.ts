@@ -1,4 +1,4 @@
-// W4: after the Fitting, Claude suggests style rules from my answers and, if I filmed it, my wardrobe. They're saved
+// W4: after Your Fitting, Claude suggests style rules from my answers and, if I filmed it, my wardrobe. They're saved
 // as "Suggested" and replace earlier suggestions I haven't accepted. Needs the ANTHROPIC_API_KEY secret.
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -78,11 +78,11 @@ async function handle(request: Request): Promise<Response> {
       .limit(MAX_PIECES),
   ]);
   if (fitting.error || pieces.error) {
-    console.error("Loading the Fitting or wardrobe failed", fitting.error ?? pieces.error);
+    console.error("Loading Your Fitting or wardrobe failed", fitting.error ?? pieces.error);
     return json({ error: "Couldn't suggest rules. Try again." }, 500);
   }
   if (!fitting.data) {
-    return json({ error: "Take the Fitting first, so we know what to suggest." }, 400);
+    return json({ error: "Take Your Fitting first, so we know what to suggest." }, 400);
   }
 
   const photoPaths = pieces.data.slice(0, MAX_PHOTOS).map((piece) => piece.front_photo_path);

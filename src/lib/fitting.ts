@@ -22,6 +22,8 @@ export type Question = {
   images?: Picture[];
   /** A few words under each picture, in the same order. */
   notes?: string[];
+  /** Long answers, shown as full width rows rather than pills. */
+  rows?: boolean;
 };
 
 export type Step = { chapter: Chapter; title: string; note?: string; questions: Question[]; kind?: "looks" | "palettes" | "keywords" | "film" };
@@ -122,6 +124,7 @@ export const STEPS: Step[] = [
     questions: [
       {
         id: "challenge",
+        rows: true,
         options: [
           "I don't know what suits me",
           "I struggle to put outfits together",
@@ -319,7 +322,7 @@ const LOAD_ERROR = "We couldn't load this. Check your connection and try again."
 export async function getMyFitting(): Promise<Result<MyFitting | null>> {
   const { data, error } = await supabase.from("fittings").select("answers, finished_at, skipped_at").maybeSingle();
   if (error) {
-    console.error("Loading the Fitting failed", error);
+    console.error("Loading Your Fitting failed", error);
     return { ok: false, message: LOAD_ERROR };
   }
   if (!data) {
@@ -331,7 +334,7 @@ export async function getMyFitting(): Promise<Result<MyFitting | null>> {
 export async function saveFitting(answers: FittingAnswers, finished: boolean): Promise<Result<null>> {
   const { error } = await supabase.rpc("save_fitting", { p_answers: answers, p_finished: finished });
   if (error) {
-    console.error("Saving the Fitting failed", error);
+    console.error("Saving Your Fitting failed", error);
     return { ok: false, message: error.code === "22023" ? error.message : "We couldn't save your answers. Try again." };
   }
   return { ok: true, value: null };
@@ -340,7 +343,7 @@ export async function saveFitting(answers: FittingAnswers, finished: boolean): P
 export async function skipFitting(): Promise<Result<null>> {
   const { error } = await supabase.rpc("skip_fitting");
   if (error) {
-    console.error("Skipping the Fitting failed", error);
+    console.error("Skipping Your Fitting failed", error);
     return { ok: false, message: "That didn't work. Try again." };
   }
   return { ok: true, value: null };

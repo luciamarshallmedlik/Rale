@@ -126,7 +126,7 @@ test("only Nevers lets me write a rule in words", async () => {
   }
 });
 
-test("there's no button to ask for rule suggestions: the Fitting suggests them", async () => {
+test("there's no button to ask for rule suggestions: Your Fitting suggests them", async () => {
   await render(<Rules />);
 
   expect(await screen.findByRole("button", { name: "Colours" })).toBeOnTheScreen();
@@ -134,19 +134,19 @@ test("there's no button to ask for rule suggestions: the Fitting suggests them",
   expect(screen.queryByRole("button", { name: "Suggest rules" })).toBeNull();
 });
 
-test("before I have a style, the overview is headed Your Fitting with Start if I haven't done the Fitting", async () => {
+test("before I have a style, the overview is headed Your Fitting with Start if I haven't done Your Fitting", async () => {
   mockStyleTags = [];
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
   await render(<Rules />);
 
   expect(await screen.findByText("Your Fitting")).toBeOnTheScreen();
   expect(screen.queryByText("Your style, in rules.")).toBeNull();
-  expect(screen.queryByText(/Take the Fitting and RALE will suggest rules/)).toBeNull();
+  expect(screen.queryByText(/Take Your Fitting and RALE will suggest rules/)).toBeNull();
   await fireEvent.press(screen.getByRole("link", { name: "Start" }));
   expect(router.push).toHaveBeenCalledWith("/fitting");
 });
 
-test("once I've done the Fitting, the button says Edit", async () => {
+test("once I've done Your Fitting, the button says Edit", async () => {
   mockStyleTags = [];
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: "2026-12-14T10:00:00Z", skippedAt: null } });
   await render(<Rules />);
@@ -188,7 +188,7 @@ test("once my rules are published, accepting doesn't ask", async () => {
   expect(screen.queryByRole("header", { name: "Publish your rules?" })).toBeNull();
 });
 
-test("my rules show as pictures: photos for what the Fitting can picture, colours as swatches, the rest in large words", async () => {
+test("my rules show as pictures: photos for what Your Fitting can picture, colours as swatches, the rest in large words", async () => {
   const zebra: StyleRule = { id: "r3", group: "Patterns", body: "Zebra print", swatch: null, suggested: false };
   const tailored: StyleRule = { id: "r4", group: "Fits", body: "Tailored but never stiff", swatch: null, suggested: false };
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [cobalt, acrylic, zebra, tailored] });
@@ -208,7 +208,7 @@ test("my rules show as pictures: photos for what the Fitting can picture, colour
   expect(screen.getByLabelText("Never: Never buy acrylic knits")).toBeOnTheScreen();
 });
 
-test("the overview's cards are filled with photos, from my rules and then from what I picked in the Fitting", async () => {
+test("the overview's cards are filled with photos, from my rules and then from what I picked in Your Fitting", async () => {
   jest.mocked(getRules).mockResolvedValue({
     ok: true,
     value: [cobalt, acrylic, { id: "r5", group: "Patterns", body: "Zebra print", swatch: null, suggested: false }],

@@ -327,25 +327,25 @@ test("Posts has New post and lists my posts", async () => {
   expect(getMyPosts).toHaveBeenCalled();
 });
 
-test("someone who hasn't taken the Fitting is invited at the top of the Wardrobe, and Not now hides the invitation", async () => {
+test("someone who hasn't taken Your Fitting is invited at the top of the Wardrobe, and Not now hides the invitation", async () => {
   jest.mocked(skipFitting).mockResolvedValue({ ok: true, value: null });
   await render(<Wardrobe />);
 
-  expect(await screen.findByRole("header", { name: "The Fitting" })).toBeOnTheScreen();
+  expect(await screen.findByRole("header", { name: "Your Fitting" })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Start" }));
   expect(router.push).toHaveBeenCalledWith("/fitting");
 
   await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
   expect(skipFitting).toHaveBeenCalled();
-  expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
+  expect(screen.queryByRole("header", { name: "Your Fitting" })).toBeNull();
 });
 
-test("someone who finished or skipped the Fitting isn't asked again in the Wardrobe", async () => {
+test("someone who finished or skipped Your Fitting isn't asked again in the Wardrobe", async () => {
   jest.mocked(getMyFitting).mockResolvedValueOnce({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: "2026-12-14T10:00:00Z" } });
   await render(<Wardrobe />);
 
   await screen.findByRole("button", { name: "Pieces" });
-  expect(screen.queryByRole("header", { name: "The Fitting" })).toBeNull();
+  expect(screen.queryByRole("header", { name: "Your Fitting" })).toBeNull();
 });
 
 test("opening a rules group shows a back button before the tabs instead of a Rules link", async () => {

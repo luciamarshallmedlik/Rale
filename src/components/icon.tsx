@@ -45,6 +45,12 @@ const ICONS = {
     </>
   ),
   check: <Path d="M5 12.5l4.5 4.5L19 7.5" />,
+  lock: (
+    <>
+      <Rect x="5" y="11" width="14" height="10" rx="2" />
+      <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
   play: <Path d="M8 5v14l11-7z" />,
   chevronDown: <Path d="M6 9l6 6 6-6" />,

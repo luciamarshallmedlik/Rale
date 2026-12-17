@@ -52,7 +52,7 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
     <View style={[styles.lead, isWide ? styles.leadWide : styles.leadPhone]}>
       <View style={styles.leadTop}>
         <Text style={[styles.headline, !isWide && styles.headlinePhone]}>{readOnly && styleTags.length === 0 ? "Their style" : headline(styleTags)}</Text>
-        {/* Start is filled to draw the eye before I've done the Fitting; Edit is outlined once I have. */}
+        {/* Start is filled to draw the eye before I've done Your Fitting; Edit is outlined once I have. */}
         {readOnly ? null : (
         <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")} style={[styles.outline, !fittingDone && styles.filled]}>
           <Text style={[styles.outlineText, !fittingDone && styles.filledText]}>

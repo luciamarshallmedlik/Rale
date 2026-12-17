@@ -180,7 +180,7 @@ function Group({ group, rules, answers, controls, isWide }: GroupProps) {
           ))}
         </View>
       )}
-      {/* Only nevers are written in words; every other group comes from the Fitting and my pieces. */}
+      {/* Only nevers are written in words; every other group comes from Your Fitting and my pieces. */}
       {group === "Nevers" && controls ? (
       <View style={styles.addRow}>
         <TextInput

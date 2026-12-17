@@ -104,7 +104,7 @@ export const TERMS: LegalDocument = {
       ],
     },
     {
-      heading: "Your wardrobe, the Fitting and AI suggestions",
+      heading: "Your wardrobe, Your Fitting and AI suggestions",
       paragraphs: [
         "Your wardrobe, Fitting answers, rules and outfits are private unless you choose to make them public.",
         "RALE uses AI to suggest style rules, describe wardrobe pieces and say whether a piece fits your wardrobe. These are suggestions, not advice, and they can be wrong. Nothing is added to your wardrobe or rules unless you accept it.",

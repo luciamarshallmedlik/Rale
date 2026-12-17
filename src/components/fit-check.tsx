@@ -83,8 +83,8 @@ export function FitCheckPanel({ listingId }: { listingId: string }) {
       ) : null}
       {stage.name === "no_rules" ? (
         <>
-          <Text style={styles.text}>Take the Fitting so we know your style, then accept the rules that feel like you.</Text>
-          <Button label="Take the Fitting" onPress={() => router.push("/fitting")} />
+          <Text style={styles.text}>Take Your Fitting so we know your style, then accept the rules that feel like you.</Text>
+          <Button label="Take Your Fitting" onPress={() => router.push("/fitting")} />
         </>
       ) : null}
       {stage.name === "ask" ? (

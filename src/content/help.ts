@@ -102,7 +102,7 @@ export const HELP: HelpCentre = {
       heading: "Your wardrobe and style",
       questions: [
         {
-          question: "What is the Fitting?",
+          question: "What is Your Fitting?",
           answer:
             "A short quiz about how you like to dress. RALE uses your answers, and your wardrobe if you film it, to suggest colours, fabrics and style rules. You can retake it from Settings → Your Fitting.",
         },

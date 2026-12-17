@@ -175,12 +175,36 @@ test("a failed save keeps me on the question and says why", async () => {
   expect(screen.getByText("What's your biggest style challenge?")).toBeOnTheScreen();
 });
 
-test("I can skip the Fitting", async () => {
+test("there's no Skip for now on Your Fitting; Back takes me where I came from without skipping it", async () => {
   await render(<Fitting />);
-  await fireEvent.press(await screen.findByRole("button", { name: "Skip for now" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
 
-  expect(skipFitting).toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
   expect(router.back).toHaveBeenCalled();
+  expect(skipFitting).not.toHaveBeenCalled();
+});
+
+test("the style challenges are full width rows, with None of these and Not sure yet set apart", async () => {
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+
+  await fireEvent.press(screen.getByRole("button", { name: "I struggle to put outfits together" }));
+  expect(screen.getByRole("button", { name: "I struggle to put outfits together", selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: NONE })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: NOT_SURE })).toBeOnTheScreen();
+});
+
+test("how I want to be seen says it's private, and my own word is added with the Add button", async () => {
+  jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: { challenge: [NOT_SURE] }, finishedAt: null, skippedAt: null } });
+  await render(<Fitting />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+
+  expect(await screen.findByText("Only you can see this.")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Add", disabled: true })).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText("Add your own"), "Magnetic");
+  await fireEvent.press(screen.getByRole("button", { name: "Add" }));
+  expect(screen.getByRole("button", { name: "Magnetic ×", selected: true })).toBeOnTheScreen();
 });
 
 test("the colours I own most become a palette, leaving out drafts", () => {
@@ -189,7 +213,7 @@ test("the colours I own most become a palette, leaving out drafts", () => {
   expect(wardrobePalette([])).toEqual([]);
 });
 
-test("the Fitting invites me to film my wardrobe, and I can carry on without it", async () => {
+test("Your Fitting invites me to film my wardrobe, and I can carry on without it", async () => {
   const filmStep = STEPS.findIndex((step) => step.kind === "film") + 1;
   await render(<Fitting />);
   await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
@@ -235,7 +259,7 @@ test("if suggesting rules fails at the end, I see why and can try again", async 
   expect(suggestRules).toHaveBeenCalledTimes(2);
 });
 
-test("at the end of the Fitting I'm asked whether to publish my rules", async () => {
+test("at the end of Your Fitting I'm asked whether to publish my rules", async () => {
   jest.mocked(getRulesPublic).mockResolvedValue({ ok: true, value: false });
   jest.mocked(getMyFitting).mockResolvedValue({ ok: true, value: { answers: {}, finishedAt: null, skippedAt: null } });
   await render(<Fitting />);
@@ -320,6 +344,6 @@ test("if my answers give RALE nothing to suggest at the end, I'm told so rather 
   }
   await fireEvent.press(screen.getByRole("button", { name: "Finish" }));
 
-  expect(await screen.findByText("We couldn’t suggest any rules from your answers yet. Answer a few more questions in the Fitting and try again.")).toBeOnTheScreen();
+  expect(await screen.findByText("We couldn’t suggest any rules from your answers yet. Answer a few more questions in Your Fitting and try again.")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "See my rules" })).toBeNull();
 });

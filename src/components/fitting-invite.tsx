@@ -7,7 +7,7 @@ import { FormError } from "@/components/form-error";
 import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { getMyFitting, skipFitting } from "@/lib/fitting";
 
-/** W1: asks people who haven't taken the Fitting, or skipped it, to take it. A failed check just hides the card. */
+/** W1: asks people who haven't taken Your Fitting, or skipped it, to take it. A failed check just hides the card. */
 export function FittingInvite() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function FittingInvite() {
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>
-        The Fitting
+        Your Fitting
       </Text>
       <Text style={styles.text}>Learn how to shop for your style</Text>
       <FormError message={error} />

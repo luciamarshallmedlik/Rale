@@ -52,11 +52,11 @@ test("checking for one moment asks which occasion and checks against it", async 
   expect(await screen.findByRole("header", { name: "How it fits Wedding guest" })).toBeOnTheScreen();
 });
 
-test("with no accepted rules, I'm sent to the Fitting instead", async () => {
+test("with no accepted rules, I'm sent to Your Fitting instead", async () => {
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [{ ...accepted, suggested: true }] });
   await openPanel();
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Take the Fitting" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Take Your Fitting" }));
   expect(router.push).toHaveBeenCalledWith("/fitting");
   expect(checkFit).not.toHaveBeenCalled();
 });

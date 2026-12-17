@@ -34,7 +34,7 @@ const GROUP_QUESTIONS: Partial<Record<RuleGroup, (id: string) => boolean>> = {
   Occasions: (id) => id === "occasions",
 };
 
-/** The looks I liked in the Fitting. */
+/** The looks I liked in Your Fitting. */
 export function likedLooks(answers: FittingAnswers): AssetPhoto[] {
   return LOOKS.filter((_, index) => answers[`look_${index + 1}`]?.includes("Like"));
 }
@@ -47,14 +47,14 @@ function pickedPhotos(answers: FittingAnswers, matches: (id: string) => boolean)
 
 /**
  * W4: the photos on a group's card in the Rules overview, as in the prototype. Photos of what its rules name
- * come first, then what I picked for that part of the Fitting (the looks I liked, for Styles).
+ * come first, then what I picked for that part of Your Fitting (the looks I liked, for Styles).
  */
 export function groupPhotos(group: RuleGroup, rules: StyleRule[], answers: FittingAnswers): AssetPhoto[] {
   const fromRules = rules.map(rulePicture).filter(isPhoto);
   return [...new Set([...fromRules, ...fittingPhotos(group, answers)])];
 }
 
-/** What I picked for a group's part of the Fitting: the looks I liked, for Styles. */
+/** What I picked for a group's part of Your Fitting: the looks I liked, for Styles. */
 export function fittingPhotos(group: RuleGroup, answers: FittingAnswers): AssetPhoto[] {
   const matches = GROUP_QUESTIONS[group];
   return group === "Styles" ? likedLooks(answers) : matches ? pickedPhotos(answers, matches) : [];

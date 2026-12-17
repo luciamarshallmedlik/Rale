@@ -9,6 +9,7 @@ import { Chip } from "@/components/chip";
 import { FilmWardrobe } from "@/components/film-wardrobe";
 import { PublishRulesPrompt } from "@/components/publish-rules-prompt";
 import { FormError } from "@/components/form-error";
+import { Icon } from "@/components/icon";
 import { PictureTile } from "@/components/picture-tile";
 import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import {
@@ -18,6 +19,8 @@ import {
   getMyFitting,
   lookReasonsQuestion,
   LOOKS,
+  NONE,
+  NOT_SURE,
   looksQuestion,
   MAX_OWN_COLOURS,
   OWN_PALETTE,
@@ -26,7 +29,6 @@ import {
   PALETTES,
   type Question,
   saveFitting,
-  skipFitting,
   type Step,
   STEPS,
   summarise,
@@ -43,7 +45,7 @@ type Suggesting = { status: "idle" | "working" | "done" } | { status: "failed"; 
 const INTRO = 0;
 const SUMMARY = STEPS.length + 1;
 
-/** W1: the Fitting, the prototype's short style quiz. Answers save as I go, and I can change them any time. */
+/** W1: Your Fitting, the prototype's short style quiz. Answers save as I go, and I can change them any time. */
 export default function Fitting() {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ export default function Fitting() {
     }
   }
 
-  // W4: finishing the Fitting asks the AI for suggested rules, ready under Wardrobe → Rules.
+  // W4: finishing Your Fitting asks the AI for suggested rules, ready under Wardrobe → Rules.
   async function suggest() {
     setSuggesting({ status: "working" });
     const result = await suggestRules();
@@ -95,16 +97,6 @@ export default function Fitting() {
       return setSuggesting({ status: "failed", message: result.ok ? NOTHING_TO_SUGGEST : result.message });
     }
     setSuggesting({ status: "done" });
-  }
-
-  async function skip() {
-    setBusy(true);
-    const skipped = await skipFitting();
-    setBusy(false);
-    if (!skipped.ok) {
-      return setError(skipped.message);
-    }
-    leave();
   }
 
   if (loading) {
@@ -133,7 +125,7 @@ export default function Fitting() {
         {step === INTRO ? (
           <>
             <Button label="Start" onPress={() => moveTo(1)} />
-            <Button label="Skip for now" variant="secondary" onPress={skip} busy={busy} />
+            <Button label="Back" variant="secondary" onPress={leave} />
           </>
         ) : step === SUMMARY ? (
           <>
@@ -167,7 +159,7 @@ function Intro() {
   return (
     <View style={styles.intro}>
       <Text accessibilityRole="header" style={styles.introTitle}>
-        The Fitting
+        Your Fitting
       </Text>
       <Text style={styles.introText}>Seven short chapters. Your answers set up your first wardrobe rules, and you can change them any time.</Text>
     </View>
@@ -200,7 +192,14 @@ function StepView({ step, answers, onChange }: { step: Step; answers: FittingAns
       <Text accessibilityRole="header" style={styles.title}>
         {step.title}
       </Text>
-      {step.note ? <Text style={styles.muted}>{step.note}</Text> : null}
+      {step.note && step.kind === "keywords" ? (
+        <View style={styles.private}>
+          <Icon name="lock" size={14} color={colors.muted} />
+          <Text style={styles.muted}>{step.note}</Text>
+        </View>
+      ) : step.note ? (
+        <Text style={styles.muted}>{step.note}</Text>
+      ) : null}
       {step.kind === "looks" ? (
         <Looks answers={answers} onChange={onChange} />
       ) : step.kind === "palettes" ? (
@@ -219,19 +218,45 @@ function QuestionView({ question, answers, onChange }: { question: Question; ans
   const picked = answers[question.id] ?? [];
   const images = question.images;
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
+  const choose = (option: string) => onChange(toggle(answers, question, option));
+  if (!images) {
+    const answersOnly = question.options.filter((option) => option !== NONE && option !== NOT_SURE);
+    const optOuts = question.options.filter((option) => option === NONE || option === NOT_SURE);
+    return (
+      <View style={styles.question}>
+        {question.heading ? <Text style={styles.heading}>{question.heading}</Text> : null}
+        <View style={question.rows ? styles.rows : styles.chips}>
+          {answersOnly.map((option) =>
+            question.rows ? (
+              <AnswerRow key={option} label={option} selected={picked.includes(option)} onPress={() => choose(option)} />
+            ) : (
+              <WordPill key={option} label={option} selected={picked.includes(option)} onPress={() => choose(option)} />
+            ),
+          )}
+        </View>
+        {optOuts.length > 0 ? (
+          <View style={[styles.chips, styles.optOuts]}>
+            {optOuts.map((option) => (
+              <WordPill key={option} label={option} selected={picked.includes(option)} onPress={() => choose(option)} dashed />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={styles.question}>
       {question.heading ? <Text style={styles.heading}>{question.heading}</Text> : null}
-      <View style={images ? styles.tiles : styles.chips}>
+      <View style={styles.tiles}>
         {question.options.map((option, index) => {
           const selected = picked.includes(option);
-          return images && index < images.length ? (
+          return index < images.length ? (
             <Pressable
               key={option}
               accessibilityRole="button"
               accessibilityLabel={option}
               accessibilityState={{ selected }}
-              onPress={() => onChange(toggle(answers, question, option))}
+              onPress={() => choose(option)}
               style={[styles.tile, isWide && styles.tileWide]}
             >
               <PictureTile picture={images[index] ?? null} selected={selected} />
@@ -239,11 +264,44 @@ function QuestionView({ question, answers, onChange }: { question: Question; ans
               {question.notes?.[index] ? <Text style={styles.tileNote}>{question.notes[index]}</Text> : null}
             </Pressable>
           ) : (
-            <Chip key={option} label={option} selected={selected} onPress={() => onChange(toggle(answers, question, option))} />
+            <Chip key={option} label={option} selected={selected} onPress={() => choose(option)} />
           );
         })}
       </View>
     </View>
+  );
+}
+
+type AnswerProps = { label: string; selected: boolean; onPress: () => void };
+
+/** A long answer, as in the prototype: a full width row that fills black with a tick when picked. */
+function AnswerRow({ label, selected, onPress }: AnswerProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.answerRow, selected && styles.answerRowSelected]}
+    >
+      <Text style={[styles.answerText, selected && styles.answerTextSelected]}>{label}</Text>
+      {selected ? <Icon name="check" size={18} color={colors.background} /> : null}
+    </Pressable>
+  );
+}
+
+/** A word to pick, outlined in black. "None of these" and "Not sure yet" are dashed, so they read as a way out. */
+function WordPill({ label, selected, onPress, dashed = false }: AnswerProps & { dashed?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.wordPill, dashed && styles.wordPillDashed, selected && styles.wordPillSelected]}
+    >
+      <Text style={[styles.wordText, selected && styles.answerTextSelected]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -261,18 +319,21 @@ function OwnWords({ answers, onChange }: { answers: FittingAnswers; onChange: (a
           <Chip key={item} label={`${item} ×`} selected onPress={() => onChange({ ...answers, [OWN_WORDS]: words.filter((other) => other !== item) })} />
         ))}
       </View>
-      <View style={styles.row}>
+      <View style={styles.ownWord}>
         <TextInput
           accessibilityLabel="Add your own"
-          placeholder="Add your own"
+          placeholder="Add your own word"
           placeholderTextColor={colors.muted}
           value={word}
           onChangeText={setWord}
           onSubmitEditing={add}
           maxLength={60}
-          style={styles.input}
+          style={styles.ownWordInput}
         />
-        <Chip label="Add" selected={false} onPress={add} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={add} disabled={!word.trim()} style={[styles.ownWordAdd, !word.trim() && styles.ownWordAddOff]}>
+          <Icon name="plus" size={16} color={colors.background} />
+          <Text style={styles.ownWordAddText}>Add</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -403,7 +464,7 @@ function Swatches({ colours, empty = 0, onRemove }: { colours: string[]; empty?:
   );
 }
 
-/** W6: at the end of the Fitting, I'm asked whether to publish my rules, unless they're already published. */
+/** W6: at the end of Your Fitting, I'm asked whether to publish my rules, unless they're already published. */
 function AskToPublish() {
   const userId = useSession().session?.user.id;
   const [asking, setAsking] = useState(false);
@@ -591,6 +652,98 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
+  rows: {
+    gap: 8,
+  },
+  optOuts: {
+    marginTop: 6,
+  },
+  answerRow: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: 14,
+  },
+  answerRowSelected: {
+    backgroundColor: colors.ink,
+  },
+  answerText: {
+    flex: 1,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.ink,
+  },
+  answerTextSelected: {
+    color: colors.background,
+  },
+  wordPill: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
+  },
+  wordPillDashed: {
+    borderStyle: "dashed",
+  },
+  wordPillSelected: {
+    backgroundColor: colors.ink,
+  },
+  wordText: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  private: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: -6,
+  },
+  ownWord: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingLeft: 16,
+    paddingRight: 4,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  ownWordInput: {
+    flex: 1,
+    minHeight: 44,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  ownWordAdd: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
+  ownWordAddOff: {
+    opacity: 0.35,
+  },
+  ownWordAddText: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.background,
+  },
   tiles: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -668,18 +821,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.line,
-  },
-  input: {
-    flex: 1,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.ink,
   },
   tag: {
     paddingHorizontal: 12,
