@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { addToBag } from "@/lib/bag";
 import { getOutfitChoices } from "@/lib/outfit-choices";
-import { deleteOutfit, getOutfits, getOutfitSuggestions, keepSuggestion, type OutfitSuggestion, saveOutfit, suggestOutfits } from "@/lib/outfits";
+import { deleteOutfit, getOutfits, getOutfitSuggestions, setOutfitPublic, keepSuggestion, type OutfitSuggestion, saveOutfit, suggestOutfits } from "@/lib/outfits";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
@@ -13,6 +13,7 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/outfits", () => ({
   ...jest.requireActual("@/lib/outfits"),
   getOutfits: jest.fn(),
+  setOutfitPublic: jest.fn(async () => ({ ok: true, value: null })),
   deleteOutfit: jest.fn(),
   getOutfitSuggestions: jest.fn(),
   suggestOutfits: jest.fn(),
@@ -35,6 +36,7 @@ beforeEach(() => {
       {
         id: "o1",
         occasionId: "work",
+        isPublic: false,
         pieces: [
           { kind: "mine", id: "jeans", name: "Jeans", photoUrl: null },
           { kind: "listing", id: "shirt", name: "Linen shirt", photoUrl: null, pricePence: 1800, forSale: true },
@@ -42,7 +44,7 @@ beforeEach(() => {
           { kind: "listing", id: "skirt", name: "Skirt", photoUrl: null, pricePence: 900, forSale: false },
         ],
       },
-      { id: "o2", occasionId: null, pieces: [{ kind: "mine", id: "coat", name: "Coat", photoUrl: null }, { kind: "mine", id: "boots", name: "Boots", photoUrl: null }] },
+      { id: "o2", occasionId: null, isPublic: false, pieces: [{ kind: "mine", id: "coat", name: "Coat", photoUrl: null }, { kind: "mine", id: "boots", name: "Boots", photoUrl: null }] },
     ],
   });
   jest.mocked(addToBag).mockResolvedValue({ ok: true, value: null });
@@ -175,4 +177,16 @@ test("my occasions sit on top like the Shop's: choosing one shows its outfits an
   await fireEvent.press(screen.getByRole("button", { name: "Add Trousers" }));
   await fireEvent.press(screen.getByRole("button", { name: "Save outfit" }));
   expect(saveOutfit).toHaveBeenCalledWith(["vest", "trousers"], [], "work");
+});
+
+test("I share an outfit on my page, and can stop sharing it", async () => {
+  await render(<OutfitsTab userId="me" />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Share outfit 1" }));
+  expect(setOutfitPublic).toHaveBeenCalledWith("o1", true);
+  expect(getOutfits).toHaveBeenCalledWith("me");
+  expect(await screen.findByText("Shared on your page · Stop sharing")).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Stop sharing outfit 1" }));
+  expect(setOutfitPublic).toHaveBeenLastCalledWith("o1", false);
 });

@@ -1812,6 +1812,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_public: boolean
           occasion_id: string | null
           owner_id: string
         }
@@ -1819,12 +1820,14 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_public?: boolean
           occasion_id?: string | null
           owner_id?: string
         }
         Update: {
           created_at?: string
           id?: string
+          is_public?: boolean
           occasion_id?: string | null
           owner_id?: string
         }
@@ -3883,6 +3886,10 @@ export type Database = {
       }
       set_order_checkout_session: {
         Args: { p_order_id: string; p_session_id: string }
+        Returns: undefined
+      }
+      set_outfit_public: {
+        Args: { p_outfit_id: string; p_public: boolean }
         Returns: undefined
       }
       set_payout_account_status: {

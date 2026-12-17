@@ -8,17 +8,19 @@ export type OutfitPiece =
   | { kind: "mine"; id: string; name: string; photoUrl: string | null }
   | { kind: "listing"; id: string; name: string; photoUrl: string | null; pricePence: number | null; forSale: boolean };
 
-export type Outfit = { id: string; occasionId: string | null; pieces: OutfitPiece[] };
+export type Outfit = { id: string; occasionId: string | null; isPublic: boolean; pieces: OutfitPiece[] };
 
 export const MAX_ADDED = 3;
 const LOAD_ERROR = "We couldn't load your outfits. Check your connection and try again.";
 
-export async function getOutfits(): Promise<Result<Outfit[]>> {
+/** Someone's outfits: all of mine, or only the ones another creator has shared. */
+export async function getOutfits(ownerId: string): Promise<Result<Outfit[]>> {
   const { data, error } = await supabase
     .from("outfits")
     .select(
-      "id, occasion_id, items:outfit_items(position, piece:wardrobe_pieces(id, category, front_photo_path), listing:listings(id, title, price_pence, status, front_photo_path))",
+      "id, occasion_id, is_public, items:outfit_items(position, piece:wardrobe_pieces(id, category, front_photo_path), listing:listings(id, title, price_pence, status, front_photo_path))",
     )
+    .eq("owner_id", ownerId)
     .order("created_at", { ascending: false });
   if (error) {
     console.error("Loading outfits failed", error);
@@ -34,6 +36,7 @@ export async function getOutfits(): Promise<Result<Outfit[]>> {
     value: data.map((outfit) => ({
       id: outfit.id,
       occasionId: outfit.occasion_id,
+      isPublic: outfit.is_public,
       pieces: [...outfit.items]
         .sort((a, b) => a.position - b.position)
         .flatMap((item): OutfitPiece[] => {
@@ -51,6 +54,16 @@ export async function getOutfits(): Promise<Result<Outfit[]>> {
         }),
     })),
   };
+}
+
+/** Shares an outfit on my creator page, which makes its pieces from my wardrobe public too, or stops sharing it. */
+export async function setOutfitPublic(id: string, shared: boolean): Promise<Result<null>> {
+  const { error } = await supabase.rpc("set_outfit_public", { p_outfit_id: id, p_public: shared });
+  if (error) {
+    console.error("Sharing an outfit failed", error);
+    return { ok: false, message: "We couldn't change who can see that outfit. Try again." };
+  }
+  return { ok: true, value: null };
 }
 
 /** Saves an outfit, in an occasion of mine if one is given. */

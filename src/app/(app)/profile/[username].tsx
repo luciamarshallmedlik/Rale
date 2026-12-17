@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { CreatorPosts } from "@/components/creator-posts";
 import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
+import { OutfitCards } from "@/components/outfit-cards";
 import { PageHeader } from "@/components/page-header";
 import { PillTab } from "@/components/pill-tab";
 import { BackToRules, RulesTab } from "@/components/rules-tab";
@@ -15,13 +16,14 @@ import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme"
 import type { Creator } from "@/lib/feed";
 import { type FollowSummary, getFollowing, getFollowSummary, setFollowing } from "@/lib/follows";
 import { isBlockedByMe, setBlocked } from "@/lib/messages";
+import { getOutfits, type Outfit } from "@/lib/outfits";
 import { getProfileByUsername, type Profile } from "@/lib/profiles";
 import type { RuleGroup } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
-// The Wardrobe's tabs, seen by someone else. Outfits are private, so they aren't here.
-const TABS = ["Posts", "Rules", "Pieces", "Creators"] as const;
+// The Wardrobe's tabs, seen by someone else. Outfits shows only the ones they've shared.
+const TABS = ["Posts", "Rules", "Pieces", "Outfits", "Creators"] as const;
 type Tab = (typeof TABS)[number];
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; profile: Profile | null };
@@ -64,7 +66,7 @@ export default function ProfileScreen() {
   return <CreatorWardrobe profile={state.profile} isOwn={ownProfile?.id === state.profile.id} myId={ownProfile?.id} />;
 }
 
-type Shared = { pieces: WardrobePiece[]; following: Creator[] };
+type Shared = { pieces: WardrobePiece[]; outfits: Outfit[]; following: Creator[] };
 
 /** P9 and W3: a creator's page, laid out like my Wardrobe, showing only what they've made public. */
 function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: boolean; myId: string | undefined }) {
@@ -77,15 +79,20 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
 
   useEffect(() => {
     let current = true;
-    Promise.all([getWardrobePieces(profile.id), getFollowing(profile.id)]).then(([pieces, following]) => {
+    Promise.all([getWardrobePieces(profile.id), getOutfits(profile.id), getFollowing(profile.id)]).then(([pieces, outfits, following]) => {
       if (!current) {
         return;
       }
-      if (!pieces.ok || !following.ok) {
-        setError(!pieces.ok ? pieces.message : !following.ok ? following.message : null);
+      if (!pieces.ok || !outfits.ok || !following.ok) {
+        const failed = [pieces, outfits, following].find((result) => !result.ok);
+        setError(failed && !failed.ok ? failed.message : null);
         return;
       }
-      setShared({ pieces: pieces.value.filter((piece) => piece.isPublic && !piece.archived), following: following.value });
+      setShared({
+        pieces: pieces.value.filter((piece) => piece.isPublic && !piece.archived),
+        outfits: outfits.value.filter((outfit) => outfit.isPublic),
+        following: following.value,
+      });
     });
     return () => {
       current = false;
@@ -144,6 +151,9 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
               <RulesTab userId={profile.id} open={openGroup} onOpen={setOpenGroup} photos={photos} readOnly={{ styleTags: profile.style_tags }} />
             ) : null}
             {tab === "Pieces" ? <WardrobePieces userId={profile.id} pieces={shared.pieces} onSaved={() => undefined} readOnly /> : null}
+            {tab === "Outfits" ? (
+              shared.outfits.length > 0 ? <OutfitCards outfits={shared.outfits} /> : <Text style={styles.empty}>No shared outfits yet</Text>
+            ) : null}
             {tab === "Creators" ? <CreatorsTab ownerId={profile.id} following={shared.following} isMine={false} /> : null}
           </>
         ) : null}
@@ -329,6 +339,7 @@ const styles = StyleSheet.create({
   footer: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 20, marginTop: 12 },
   textButton: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, textDecorationLine: "underline" },
   block: { gap: 10 },
+  empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   bio: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   centred: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.background },
 });
