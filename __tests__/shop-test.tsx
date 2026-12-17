@@ -262,13 +262,12 @@ test("the Shop has Delivery speed, Filters and Saved, which shows the pieces I'v
   expect(screen.queryByText("Saved silk scarf")).toBeNull();
 });
 
-test("each occasion's arrow opens it in my wardrobe's Outfits", async () => {
+test("the Shop's occasion tiles have no arrow to open them in my wardrobe", async () => {
   occasions.mockResolvedValue({ ok: true, value: [{ id: "occ-1", name: "Work", filters: NO_FILTERS, brief: "", looksFor: [] }] });
   await render(<Shop />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Open Work in your wardrobe" }));
-  expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Outfits&occasion=occ-1");
-  expect(screen.queryByRole("button", { name: "Open All in your wardrobe" })).toBeNull();
+  expect(await screen.findByRole("button", { name: "Work" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /in your wardrobe$/ })).toBeNull();
 });
 
 test("a new occasion starts from my Fitting colours and fabrics, and suggests my Fitting moments", async () => {

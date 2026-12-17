@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
@@ -266,7 +266,6 @@ export default function Shop() {
           selectedId={selectedId}
           onSelect={selectOccasion}
           onAdd={() => setCreating(true)}
-          onOpen={(id) => router.push(`/wardrobe?tab=Outfits&occasion=${id}`)}
         />
         {/* As in the prototype: the occasion's name, then a search of it. Side by side on wide screens. */}
         <View style={[styles.heading, wide && styles.headingWide]}>

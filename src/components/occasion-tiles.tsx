@@ -15,12 +15,10 @@ type OccasionTilesProps = {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onAdd: () => void;
-  /** On Shop, each occasion has an arrow that opens it in my wardrobe. */
-  onOpen?: (id: string) => void;
 };
 
 /** All and my occasions as photo tiles of pieces they match, each with its name underneath, then New occasion. */
-export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd, onOpen }: OccasionTilesProps) {
+export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd }: OccasionTilesProps) {
   const width = useWindowDimensions().width >= WIDE_SCREEN ? 184 : 128;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, width > 128 && styles.rowWide]}>
@@ -33,7 +31,6 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd, 
           width={width}
           selected={selectedId === occasion.id}
           onPress={() => onSelect(selectedId === occasion.id ? null : occasion.id)}
-          onOpen={onOpen ? () => onOpen(occasion.id) : undefined}
         />
       ))}
       <Pressable accessibilityRole="button" accessibilityLabel="New occasion" onPress={onAdd} style={[styles.add, { width }]}>
@@ -46,7 +43,7 @@ export function OccasionTiles({ occasions, covers, selectedId, onSelect, onAdd, 
   );
 }
 
-type TileProps = { label: string; photos: string[]; width: number; selected: boolean; onPress: () => void; onOpen?: () => void };
+type TileProps = { label: string; photos: string[]; width: number; selected: boolean; onPress: () => void };
 
 /** Three photos of pieces an occasion matches: a big one and two small, as in the prototype. */
 export function Collage({ photos, style }: { photos: string[]; style?: StyleProp<ViewStyle> }) {
@@ -66,7 +63,7 @@ export function Collage({ photos, style }: { photos: string[]; style?: StyleProp
   );
 }
 
-function Tile({ label, photos, width, selected, onPress, onOpen }: TileProps) {
+function Tile({ label, photos, width, selected, onPress }: TileProps) {
   return (
     <View style={{ width }}>
       <Pressable
@@ -80,11 +77,6 @@ function Tile({ label, photos, width, selected, onPress, onOpen }: TileProps) {
           {label}
         </Text>
       </Pressable>
-      {onOpen ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${label} in your wardrobe`} onPress={onOpen} style={styles.open}>
-          <Icon name="arrowUpRight" size={14} color={colors.ink} />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -145,17 +137,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 13,
     color: colors.ink,
-  },
-  open: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 30,
-    height: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(245,242,236,0.95)",
   },
   label: {
     fontFamily: fonts.body,

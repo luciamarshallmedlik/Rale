@@ -51,7 +51,6 @@ const ICONS = {
   chevronUp: <Path d="M6 15l6-6 6 6" />,
   arrowLeft: <Path d="M19 12H5M11 6l-6 6 6 6" />,
   arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
-  arrowUpRight: <Path d="M7 17L17 7M9 7h8v8" />,
   camera: (
     <>
       <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />

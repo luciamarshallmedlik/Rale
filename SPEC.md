@@ -413,7 +413,7 @@ As a user, I want to save what inspires me.
 
 **P7 [M2] Inspiration and For you**
 As a user, I want a feed of content and pieces I'll like.
-- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). The Fitting invitation is at the top of the Wardrobe (changed 16 December 2026). The Shop starts with All and my occasions as photo tiles of pieces they match, each with an arrow to open it in my wardrobe, then the chosen occasion's name, a search, and Delivery speed, Filters and Saved (changed 17 December 2026, from the prototype).
+- There is no Home screen: the app opens on Shop, the first tab, with Inspiration second (changed 16 December 2026). The Fitting invitation is at the top of the Wardrobe (changed 16 December 2026). The Shop starts with All and my occasions as photo tiles of pieces they match, then the chosen occasion's name, a search, and Delivery speed, Filters and Saved (changed 17 December 2026, from the prototype).
 - Inspiration is made only of posts: photos, long form videos and short form videos. Pieces for sale stay in the Shop.
 - Inspiration, as in the prototype (changed 17 December 2026): a Sell your wardrobe in one upload button, my occasions as photo tiles, then For you and Saved. For you is a row per creator of their posts, with cards of their shared wardrobe pieces; choosing an occasion brings the creators who suit it to the top. No search, Following tab or type filters.
 - For you ranks posts with a scoring formula that uses: matches with my accepted rules, tags of things I've liked, saved, watched to the end or bought, people I follow, popularity this week, and how recent it is.
