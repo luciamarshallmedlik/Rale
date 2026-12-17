@@ -13,6 +13,9 @@ export const EXAMPLE_LISTINGS = [
   { title: "Cobalt beanie", price: "£16", views: 27, photo: require("../../assets/images/examples/beanie.jpg") },
 ];
 
+/** The estimate shown, faded, on Sell before I have filmed my wardrobe. */
+export const EXAMPLE_WARDROBE_VALUE = "About £1,240";
+
 export const EXAMPLE_WARDROBE = [
   { title: "Check midi dress", details: "Dresses · Cotton", price: "£70", highDemand: true, photo: require("../../assets/images/examples/check-dress.jpg") },
   { title: "Argyle jumper", details: "Knitwear · Wool", price: "£60", highDemand: true, photo: require("../../assets/images/examples/argyle-jumper.jpg") },

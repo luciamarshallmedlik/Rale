@@ -4,9 +4,10 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { EXAMPLE_OPACITY, ExampleTag } from "@/components/example-tag";
+import { Button } from "@/components/button";
 import { Grid } from "@/components/grid";
 import { Icon } from "@/components/icon";
-import { EXAMPLE_WARDROBE } from "@/constants/examples";
+import { EXAMPLE_WARDROBE, EXAMPLE_WARDROBE_VALUE } from "@/constants/examples";
 import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { formatPrice } from "@/lib/listings";
 import { getWardrobePieces, getWardrobeValue, type WardrobePiece, type WardrobeValue } from "@/lib/wardrobe";
@@ -110,21 +111,33 @@ export function WardrobeValueCard({ userId, inDemand, isWide }: Props) {
               <Text style={styles.text}>{explain(value)}</Text>
             </>
           ) : null}
-          {!error && isEmpty ? <Text style={styles.text}>Film your wardrobe to see what it’s worth.</Text> : null}
+          {!error && isEmpty ? (
+            <>
+              <Text style={[styles.amount, isWide && styles.amountWide, { opacity: EXAMPLE_OPACITY }]}>{EXAMPLE_WARDROBE_VALUE}</Text>
+              <View style={styles.film}>
+                <Button label="Film your wardrobe to see what it’s worth" onPress={openPieces} />
+              </View>
+            </>
+          ) : null}
         </View>
-        <View style={styles.links}>
-          {saved.length > 0 ? (
-            <View style={styles.pill}>
-              <Text style={styles.pillText}>{pieces(saved.length)} in your wardrobe</Text>
-            </View>
-          ) : (
-            <ExampleTag inline />
-          )}
-          <Pressable accessibilityRole="link" onPress={openPieces}>
-            <Text style={styles.link}>{isEmpty ? "Film your wardrobe" : "See all"}</Text>
-          </Pressable>
-        </View>
+        {isEmpty ? null : (
+          <View style={styles.links}>
+            {saved.length > 0 ? (
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{pieces(saved.length)} in your wardrobe</Text>
+              </View>
+            ) : null}
+            <Pressable accessibilityRole="link" onPress={openPieces}>
+              <Text style={styles.link}>See all</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
+      {saved.length === 0 ? (
+        <View style={styles.corner}>
+          <ExampleTag inline />
+        </View>
+      ) : null}
       {isWide ? (
         <Grid columns={WIDE_COLUMNS} gap={14} rowGap={14}>
           {tiles}
@@ -157,6 +170,8 @@ const styles = StyleSheet.create({
   amount: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 56, lineHeight: 64, color: colors.ink },
   amountWide: { fontSize: 84, lineHeight: 90 },
   text: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.ink },
+  film: { alignSelf: "flex-start", marginTop: 6 },
+  corner: { position: "absolute", top: 16, right: 16 },
   links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 14 },
   pill: { minHeight: 34, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.surface },
   pillText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },

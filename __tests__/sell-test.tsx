@@ -215,12 +215,13 @@ test("with no similar sales yet, the card says so instead of showing £0", async
   expect(screen.queryByText(/£0/)).toBeNull();
 });
 
-test("with no wardrobe pieces, the wardrobe band shows faded examples and no estimate", async () => {
+test("with no wardrobe pieces, the wardrobe band shows an example amount and one button to film my wardrobe", async () => {
   await render(<Sell />);
 
-  expect(await screen.findByText("Film your wardrobe to see what it’s worth.")).toBeOnTheScreen();
-  expect(screen.queryByText(/^About £/)).toBeNull();
-  await fireEvent.press(screen.getByRole("link", { name: "Film your wardrobe" }));
+  expect(await screen.findByText("About £1,240")).toBeOnTheScreen();
+  expect(screen.getAllByText("Example").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: "Film your wardrobe" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Film your wardrobe to see what it’s worth" }));
   expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Pieces");
 });
 
