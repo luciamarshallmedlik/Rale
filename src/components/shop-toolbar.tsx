@@ -13,10 +13,12 @@ type ShopToolbarProps = {
   onTogglePanel: (panel: ShopPanel) => void;
   deliverySpeed: DeliverySpeed | null;
   filterCount: number;
+  showingSaved: boolean;
+  onToggleSaved: () => void;
 };
 
-/** The row under the title: Delivery speed and Filters. */
-export function ShopToolbar({ openPanel, onTogglePanel, deliverySpeed, filterCount }: ShopToolbarProps) {
+/** The row under the search: Delivery speed, Filters, and Saved, which shows the pieces I've saved instead. */
+export function ShopToolbar({ openPanel, onTogglePanel, deliverySpeed, filterCount, showingSaved, onToggleSaved }: ShopToolbarProps) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       <ToolButton
@@ -32,6 +34,13 @@ export function ShopToolbar({ openPanel, onTogglePanel, deliverySpeed, filterCou
         active={filterCount > 0}
         onPress={() => onTogglePanel("filters")}
         before={<Icon name="sliders" size={16} color={colors.ink} />}
+      />
+      <ToolButton
+        label="Saved"
+        open={false}
+        active={showingSaved}
+        onPress={onToggleSaved}
+        before={<Icon name="bookmark" size={15} color={colors.ink} filled={showingSaved} />}
       />
     </ScrollView>
   );

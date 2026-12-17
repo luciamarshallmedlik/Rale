@@ -31,7 +31,7 @@ type State = { status: "loading" } | { status: "error"; message: string } | ({ s
 /** W3: the Wardrobe, with the prototype's tabs. Pieces you've saved to buy sit behind a link under Pieces. */
 export default function Wardrobe() {
   const userId = useSession().session?.user.id;
-  const opened = useLocalSearchParams<{ tab?: string }>().tab;
+  const { tab: opened, occasion } = useLocalSearchParams<{ tab?: string; occasion?: string }>();
   const [tab, setTab] = useState<Tab>(opened === "Saved" ? "Saved" : (TABS.find((name) => name === opened) ?? "Rules"));
   const [openGroup, setOpenGroup] = useState<RuleGroup | null>(null);
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
@@ -102,7 +102,7 @@ export default function Wardrobe() {
             {tab === "Posts" ? <MyPosts userId={userId} /> : null}
             {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
-            {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}
+            {tab === "Outfits" ? <OutfitsTab userId={userId} openOccasion={occasion ?? null} /> : null}
             {tab === "Creators" ? <CreatorsTab ownerId={userId} following={state.creators} /> : null}
             {tab === "Saved" ? (
               <>

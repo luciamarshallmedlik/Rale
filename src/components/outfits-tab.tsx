@@ -19,12 +19,13 @@ import { deleteOutfit, getOutfits, type Outfit, setOutfitPublic } from "@/lib/ou
  * My Shop occasions sit on top, the same tiles as the Shop: choosing one shows its outfits, and saves new ones into it.
  * Only I can see them. Pieces still for sale can go straight into my bag.
  */
-export function OutfitsTab({ userId }: { userId: string }) {
+/** `openOccasion`: the occasion to start on, when it's opened from that occasion's arrow on Shop. */
+export function OutfitsTab({ userId, openOccasion = null }: { userId: string; openOccasion?: string | null }) {
   const [outfits, setOutfits] = useState<Outfit[] | null>(null);
   const [choices, setChoices] = useState<OutfitChoices | null>(null);
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [covers, setCovers] = useState<Record<string, string[]>>({});
-  const [occasionId, setOccasionId] = useState<string | null>(null);
+  const [occasionId, setOccasionId] = useState<string | null>(openOccasion);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { FormError } from "@/components/form-error";
@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { ShopFiltersPanel } from "@/components/shop-filters";
 import { DeliveryPanel, type ShopPanel, ShopToolbar } from "@/components/shop-toolbar";
-import { colors, fonts, WIDE_SCREEN, widePage } from "@/constants/theme";
+import { colors, fonts, italicRoom, WIDE_SCREEN, widePage } from "@/constants/theme";
 import {
   activeFilterCount,
   type DeliverySpeed,
@@ -21,7 +21,7 @@ import {
   type ShopFilters,
   type ShopListing,
   type ShopOptions,
-} from "@/lib/listings";
+ ListingSummary } from "@/lib/listings";
 import { searchClosest } from "@/lib/search-closest";
 import {
   createPlannedOccasion,
@@ -33,7 +33,7 @@ import {
 import { addOccasionSignal, getOccasionSignals } from "@/lib/occasion-signals";
 import { type OccasionSignal, type OccasionSignalKind, rankForOccasion } from "@/lib/occasion-taste";
 import { type FittingAnswers, filtersFromFitting, getMyFitting, suggestedOccasions } from "@/lib/fitting";
-import { useSavedIds } from "@/lib/saved";
+import { getSavedListings, useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 
 /** `closest`: nothing matched my search, so these are the closest pieces instead. */
@@ -67,6 +67,7 @@ export default function Shop() {
   const [response, setResponse] = useState<Response | null>(null);
   const [loadedSignals, setLoadedSignals] = useState<{ occasionId: string; list: OccasionSignal[] } | null>(null);
   const { savedIds, toggleSave, error: saveError } = useSavedIds();
+  const [saved, setSaved] = useState<ListingSummary[] | null>(null);
 
   const selected = occasions.find((occasion) => occasion.id === selectedId) ?? null;
   const filters = selected ? selected.filters : allFilters;
@@ -220,9 +221,25 @@ export default function Shop() {
   const startsFromFitting = startingFilters.colours.length + startingFilters.fabrics.length > 0;
   const deliverySpeed: DeliverySpeed | null = filters.deliverySpeeds[0] ?? null;
 
+  async function toggleSaved() {
+    if (saved) {
+      return setSaved(null);
+    }
+    if (!userId) {
+      return;
+    }
+    const result = await getSavedListings(userId);
+    if (result.ok) {
+      setSaved(result.value);
+    } else {
+      setError(result.message);
+    }
+  }
+
+  const title = selected ? selected.name : "All";
   const searchBar = (
     <SearchField
-      label="Search"
+      label={`Search ${title}`}
       value={typed}
       onChangeText={(text) => (text === "" ? search("") : setTyped(text))}
       onSubmit={() => search(typed)}
@@ -234,6 +251,8 @@ export default function Shop() {
       onTogglePanel={togglePanel}
       deliverySpeed={deliverySpeed}
       filterCount={activeFilterCount(filters)}
+      showingSaved={saved !== null}
+      onToggleSaved={() => void toggleSaved()}
     />
   );
 
@@ -241,14 +260,21 @@ export default function Shop() {
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <PageHeader />
       <View style={[styles.content, wide && styles.contentWide]}>
-        {searchBar}
         <OccasionTiles
           covers={covers}
           occasions={occasions}
           selectedId={selectedId}
           onSelect={selectOccasion}
           onAdd={() => setCreating(true)}
+          onOpen={(id) => router.push(`/wardrobe?tab=Outfits&occasion=${id}`)}
         />
+        {/* As in the prototype: the occasion's name, then a search of it. Side by side on wide screens. */}
+        <View style={[styles.heading, wide && styles.headingWide]}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          <View style={wide && styles.searchWide}>{searchBar}</View>
+        </View>
         {toolbar}
         {openPanel === "delivery" ? (
           <DeliveryPanel
@@ -260,6 +286,13 @@ export default function Shop() {
           <ShopFiltersPanel options={options} filters={filters} onChange={applyFilters} />
         ) : null}
         <FormError message={error ?? saveError} />
+        {saved ? (
+          saved.length > 0 ? (
+            <ListingGrid listings={saved} savedIds={savedIds} onToggleSave={toggleSave} />
+          ) : (
+            <Text style={styles.emptyText}>Pieces you save show here</Text>
+          )
+        ) : (
         <ShopResults
           results={results.status === "loaded" && selected ? { ...results, listings: rankForOccasion(results.listings, signals) } : results}
           savedIds={savedIds}
@@ -271,6 +304,7 @@ export default function Shop() {
             void applyFilters(NO_FILTERS);
           }}
         />
+        )}
       </View>
       {creating ? (
         <OccasionNameDialog
@@ -343,6 +377,10 @@ const styles = StyleSheet.create({
   loading: {
     marginTop: 32,
   },
+  heading: { gap: 14, marginTop: 4 },
+  headingWide: { flexDirection: "row", alignItems: "center", gap: 18 },
+  title: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
+  searchWide: { flex: 1, maxWidth: 560 },
   empty: {
     alignItems: "center",
     gap: 8,
