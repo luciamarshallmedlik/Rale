@@ -215,9 +215,13 @@ function ExampleSummary({ wide }: { wide: boolean }) {
         <Text style={styles.summaryPrice}>Delivery</Text>
         <Text style={styles.summaryPrice}>£3.50</Text>
       </View>
+      <View style={styles.totalRow}>
+        <Text style={styles.summaryPrice}>RALE service fee</Text>
+        <Text style={styles.summaryPrice}>{formatPrice(buyerProtectionFee(3800))}</Text>
+      </View>
       <View style={[styles.totalRow, styles.grandTotal]}>
         <Text style={styles.total}>Total</Text>
-        <Text style={styles.total}>£41.50</Text>
+        <Text style={styles.total}>{formatPrice(3800 + 350 + buyerProtectionFee(3800))}</Text>
       </View>
       <View style={[styles.checkout, styles.exampleButton]}>
         <Text style={styles.exampleButtonLabel}>Pay Now</Text>
