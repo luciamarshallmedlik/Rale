@@ -3,7 +3,7 @@ import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { buyerProtectionFee } from "../../../supabase/functions/create-checkout/pricing";
+import { serviceFee } from "../../../supabase/functions/create-checkout/pricing";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
@@ -217,11 +217,11 @@ function ExampleSummary({ wide }: { wide: boolean }) {
       </View>
       <View style={styles.totalRow}>
         <Text style={styles.summaryPrice}>RALE service fee</Text>
-        <Text style={styles.summaryPrice}>{formatPrice(buyerProtectionFee(3800))}</Text>
+        <Text style={styles.summaryPrice}>{formatPrice(serviceFee(3800))}</Text>
       </View>
       <View style={[styles.totalRow, styles.grandTotal]}>
         <Text style={styles.total}>Total</Text>
-        <Text style={styles.total}>{formatPrice(3800 + 350 + buyerProtectionFee(3800))}</Text>
+        <Text style={styles.total}>{formatPrice(3800 + 350 + serviceFee(3800))}</Text>
       </View>
       <View style={[styles.checkout, styles.exampleButton]}>
         <Text style={styles.exampleButtonLabel}>Pay Now</Text>
@@ -296,7 +296,7 @@ function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePr
   const items = availableItems(group);
   const subtotal = items.reduce((sum, item) => sum + (item.price_pence ?? 0), 0);
   // A preview from the server's own formula; checkout works out the amount actually charged.
-  const serviceFee = buyerProtectionFee(subtotal);
+  const fee = serviceFee(subtotal);
   const speeds = sharedSpeeds(items, new Date());
   const [speed, setSpeed] = useState<DeliverySpeed | null>(speeds.includes("standard") ? "standard" : (speeds[0] ?? null));
   const delivery = speed === null ? undefined : postage[speed];
@@ -351,12 +351,12 @@ function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePr
       ) : null}
       <View style={styles.totalRow}>
         <Text style={styles.summaryPrice}>RALE service fee</Text>
-        <Text style={styles.summaryPrice}>{formatPrice(serviceFee)}</Text>
+        <Text style={styles.summaryPrice}>{formatPrice(fee)}</Text>
       </View>
       {delivery !== undefined ? (
         <View style={[styles.totalRow, styles.grandTotal]}>
           <Text style={styles.total}>Total</Text>
-          <Text style={styles.total}>{formatPrice(subtotal + delivery + serviceFee)}</Text>
+          <Text style={styles.total}>{formatPrice(subtotal + delivery + fee)}</Text>
         </View>
       ) : null}
       <View style={styles.checkout}>

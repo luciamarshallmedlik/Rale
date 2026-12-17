@@ -30,15 +30,15 @@ export const TERMS: LegalDocument = {
     {
       heading: "Buying",
       paragraphs: [
-        "Before you pay, checkout shows the price of each piece, postage, the buyer protection fee and the total. Prices are set by sellers and every amount is worked out by RALE, never by the app on your phone.",
+        "Before you pay, checkout shows the price of each piece, postage, the RALE service fee and the total. Prices are set by sellers and every amount is worked out by RALE, never by the app on your phone.",
         "You can check out with one seller at a time, and pieces from the same seller share one postage charge. Payments are handled by Stripe. You can pay by card, Apple Pay or Google Pay.",
         "Always pay through RALE. If you pay a seller any other way, you aren't covered by buyer protection and we can't help if something goes wrong.",
       ],
     },
     {
-      heading: "Buyer protection fee",
+      heading: "RALE service fee",
       paragraphs: [
-        "Each order has a buyer protection fee of 5% of the items total plus 70p, rounded to the nearest penny. It isn't charged on postage. It pays for secure payments, delivery tracking and our help with problems.",
+        "Each order has a RALE service fee of 5% of the items total plus 70p, rounded to the nearest penny. It isn't charged on postage. It pays for secure payments, delivery tracking and our help with problems.",
         "If an order is cancelled before it's sent, you get the fee back with everything else. If a piece is returned after a dispute, the fee isn't refunded.",
         "Sellers pay no commission and keep the full price of what they sell.",
       ],

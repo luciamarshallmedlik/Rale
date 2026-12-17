@@ -102,7 +102,7 @@ test("I see the server's items, postage, fee and total before paying, and the ap
   expect(await screen.findByText("Arrives Saturday 12 December")).toBeOnTheScreen();
   expect(screen.getByText("Maya Okafor, 12 Mare Street, London, E8 3PN")).toBeOnTheScreen();
   expect(screen.getByText("£3.50")).toBeOnTheScreen();
-  expect(screen.getByText("Buyer protection fee")).toBeOnTheScreen();
+  expect(screen.getByText("RALE service fee")).toBeOnTheScreen();
   expect(screen.getByText("£2.70")).toBeOnTheScreen();
   expect(screen.getByText("£46.20")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Pay £46.20" })).toBeOnTheScreen();

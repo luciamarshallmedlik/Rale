@@ -112,7 +112,7 @@ async function refundReturns(): Promise<{ refunded: number; failed: number }> {
       const refund = await stripe.refunds.create(
         {
           payment_intent: item.stripe_payment_intent_id,
-          // A dispute return refunds the price and postage (never the buyer protection fee); a change of mind
+          // A dispute return refunds the price and postage (never the RALE service fee); a change of mind
           // return refunds the amount worked out for it.
           amount: item.amount_pence,
           metadata: { order_id: item.order_id, reason: item.reason },

@@ -31,7 +31,7 @@ test("the buyer's receipt lists each piece, postage, the fee, the total, the add
     "Silk slip dress: £30",
     "Wool scarf: £15",
     "Postage (Standard): £3.50",
-    "Buyer protection fee: £2.95",
+    "RALE service fee: £2.95",
     "Total paid: £51.45",
     "Maya Okafor, 12 Elm Row, London, E8 3AB",
     "Friday 18 December",

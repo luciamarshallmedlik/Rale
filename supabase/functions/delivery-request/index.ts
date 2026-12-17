@@ -110,7 +110,7 @@ Deno.serve(async (request) => {
         line_items: [
           ...order.titles.map((title: string, index: number) => line(title, order.prices[index])),
           line("Postage", order.postage_pence),
-          line("Buyer protection fee", order.fee_pence),
+          line("RALE service fee", order.fee_pence),
         ],
         expires_at: Math.floor(closes / 1000),
         success_url: `${returnUrl}order/${order.order_id}?paying=1`,

@@ -1,6 +1,6 @@
 import {
   arrivalDate,
-  buyerProtectionFee,
+  serviceFee,
   type CheckoutRequest,
   isProblem,
   normalisePostcode,
@@ -50,8 +50,8 @@ test.each([
   [10, 71],
   [30, 72],
   [2999, 220],
-])("the buyer protection fee on %ip of pieces is %ip: 5%% rounded to the nearest penny, plus 70p", (items, fee) => {
-  expect(buyerProtectionFee(items)).toBe(fee);
+])("the RALE service fee on %ip of pieces is %ip: 5%% rounded to the nearest penny, plus 70p", (items, fee) => {
+  expect(serviceFee(items)).toBe(fee);
 });
 
 test("the server works out the totals, and the fee isn't charged on postage", () => {

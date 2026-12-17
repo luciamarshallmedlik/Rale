@@ -170,7 +170,7 @@ function CheckoutSteps({ group, postage, lastAddress }: StepsProps) {
             <Row key={item.listing_id} label={item.title} pence={item.price_pence ?? 0} />
           ))}
           <Row label="Postage" pence={started.postagePence} />
-          <Row label="Buyer protection fee" pence={started.feePence} />
+          <Row label="RALE service fee" pence={started.feePence} />
           <View style={styles.divider} />
           <Row label="Total" pence={started.totalPence} large />
           {started.isRequest ? (

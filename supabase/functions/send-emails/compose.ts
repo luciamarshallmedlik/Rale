@@ -109,7 +109,7 @@ function lines(input: EmailInput): { subject: string; paragraphs: string[] } {
           `Thanks for your order. ${number}`,
           ...order.items.map((item) => `${item.title}: ${price(item.price_pence)}`),
           `Postage (${SPEEDS[order.delivery_speed]}): ${price(order.postage_pence)}`,
-          `Buyer protection fee: ${price(order.fee_pence)}`,
+          `RALE service fee: ${price(order.fee_pence)}`,
           `Total paid: ${price(order.total_pence)}`,
           `Delivering to ${order.delivery_name}, ${order.delivery_address}, ${order.delivery_town}, ${order.delivery_postcode}.`,
           `Estimated arrival: ${day(order.arrives_on)}. You can follow your order in Purchases in the RALE app.`,

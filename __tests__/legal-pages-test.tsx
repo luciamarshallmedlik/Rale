@@ -18,7 +18,7 @@ test("the Terms explain the fee, delivery, returns and disputes, and link to the
   await render(<TermsScreen />);
 
   expect(screen.getByRole("header", { name: "Terms" })).toBeOnTheScreen();
-  for (const heading of ["Buyer protection fee", "Delivery", "Returns from business sellers", "Problems with an order"]) {
+  for (const heading of ["RALE service fee", "Delivery", "Returns from business sellers", "Problems with an order"]) {
     expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
   }
   await fireEvent.press(screen.getByRole("link", { name: "Privacy policy" }));

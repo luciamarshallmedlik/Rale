@@ -56,7 +56,7 @@ test("after paying I see Order placed, the order number, the arrival date and a 
 
   expect(await screen.findByRole("header", { name: "Order placed" })).toBeOnTheScreen();
   expect(screen.getByText("Order RALE20481. Arrives Thursday 10 December.")).toBeOnTheScreen();
-  for (const line of ["Mohair beanie", "Silk scarf", "Postage", "Buyer protection fee", "£4.99", "£2.70", "£47.69"]) {
+  for (const line of ["Mohair beanie", "Silk scarf", "Postage", "RALE service fee", "£4.99", "£2.70", "£47.69"]) {
     expect(screen.getByText(line)).toBeOnTheScreen();
   }
 });

@@ -30,10 +30,10 @@ export const HELP: HelpCentre = {
         {
           question: "How does checkout work?",
           answer:
-            "Add pieces to your bag, then check out one seller at a time. Choose a delivery address and speed, and you'll see the items, postage, buyer protection fee and total before you pay by card, Apple Pay or Google Pay.",
+            "Add pieces to your bag, then check out one seller at a time. Choose a delivery address and speed, and you'll see the items, postage, RALE service fee and total before you pay by card, Apple Pay or Google Pay.",
         },
         {
-          question: "What is the buyer protection fee?",
+          question: "What is the RALE service fee?",
           answer:
             "It's 5% of the items total plus 70p for each order, and it isn't charged on postage. It covers secure payment, tracked delivery and our help if something goes wrong.",
         },
@@ -74,7 +74,7 @@ export const HELP: HelpCentre = {
         },
         {
           question: "How much does selling cost?",
-          answer: "Nothing. You keep the full price of what you sell. Buyers pay the buyer protection fee.",
+          answer: "Nothing. You keep the full price of what you sell. Buyers pay the RALE service fee.",
         },
         {
           question: "How do I send a sold piece?",

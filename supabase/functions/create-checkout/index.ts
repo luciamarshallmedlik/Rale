@@ -119,7 +119,7 @@ Deno.serve(async (request) => {
         line_items: [
           ...items.map((piece) => line(piece.title, piece.price_pence ?? 0)),
           line("Postage", priced.postagePence),
-          line("Buyer protection fee", priced.feePence),
+          line("RALE service fee", priced.feePence),
         ],
         expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60,
         success_url: `${checkout.returnUrl}order/${order.id}`,

@@ -71,7 +71,7 @@ These values are stored as server-side settings so they can change without an ap
 | Rule | Value |
 |---|---|
 | Minimum age | 18 |
-| Buyer protection fee | 5% of item price + 70p, per order (*placeholder*) |
+| RALE service fee | 5% of item price + 70p, per order (*placeholder*) |
 | Seller commission | None. The seller keeps 100% of the item price. |
 | Currency | GBP only. Every amount is stored as integer pence. |
 | Checkout | One seller per checkout. Items from the same seller share postage. |
@@ -265,14 +265,14 @@ As a buyer, I want to pay quickly and safely.
 - I choose a delivery address and a delivery speed that the seller offers for every piece in this checkout.
 - Standard: I pay straight away.
 - Same day and next day: I send the seller a request instead of paying. The pieces are held for me while they decide. When the seller accepts (and books the collection or drop off at the same time), I'm notified and pay within 1 hour. If they decline or don't answer in time, I'm notified and can check out with standard instead.
-- I see the items total, postage, buyer protection fee and order total before paying.
+- I see the items total, postage, RALE service fee and order total before paying.
 - I can pay with Apple Pay, Google Pay or card, through Stripe.
 - The server calculates every price, fee and total. The app never sends the price to charge.
 - If a piece sold since I opened checkout, payment doesn't go through and I see which piece is no longer available.
 - After payment, I see "Order placed" with the order number and estimated arrival, and I get an order confirmation email.
 
 **C3 [M1] Fees**
-As RALE, we want to charge the buyer protection fee correctly.
+As RALE, we want to charge the RALE service fee correctly.
 - The fee is 5% of the items total, plus 70p, rounded to the nearest penny. Rounding is covered by tests.
 - The fee isn't charged on postage.
 - The seller receives 100% of the item prices.
@@ -368,7 +368,7 @@ As a buyer, I want help when a piece isn't as described.
 As a seller, I want to resolve a dispute myself.
 - I have 2 days to accept a return, offer a partial refund, or reply with my side and photos.
 - If I don't respond in 2 days, the buyer wins automatically, and the buyer can return the piece for a full refund.
-- A return after a dispute goes by a courier the buyer books in the app, collected from the buyer and taken to the seller's address. Once it's delivered back, the buyer gets the item price and the original postage back. The buyer protection fee (5% + 70p) is never refunded and stays with RALE. The seller isn't paid for the piece and is charged the original postage, taken off their next payouts. Until RALE decides otherwise, RALE pays the return postage. If the buyer doesn't book the return within 10 days, the dispute closes and the seller is paid.
+- A return after a dispute goes by a courier the buyer books in the app, collected from the buyer and taken to the seller's address. Once it's delivered back, the buyer gets the item price and the original postage back. The RALE service fee (5% + 70p) is never refunded and stays with RALE. The seller isn't paid for the piece and is charged the original postage, taken off their next payouts. Until RALE decides otherwise, RALE pays the return postage. If the buyer doesn't book the return within 10 days, the dispute closes and the seller is paid.
 
 **R4 [M1] Escalate to RALE**
 As a buyer or seller, I want a person to decide when we disagree.
@@ -577,7 +577,7 @@ As RALE, we want to meet HMRC's reporting rules for platforms.
 ## 6. Open questions
 
 1. **Fee rates:** Confirm 5% + 70p.
-2. **VAT on the fee:** Does RALE charge VAT on the buyer protection fee? This needs an accountant's answer before M1.
+2. **VAT on the fee:** Does RALE charge VAT on the RALE service fee? This needs an accountant's answer before M1.
 3. **Same-day cutoff times:** Confirm 2 hours and 2pm, and CitySprint's own same-day cutoffs.
 4. **Trader review threshold:** Confirm 50 listings a month.
 5. **Banned brands:** Which brands are on the list at launch, and why?

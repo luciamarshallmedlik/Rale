@@ -121,7 +121,7 @@ function Request({ order }: { order: Order }) {
           <Row key={item.listing_id} label={item.title} pence={item.price_pence} />
         ))}
         <Row label="Postage" pence={order.postage_pence} />
-        <Row label="Buyer protection fee" pence={order.fee_pence} />
+        <Row label="RALE service fee" pence={order.fee_pence} />
         <View style={styles.divider} />
         <Row label="Total" pence={order.total_pence ?? order.items_pence + order.postage_pence + order.fee_pence} large />
         <FormError message={error} />
@@ -209,7 +209,7 @@ function Placed({ order }: { order: Order }) {
           <Row key={item.listing_id} label={item.title} pence={item.price_pence} />
         ))}
         <Row label="Postage" pence={order.postage_pence} />
-        <Row label="Buyer protection fee" pence={order.fee_pence} />
+        <Row label="RALE service fee" pence={order.fee_pence} />
         <View style={styles.divider} />
         <Row label="Total paid" pence={order.total_pence ?? order.items_pence + order.postage_pence + order.fee_pence} large />
       </View>

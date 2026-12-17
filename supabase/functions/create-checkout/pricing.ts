@@ -43,8 +43,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Where Stripe may send the buyer back to: the web app in development, the installed app, Expo Go.
 const RETURN_URL_STARTS = ["http://localhost:8081/", "rale://", "exp://"];
 
-/** The buyer protection fee: 5% of the items total, rounded to the nearest penny (halves round up), plus 70p. */
-export function buyerProtectionFee(itemsPence: number): number {
+/** The RALE service fee: 5% of the items total, rounded to the nearest penny (halves round up), plus 70p. */
+export function serviceFee(itemsPence: number): number {
   return Math.floor((itemsPence * 5 + 50) / 100) + 70;
 }
 
@@ -175,6 +175,6 @@ export function priceCheckout({ buyerId, request, pieces, postagePence, addressI
   }
 
   const itemsPence = chosen.reduce((sum, piece) => sum + (piece.price_pence ?? 0), 0);
-  const feePence = buyerProtectionFee(itemsPence);
+  const feePence = serviceFee(itemsPence);
   return { sellerId, pieces: chosen, itemsPence, postagePence, feePence, totalPence: itemsPence + postagePence + feePence };
 }
