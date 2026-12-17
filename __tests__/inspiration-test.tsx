@@ -96,6 +96,15 @@ test("the top of Inspiration offers to sell my wardrobe in one upload, then my o
   expect(screen.getByRole("tab", { name: "Saved" })).toBeOnTheScreen();
 });
 
+test("Inspiration's occasion tiles have no arrow to open them in my wardrobe", async () => {
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [{ id: "work", name: "Office days", filters: NO_FILTERS, brief: "", looksFor: [] }] });
+  await render(<Inspiration />);
+
+  expect(await screen.findByRole("button", { name: "Office days" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: /in your wardrobe$/ })).toBeNull();
+});
+
 test("there's no search, Following tab or filter by type any more", async () => {
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
   await render(<Inspiration />);
