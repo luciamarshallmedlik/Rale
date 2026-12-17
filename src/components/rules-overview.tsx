@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { EXAMPLE_OPACITY } from "@/components/example-tag";
-import { EXAMPLE_NEVERS, EXAMPLE_RULE_PHOTOS, EXAMPLE_SWATCHES } from "@/constants/examples";
+import { EXAMPLE_NEVERS, EXAMPLE_PALETTE, EXAMPLE_RULE_PHOTOS, EXAMPLE_SWATCHES } from "@/constants/examples";
 import { colors, fonts, italicRoom, radius, WIDE_SCREEN } from "@/constants/theme";
 import type { FittingAnswers } from "@/lib/fitting";
 import { groupPhotos, likedLooks } from "@/lib/rule-pictures";
@@ -57,7 +57,13 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
           </Text>
         </Pressable>
       </View>
-      {palette.length > 0 ? (
+      {palette.length === 0 ? (
+        <View testID="example-palette" style={[styles.palette, !isWide && styles.palettePhone, { opacity: EXAMPLE_OPACITY }]}>
+          {EXAMPLE_PALETTE.map((swatch) => (
+            <View key={swatch} style={[styles.paletteSwatch, { backgroundColor: swatch }]} />
+          ))}
+        </View>
+      ) : (
         <View style={[styles.palette, !isWide && styles.palettePhone]}>
           {palette.slice(0, 6).map((rule) => (
             <View key={rule.id} style={[styles.paletteSwatch, { backgroundColor: rule.swatch ?? colors.placeholder }]}>
@@ -67,14 +73,20 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
             </View>
           ))}
         </View>
-      ) : null}
+      )}
       {leadPhotos.length > 0 ? (
         <View style={styles.photos}>
           {leadPhotos.slice(0, 4).map((photo, index) => (
             <Image key={index} testID="lead-photo" source={photo} contentFit="cover" style={styles.photo} />
           ))}
         </View>
-      ) : null}
+      ) : (
+        <View testID="example-slots" style={[styles.photos, { opacity: EXAMPLE_OPACITY }]}>
+          {[0, 1, 2, 3].map((slot) => (
+            <View key={slot} style={styles.photo} />
+          ))}
+        </View>
+      )}
     </View>
   );
 
@@ -173,7 +185,8 @@ function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
             <Image key={index} testID="group-photo" source={photo} contentFit="cover" style={styles.mediaPhoto} />
           ))}
         </View>
-      ) : rules.length === 0 ? (
+      ) : rules.length === 0 || group !== "Nevers" ? (
+        // Outside Nevers, cards show pictures, never words. Without photos yet, faded slots wait for them.
         <ExampleMedia group={group} />
       ) : (
         <View style={styles.preview}>
@@ -188,9 +201,11 @@ function GroupCard({ group, rules, answers, onOpen, style }: GroupCardProps) {
         </View>
       )}
       <View style={[styles.cardFoot, !isWide && styles.cardFootPhone]}>
-        <Text style={[styles.cardName, !isWide && styles.cardNamePhone]}>{group}</Text>
-        {waiting > 0 ? <Text style={styles.waiting}>{waiting} suggested</Text> : null}
+        <Text style={[styles.cardName, !isWide && styles.cardNamePhone]} numberOfLines={1}>
+          {group}
+        </Text>
       </View>
+      {waiting > 0 ? <Text style={styles.waiting}>{waiting} suggested</Text> : null}
     </Pressable>
   );
 }
@@ -245,8 +260,11 @@ const styles = StyleSheet.create({
   cardFootPhone: { paddingTop: 8, paddingHorizontal: 12, paddingBottom: 10 },
   cardName: { ...italicRoom, flexShrink: 1, fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 31, color: colors.ink },
   cardNamePhone: { fontSize: 22, lineHeight: 25 },
+  // Sits on the card's picture, so the group's name always has the full width.
   waiting: {
-    flexShrink: 0,
+    position: "absolute",
+    top: 8,
+    right: 8,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: radius.pill,

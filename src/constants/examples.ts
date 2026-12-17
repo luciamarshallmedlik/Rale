@@ -122,4 +122,7 @@ export const EXAMPLE_RULE_PHOTOS = {
 // The prototype's example palette on the Colours card.
 export const EXAMPLE_SWATCHES = ["#1F2A44", "#4A2F24", "#7C7A3F", "#EDE6D3"];
 
+// The prototype's example palette strip on the Rules overview's big card.
+export const EXAMPLE_PALETTE = [...EXAMPLE_SWATCHES, "#9DB8DE", "#6E1F2E"];
+
 export const EXAMPLE_NEVERS = ["Never wear short sleeves", "Never wear yellow"];

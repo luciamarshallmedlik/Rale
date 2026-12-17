@@ -242,3 +242,16 @@ test("a group's page numbers its rules, with how to wear each and pictures, as i
   expect(screen.getByText("Size up in shirts so they fall past the hip.")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Accept Relaxed through the waist" })).toBeOnTheScreen();
 });
+
+test("outside Nevers, the overview's cards show pictures, not the rules' words, and the big card waits for my colours and photos", async () => {
+  const label: StyleRule = { id: "m1", group: "Materials", body: "Read the fabric label before you buy", swatch: null, suggested: true };
+  jest.mocked(getRules).mockResolvedValue({ ok: true, value: [acrylic, label] });
+  await render(<Rules />);
+
+  const materials = await screen.findByRole("button", { name: "Materials, 1 suggested" });
+  expect(within(materials).queryByText("Read the fabric label before you buy")).toBeNull();
+  expect(within(materials).getByTestId("example-slots")).toBeOnTheScreen();
+  expect(within(materials).getByText("1 suggested")).toBeOnTheScreen();
+  expect(screen.getByText("Never buy acrylic knits")).toBeOnTheScreen();
+  expect(screen.getByTestId("example-palette")).toBeOnTheScreen();
+});
