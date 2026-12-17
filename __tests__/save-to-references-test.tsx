@@ -26,12 +26,12 @@ async function saveLikingBlue() {
   return onClose;
 }
 
-test("after saving, See References opens Wardrobe on References", async () => {
+test("after saving, See References opens Inspiration on Saved", async () => {
   const onClose = await saveLikingBlue();
 
   await fireEvent.press(await screen.findByRole("button", { name: "See References" }));
   expect(onClose).toHaveBeenCalled();
-  expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=References");
+  expect(router.push).toHaveBeenCalledWith("/inspiration?tab=saved");
 });
 
 test("what I picked becomes a suggested rule, and I'm told where to find it", async () => {

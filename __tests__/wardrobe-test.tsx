@@ -123,73 +123,6 @@ test("Wardrobe has a Purchases button that opens my purchases", async () => {
   expect(router.push).toHaveBeenCalledWith("/purchases");
 });
 
-test("Wardrobe → References shows the posts I saved and what I like about them", async () => {
-  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
-  jest.mocked(getReferenceCards).mockResolvedValue({
-    ok: true,
-    value: [
-      {
-        post: {
-          id: "post-id",
-          kind: "article",
-          title: "How to buy investment pieces",
-          caption: "",
-          body: "The pieces that last are the ones that already have.",
-          style_tags: [],
-          published_at: "2026-12-12T10:00:00Z",
-          author: { id: "hattie-id", username: "hattie", display_name: "Hattie Blake", avatar_path: null, style_tags: ["Knitwear"] },
-          post_media: [],
-          post_videos: null,
-        },
-        answers: { likesColour: true, colours: ["Red"], likesTexture: false, textures: [], likesShape: false, shapes: [] },
-      },
-    ],
-  });
-  await render(<Wardrobe />);
-  await fireEvent.press(await screen.findByRole("button", { name: "References" }));
-
-  expect(await screen.findByText("How to buy investment pieces")).toBeOnTheScreen();
-  expect(screen.getByText("Hattie Blake")).toBeOnTheScreen();
-  expect(screen.getByText("Colour")).toBeOnTheScreen();
-  expect(screen.getByText("You like red.")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("link", { name: "How to buy investment pieces" }));
-  expect(router.push).toHaveBeenCalledWith("/post/post-id");
-});
-
-test("a reference can become one of my rules", async () => {
-  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
-  jest.mocked(addRule).mockResolvedValue({ ok: true, value: null });
-  jest.mocked(getReferenceCards).mockResolvedValue({
-    ok: true,
-    value: [
-      {
-        post: {
-          id: "post-id",
-          kind: "images",
-          title: null,
-          caption: "Red and cream",
-          body: null,
-          style_tags: [],
-          published_at: "2026-12-12T10:00:00Z",
-          author: null,
-          post_media: [],
-          post_videos: null,
-        },
-        answers: { likesColour: true, colours: [], likesTexture: false, textures: [], likesShape: false, shapes: [] },
-      },
-    ],
-  });
-  await render(<Wardrobe />);
-  await fireEvent.press(await screen.findByRole("button", { name: "References" }));
-
-  await fireEvent.press(await screen.findByRole("button", { name: "Turn into a rule" }));
-  await fireEvent.changeText(screen.getByLabelText("Rule"), "Deep red against cream");
-  await fireEvent.press(screen.getByRole("button", { name: "Add rule" }));
-
-  expect(addRule).toHaveBeenCalledWith("Colours", "Deep red against cream");
-  expect(await screen.findByText("Added to your rules")).toBeOnTheScreen();
-});
-
 test("Wardrobe → Pieces shows my saved pieces and how many are waiting to be checked", async () => {
   jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getWardrobePieces).mockResolvedValue({
@@ -212,12 +145,14 @@ test("Wardrobe → Pieces invites me to film my wardrobe when it's empty", async
   expect(screen.getByRole("button", { name: "Film your wardrobe" })).toBeOnTheScreen();
 });
 
-test("Wardrobe has the prototype's tabs, starting on Rules", async () => {
+test("Wardrobe has Rules, Pieces, Outfits and Creators, starting on Rules, and no References or Uploads", async () => {
   await render(<Wardrobe />);
 
-  for (const tab of ["Rules", "Pieces", "Outfits", "References", "Uploads", "Creators", "Purchases"]) {
+  for (const tab of ["Rules", "Pieces", "Outfits", "Creators", "Purchases"]) {
     expect(await screen.findByRole("button", { name: tab })).toBeOnTheScreen();
   }
+  expect(screen.queryByRole("button", { name: "References" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Uploads" })).toBeNull();
   expect(screen.getByRole("button", { name: "Rules" })).toBeSelected();
 });
 
@@ -373,18 +308,6 @@ test("from a saved piece in my wardrobe I can create an outfit", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "More for Knitwear" }));
   await fireEvent.press(screen.getByRole("button", { name: "Create an outfit" }));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/create-outfit", params: { piece: "p1" } });
-});
-
-test("Uploads is the same as Inspiration's Your uploads: New post, and no empty message", async () => {
-  jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
-  jest.mocked(getPostsBy).mockResolvedValue({ ok: true, value: [] });
-  await render(<Wardrobe />);
-
-  await fireEvent.press(await screen.findByRole("button", { name: "Uploads" }));
-  await fireEvent.press(await screen.findByRole("button", { name: "New post" }));
-  expect(router.push).toHaveBeenLastCalledWith("/new-post");
-  expect(screen.queryByText("Your posts will appear here.")).toBeNull();
-  expect(screen.queryByText("Your feed, in the order people see it.")).toBeNull();
 });
 
 test("someone who hasn't taken the Fitting is invited at the top of the Wardrobe, and Not now hides the invitation", async () => {

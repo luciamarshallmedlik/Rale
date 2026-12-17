@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -36,7 +36,9 @@ export default function Inspiration() {
   const userId = useSession().session?.user.id;
   const { width } = useWindowDimensions();
   const isWide = width >= WIDE_SCREEN;
-  const [tab, setTab] = useState<FeedTab>("for_you");
+  // Saving a post to References links here with ?tab=saved.
+  const opened = useLocalSearchParams<{ tab?: string }>().tab;
+  const [tab, setTab] = useState<FeedTab>(opened === "saved" ? "saved" : "for_you");
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
   const [query, setQuery] = useState("");

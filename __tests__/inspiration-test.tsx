@@ -16,8 +16,10 @@ jest.mock("@/lib/posts", () => ({ ...jest.requireActual("@/lib/posts"), postPhot
 jest.mock("@/lib/campaigns", () => ({ ...jest.requireActual("@/lib/campaigns"), getRunningCampaign: jest.fn().mockResolvedValue({ ok: true, value: null }) }));
 jest.mock("@/lib/fitting", () => ({ getMyFitting: jest.fn(), skipFitting: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "me" } } }) }));
+let mockParams: { tab?: string } = {};
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 
@@ -212,4 +214,11 @@ test("an empty Your uploads shows only the New post button, with no empty messag
 
   expect(await screen.findByRole("button", { name: "New post" })).toBeOnTheScreen();
   expect(screen.queryByText("Your posts will appear here.")).toBeNull();
+});
+
+test("a link with ?tab=saved opens Inspiration on Saved", async () => {
+  mockParams = { tab: "saved" };
+  await render(<Inspiration />);
+  expect(await screen.findByRole("tab", { name: "Saved", selected: true })).toBeOnTheScreen();
+  mockParams = {};
 });

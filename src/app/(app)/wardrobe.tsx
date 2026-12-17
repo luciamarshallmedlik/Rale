@@ -6,28 +6,25 @@ import { CreatorsTab } from "@/components/creators-tab";
 import { FormError } from "@/components/form-error";
 import { Icon } from "@/components/icon";
 import { ListingGrid } from "@/components/listing-grid";
-import { MyUploads } from "@/components/my-uploads";
 import { FittingInvite } from "@/components/fitting-invite";
 import { PageHeader } from "@/components/page-header";
 import { OutfitsTab } from "@/components/outfits-tab";
 import { PillTab } from "@/components/pill-tab";
-import { ReferencesTab } from "@/components/references-tab";
 import { BackToRules, RulesTab } from "@/components/rules-tab";
 import { WardrobePieces } from "@/components/wardrobe-pieces";
 import { colors, fonts, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import type { Creator } from "@/lib/feed";
 import { getFollowing } from "@/lib/follows";
 import type { ListingSummary } from "@/lib/listings";
-import { getReferenceCards, type Reference } from "@/lib/references";
 import { getSavedListings, useSavedIds } from "@/lib/saved";
 import type { RuleGroup } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
-const TABS = ["Rules", "Pieces", "Outfits", "References", "Uploads", "Creators"] as const;
+const TABS = ["Rules", "Pieces", "Outfits", "Creators"] as const;
 type Tab = (typeof TABS)[number] | "Saved";
 
-type Loaded = { listings: ListingSummary[]; references: Reference[]; pieces: WardrobePiece[]; creators: Creator[] };
+type Loaded = { listings: ListingSummary[]; pieces: WardrobePiece[]; creators: Creator[] };
 type State = { status: "loading" } | { status: "error"; message: string } | ({ status: "loaded" } & Loaded);
 
 /** W3: the Wardrobe, with the prototype's tabs. Pieces you've saved to buy sit behind a link under Pieces. */
@@ -46,17 +43,17 @@ export default function Wardrobe() {
         return;
       }
       let current = true;
-      Promise.all([getSavedListings(userId), getReferenceCards(userId), getWardrobePieces(userId), getFollowing(userId)]).then(
-        ([listings, references, pieces, creators]) => {
+      Promise.all([getSavedListings(userId), getWardrobePieces(userId), getFollowing(userId)]).then(
+        ([listings, pieces, creators]) => {
           if (!current) {
             return;
           }
-          if (!listings.ok || !references.ok || !pieces.ok || !creators.ok) {
-            const failed = [listings, references, pieces, creators].find((result) => !result.ok);
+          if (!listings.ok || !pieces.ok || !creators.ok) {
+            const failed = [listings, pieces, creators].find((result) => !result.ok);
             setState({ status: "error", message: failed && !failed.ok ? failed.message : "" });
             return;
           }
-          setState({ status: "loaded", listings: listings.value, references: references.value, pieces: pieces.value, creators: creators.value });
+          setState({ status: "loaded", listings: listings.value, pieces: pieces.value, creators: creators.value });
         },
       );
       return () => {
@@ -104,8 +101,6 @@ export default function Wardrobe() {
             {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}
-            {tab === "References" ? <ReferencesTab references={state.references} /> : null}
-            {tab === "Uploads" ? <MyUploads userId={userId} /> : null}
             {tab === "Creators" ? <CreatorsTab myId={userId} following={state.creators} /> : null}
             {tab === "Saved" ? (
               <>
