@@ -96,7 +96,7 @@ test("I put a listing with my own pieces and saved listings, then save the outfi
   await fireEvent.press(screen.getByRole("button", { name: "Add Leather bag" }));
 
   await fireEvent.press(screen.getByRole("button", { name: "Save outfit" }));
-  expect(saveOutfit).toHaveBeenCalledWith(["jeans"], ["shirt-id", "bag-id"]);
+  expect(saveOutfit).toHaveBeenCalledWith(["jeans"], ["shirt-id", "bag-id"], null);
   await fireEvent.press(await screen.findByRole("button", { name: "Saved to Outfits" }));
   expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Outfits");
 });

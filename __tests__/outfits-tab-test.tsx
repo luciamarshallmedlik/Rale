@@ -20,6 +20,11 @@ jest.mock("@/lib/outfits", () => ({
   saveOutfit: jest.fn(),
 }));
 jest.mock("@/lib/outfit-choices", () => ({ getOutfitChoices: jest.fn() }));
+jest.mock("@/lib/occasions", () => ({
+  getOccasions: jest.fn(async () => ({ ok: true, value: [{ id: "work", name: "Work", filters: {}, brief: "", looksFor: [] }] })),
+  getOccasionCovers: jest.fn(async () => ({ ok: true, value: {} })),
+  createPlannedOccasion: jest.fn(),
+}));
 jest.mock("@/lib/bag", () => ({ addToBag: jest.fn() }));
 
 beforeEach(() => {
@@ -29,6 +34,7 @@ beforeEach(() => {
     value: [
       {
         id: "o1",
+        occasionId: "work",
         pieces: [
           { kind: "mine", id: "jeans", name: "Jeans", photoUrl: null },
           { kind: "listing", id: "shirt", name: "Linen shirt", photoUrl: null, pricePence: 1800, forSale: true },
@@ -36,7 +42,7 @@ beforeEach(() => {
           { kind: "listing", id: "skirt", name: "Skirt", photoUrl: null, pricePence: 900, forSale: false },
         ],
       },
-      { id: "o2", pieces: [{ kind: "mine", id: "coat", name: "Coat", photoUrl: null }, { kind: "mine", id: "boots", name: "Boots", photoUrl: null }] },
+      { id: "o2", occasionId: null, pieces: [{ kind: "mine", id: "coat", name: "Coat", photoUrl: null }, { kind: "mine", id: "boots", name: "Boots", photoUrl: null }] },
     ],
   });
   jest.mocked(addToBag).mockResolvedValue({ ok: true, value: null });
@@ -140,7 +146,7 @@ test("Make your own is a board on the page: I add pieces of mine or from Shop an
   await fireEvent.press(screen.getByRole("button", { name: "Add Velvet blazer" }));
   await fireEvent.press(screen.getByRole("button", { name: "Save outfit" }));
 
-  expect(saveOutfit).toHaveBeenCalledWith(["vest"], ["blazer"]);
+  expect(saveOutfit).toHaveBeenCalledWith(["vest"], ["blazer"], null);
   expect(getOutfits).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole("button", { name: "Take out Velvet blazer" })).toBeNull();
 });
@@ -151,4 +157,22 @@ test("with no outfits, there's no Your outfits heading, only Make your own", asy
 
   expect(await screen.findByRole("header", { name: "Make your own" })).toBeOnTheScreen();
   expect(screen.queryByText("Your outfits")).toBeNull();
+});
+
+test("my occasions sit on top like the Shop's: choosing one shows its outfits and saves new ones into it", async () => {
+  await render(<OutfitsTab userId="me" />);
+
+  expect(await screen.findByLabelText("Outfit 2")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "All", selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "New occasion" })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Work" }));
+  expect(screen.getByLabelText("Outfit 1")).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Outfit 2")).toBeNull();
+  expect(screen.getByText("Jeans with Linen shirt with Leather bag with Skirt")).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Add Knit vest" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Add Trousers" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Save outfit" }));
+  expect(saveOutfit).toHaveBeenCalledWith(["vest", "trousers"], [], "work");
 });

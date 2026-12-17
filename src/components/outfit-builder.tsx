@@ -22,10 +22,12 @@ type OutfitBuilderProps = {
   shop: OutfitPiece[];
   /** In Wardrobe → Outfits the board sits on the page as in the prototype, and empties once saved. */
   onSaved?: () => void;
+  /** The occasion chosen in Wardrobe → Outfits, which a saved outfit goes into. */
+  occasionId?: string | null;
 };
 
 /** W9: a board of up to 4 pieces, my own or from Shop, to save as an outfit or buy what's for sale. */
-export function OutfitBuilder({ start, mine, shop, onSaved }: OutfitBuilderProps) {
+export function OutfitBuilder({ start, mine, shop, onSaved, occasionId = null }: OutfitBuilderProps) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const inPage = onSaved !== undefined;
   const [source, setSource] = useState<"mine" | "shop">("mine");
@@ -60,6 +62,7 @@ export function OutfitBuilder({ start, mine, shop, onSaved }: OutfitBuilderProps
     const result = await saveOutfit(
       outfit.filter((item) => item.kind === "mine").map((item) => item.id),
       outfit.filter((item) => item.kind === "listing").map((item) => item.id),
+      occasionId,
     );
     setSaving(false);
     if (!result.ok) {

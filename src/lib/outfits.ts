@@ -8,7 +8,7 @@ export type OutfitPiece =
   | { kind: "mine"; id: string; name: string; photoUrl: string | null }
   | { kind: "listing"; id: string; name: string; photoUrl: string | null; pricePence: number | null; forSale: boolean };
 
-export type Outfit = { id: string; pieces: OutfitPiece[] };
+export type Outfit = { id: string; occasionId: string | null; pieces: OutfitPiece[] };
 
 export const MAX_ADDED = 3;
 const LOAD_ERROR = "We couldn't load your outfits. Check your connection and try again.";
@@ -17,7 +17,7 @@ export async function getOutfits(): Promise<Result<Outfit[]>> {
   const { data, error } = await supabase
     .from("outfits")
     .select(
-      "id, items:outfit_items(position, piece:wardrobe_pieces(id, category, front_photo_path), listing:listings(id, title, price_pence, status, front_photo_path))",
+      "id, occasion_id, items:outfit_items(position, piece:wardrobe_pieces(id, category, front_photo_path), listing:listings(id, title, price_pence, status, front_photo_path))",
     )
     .order("created_at", { ascending: false });
   if (error) {
@@ -33,6 +33,7 @@ export async function getOutfits(): Promise<Result<Outfit[]>> {
     ok: true,
     value: data.map((outfit) => ({
       id: outfit.id,
+      occasionId: outfit.occasion_id,
       pieces: [...outfit.items]
         .sort((a, b) => a.position - b.position)
         .flatMap((item): OutfitPiece[] => {
@@ -52,8 +53,13 @@ export async function getOutfits(): Promise<Result<Outfit[]>> {
   };
 }
 
-export async function saveOutfit(wardrobePieceIds: string[], listingIds: string[]): Promise<Result<null>> {
-  const { error } = await supabase.rpc("save_outfit", { p_wardrobe_piece_ids: wardrobePieceIds, p_listing_ids: listingIds });
+/** Saves an outfit, in an occasion of mine if one is given. */
+export async function saveOutfit(wardrobePieceIds: string[], listingIds: string[], occasionId: string | null = null): Promise<Result<null>> {
+  const { error } = await supabase.rpc("save_outfit", {
+    p_wardrobe_piece_ids: wardrobePieceIds,
+    p_listing_ids: listingIds,
+    ...(occasionId ? { p_occasion_id: occasionId } : {}),
+  });
   if (error) {
     console.error("Saving outfit failed", error);
     const message =

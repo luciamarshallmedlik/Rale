@@ -1812,20 +1812,30 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          occasion_id: string | null
           owner_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
+          occasion_id?: string | null
           owner_id?: string
         }
         Update: {
           created_at?: string
           id?: string
+          occasion_id?: string | null
           owner_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "outfits_occasion_id_fkey"
+            columns: ["occasion_id"]
+            isOneToOne: false
+            referencedRelation: "occasions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "outfits_owner_id_fkey"
             columns: ["owner_id"]
@@ -3736,7 +3746,11 @@ export type Database = {
         Returns: undefined
       }
       save_outfit: {
-        Args: { p_listing_ids: string[]; p_wardrobe_piece_ids: string[] }
+        Args: {
+          p_listing_ids: string[]
+          p_occasion_id?: string
+          p_wardrobe_piece_ids: string[]
+        }
         Returns: string
       }
       save_payout_account: {
