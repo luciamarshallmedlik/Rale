@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { PostCard } from "@/components/post-card";
@@ -8,22 +8,12 @@ import { colors, fonts, italicRoom } from "@/constants/theme";
 import type { CreatorRail as Rail } from "@/lib/creator-rails";
 import type { SharedPiece } from "@/lib/wardrobe";
 
-// Two thirds of the prototype's 140 by 187 cards, narrower still on small phones so four always fit across.
-const CARD_WIDTH = 93;
-const CARD_RATIO = 187 / 140;
-const GAP = 10;
-const PAGE_PADDING = 32;
-
-function cardSize(screenWidth: number) {
-  const width = Math.min(CARD_WIDTH, Math.floor((screenWidth - PAGE_PADDING - 3 * GAP) / 4));
-  return { width, height: Math.round(width * CARD_RATIO) };
-}
+const CARD_HEIGHT = 187;
 
 /** A creator on Inspiration: their name, which opens their page, over a row of their posts and shared pieces. */
 export function CreatorRail({ rail }: { rail: Rail }) {
   const { creator } = rail;
   const openPage = () => router.push(`/profile/${creator.username}`);
-  const size = cardSize(useWindowDimensions().width);
   return (
     <View accessibilityLabel={creator.display_name} style={styles.section}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Open ${creator.display_name}’s page`} onPress={openPage} style={styles.name}>
@@ -33,11 +23,11 @@ export function CreatorRail({ rail }: { rail: Rail }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {rail.cards.map((card) =>
           card.type === "post" ? (
-            <View key={card.post.id} style={[styles.post, size]}>
+            <View key={card.post.id} style={styles.post}>
               <PostCard post={card.post} fill withAuthor={false} />
             </View>
           ) : (
-            <PiecesCard key={card.pieces[0].id} pieces={card.pieces} name={creator.display_name} onPress={openPage} size={size} />
+            <PiecesCard key={card.pieces[0].id} pieces={card.pieces} name={creator.display_name} onPress={openPage} />
           ),
         )}
       </ScrollView>
@@ -45,11 +35,9 @@ export function CreatorRail({ rail }: { rail: Rail }) {
   );
 }
 
-type PiecesCardProps = { pieces: SharedPiece[]; name: string; onPress: () => void; size: { width: number; height: number } };
-
-function PiecesCard({ pieces, name, onPress, size }: PiecesCardProps) {
+function PiecesCard({ pieces, name, onPress }: { pieces: SharedPiece[]; name: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Pieces from ${name}’s wardrobe`} onPress={onPress} style={[styles.pieces, size]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={`Pieces from ${name}’s wardrobe`} onPress={onPress} style={styles.pieces}>
       {[0, 1].map((row) => (
         <View key={row} style={styles.piecesRow}>
           {[0, 1].map((column) => {
@@ -84,26 +72,30 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   row: {
-    gap: GAP,
+    gap: 14,
   },
   post: {
-    borderRadius: 10,
+    width: 140,
+    height: CARD_HEIGHT,
+    borderRadius: 12,
     overflow: "hidden",
   },
   pieces: {
-    gap: 5,
-    padding: 6,
-    borderRadius: 10,
+    width: 147,
+    height: CARD_HEIGHT,
+    gap: 8,
+    padding: 10,
+    borderRadius: 14,
     backgroundColor: colors.surface,
   },
   piecesRow: {
     flex: 1,
     flexDirection: "row",
-    gap: 5,
+    gap: 8,
   },
   piece: {
     flex: 1,
-    borderRadius: 5,
+    borderRadius: 8,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
   },
