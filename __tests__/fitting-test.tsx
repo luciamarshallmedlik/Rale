@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import Fitting from "@/app/fitting";
 import { getRulesPublic, setRulesPublic, suggestRules } from "@/lib/rules";
 import { getWardrobePieces, type WardrobePiece, wardrobePalette } from "@/lib/wardrobe";
-import { addOwnWord, getMyFitting, NONE, NOT_SURE, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
+import { addOwnWord, getMyFitting, NONE, NOT_SURE, PALETTES, type Question, saveFitting, skipFitting, STEPS, summarise, toggle } from "@/lib/fitting";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/session", () => ({ useSession: () => ({ session: { user: { id: "u1" } } }) }));
@@ -274,16 +274,53 @@ test("at the end of Your Fitting I'm asked whether to publish my rules", async (
   expect(setRulesPublic).toHaveBeenCalledWith("u1", true);
 });
 
-test("shapes, fabrics, what I dress for and my nevers are picked from pictures, with Not sure and opt outs as words", () => {
+test("fabrics, what I dress for and my nevers are picked from pictures, with Not sure and opt outs as words", () => {
   const visual = ["fabrics", "occasions", "never_colours", "never_fabrics", "never_necklines", "never_show", "never_lengths", "heels", "footwear", "never_wear"];
   for (const question of STEPS.flatMap((step) => step.questions)) {
-    if (!visual.includes(question.id) && !question.id.startsWith("shape_")) {
+    if (!visual.includes(question.id)) {
       continue;
     }
     const pictured = question.options.filter((option) => ![NONE, NOT_SURE, "Not sure"].includes(option));
     expect(question.images).toHaveLength(pictured.length);
     expect(question.options.slice(0, pictured.length)).toEqual(pictured);
   }
+});
+
+test("shapes are words, grouped by kind of piece, with Not sure as a way out", async () => {
+  await goToStep("What shapes do you reach for?");
+
+  expect(STEPS.flatMap((step) => step.questions).filter((question) => question.id.startsWith("shape_") && question.images)).toEqual([]);
+  expect(screen.getByText("Tops")).toBeOnTheScreen();
+  await fireEvent.press(screen.getAllByRole("button", { name: "Oversized" })[0]);
+  expect(screen.getAllByRole("button", { name: "Oversized", selected: true })).toHaveLength(1);
+});
+
+test("comfort or aesthetic is one choice along a scale", async () => {
+  await goToStep("Which matters more to you?");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Mostly comfort" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Both equally" }));
+  expect(screen.getByRole("button", { name: "Both equally", selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Mostly comfort", selected: false })).toBeOnTheScreen();
+});
+
+test("I like or rule out each look, then say why", async () => {
+  await goToStep("Which of these feel like you?");
+
+  await fireEvent.press(screen.getAllByRole("button", { name: "Like" })[0]);
+  expect(screen.getAllByRole("button", { name: "Like", selected: true })).toHaveLength(1);
+  expect(screen.getByText("Why?")).toBeOnTheScreen();
+});
+
+test("there are a dozen or more palettes to choose from, each different", () => {
+  expect(PALETTES.length).toBeGreaterThanOrEqual(12);
+  expect(new Set(PALETTES.map((palette) => palette.colours.join())).size).toBe(PALETTES.length);
+});
+
+test("what I dress for has no note under it", async () => {
+  await goToStep("What do you need to dress for?");
+
+  expect(screen.queryByText(/Pick the moments/)).toBeNull();
 });
 
 async function goToStep(title: string) {

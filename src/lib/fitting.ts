@@ -24,9 +24,11 @@ export type Question = {
   notes?: string[];
   /** Long answers, shown as full width rows rather than pills. */
   rows?: boolean;
+  /** A few colours shown with each row, in the same order. */
+  swatches?: string[][];
 };
 
-export type Step = { chapter: Chapter; title: string; note?: string; questions: Question[]; kind?: "looks" | "palettes" | "keywords" | "film" };
+export type Step = { chapter: Chapter; title: string; note?: string; questions: Question[]; kind?: "looks" | "palettes" | "keywords" | "film" | "scale" | "groups" };
 
 export const CHAPTERS = ["About you", "Taste", "Colour", "Shape", "Fabric", "Life", "Nevers"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
@@ -93,12 +95,20 @@ const EXTRA_SWATCHES: Record<string, string> = { Beige: "#D9C7A7", Navy: "#1F2A4
 const colourSwatches = (names: string[]): Picture[] => names.map((name) => ({ colour: colourSwatch(name) ?? EXTRA_SWATCHES[name] ?? "#FFFFFF" }));
 
 export const PALETTES: { name: string; colours: string[] }[] = [
-  { name: "Warm neutrals", colours: ["#E7DCC8", "#CFC4B2", "#B49A7A", "#8C877F", "#5B4A3A"] },
+  { name: "Warm neutrals", colours: ["#EFE6D6", "#D8C3A0", "#B08A5E", "#7A5A3E", "#3E2C20"] },
+  { name: "Stone and slate", colours: ["#F1F0EC", "#C9CBCC", "#8E9599", "#4F5A62", "#22272B"] },
+  { name: "Monochrome", colours: ["#FFFFFF", "#D6D1C8", "#8C877F", "#3F3C38", "#151413"] },
+  { name: "Navy and camel", colours: ["#F3EBDD", "#C19A6B", "#8FA3BF", "#2B3A5C", "#151F33"] },
   { name: "Cobalt and cream", colours: ["#2340D9", "#F2EBDD", "#151413", "#BFD3EA", "#D9CBB0"] },
-  { name: "Berry and blush", colours: ["#6E1F2E", "#B3262E", "#E9C3BF", "#F2E3DF", "#3A1A22"] },
+  { name: "Denim blues", colours: ["#F7F7F5", "#C8D8EA", "#7F9CC0", "#3D5A80", "#1F2A44"] },
+  { name: "Sage and stone", colours: ["#EEF0E6", "#C7CFB7", "#9AA88A", "#5F6E55", "#2F3A2C"] },
   { name: "Earth", colours: ["#7A4A2A", "#A9764A", "#6B6B3A", "#D9C3A0", "#3B3326"] },
-  { name: "Citrus pop", colours: ["#D7E04A", "#F2A93B", "#E8553B", "#F5F2EC", "#151413"] },
-  { name: "Monochrome", colours: ["#151413", "#4A4744", "#8C877F", "#D6D1C8", "#FFFFFF"] },
+  { name: "Berry and blush", colours: ["#F4DCD6", "#E3A3A8", "#B3262E", "#6E1F2E", "#3A1A22"] },
+  { name: "Soft pastels", colours: ["#F6D6DC", "#F8E7B9", "#CFE5D6", "#CBD8F0", "#E2D4F0"] },
+  { name: "Jewel tones", colours: ["#0F5C4D", "#1D2F6F", "#6A1B4D", "#B8860B", "#7A1F2B"] },
+  { name: "Sunset", colours: ["#F7C59F", "#EF8A62", "#D9534F", "#8E3B5A", "#3E2A47"] },
+  { name: "Citrus pop", colours: ["#F5F2EC", "#F4E04D", "#F2A93B", "#E8553B", "#2E7D5B"] },
+  { name: "Red and black", colours: ["#F5F2EC", "#D6D1C8", "#C8102E", "#5C0A14", "#151413"] },
 ];
 
 export const SWATCHES = [
@@ -152,6 +162,7 @@ export const STEPS: Step[] = [
   {
     chapter: "About you",
     title: "Which matters more to you?",
+    kind: "scale",
     questions: [{ id: "comfort", options: ["Comfort", "Mostly comfort", "Both equally", "Mostly aesthetic", "Aesthetic"], single: true }],
   },
   { chapter: "Taste", title: "Which of these feel like you?", kind: "looks", questions: LOOKS.map((_, index) => looksQuestion(index)) },
@@ -163,7 +174,21 @@ export const STEPS: Step[] = [
   {
     chapter: "Colour",
     title: "How do you feel about colour?",
-    questions: [{ id: "colour", options: ["Mostly neutrals", "A little colour", "Colour in small accents", "Lots of colour", "I love experimenting", ...OPT_OUT], single: true }],
+    questions: [
+      {
+        id: "colour",
+        options: ["Mostly neutrals", "A little colour", "Colour in small accents", "Lots of colour", "I love experimenting", ...OPT_OUT],
+        single: true,
+        rows: true,
+        swatches: [
+          ["#E7DCC8", "#CFC4B2", "#8C877F", "#151413"],
+          ["#E7DCC8", "#CFC4B2", "#8C877F", "#B3262E"],
+          ["#151413", "#E7DCC8", "#BFC26B", "#0E39CF"],
+          ["#0E39CF", "#BFC26B", "#E8553B", "#B3262E"],
+          ["#BFC26B", "#E9C3BF", "#0E39CF", "#7A4A2A"],
+        ],
+      },
+    ],
   },
   {
     chapter: "Colour",
@@ -176,15 +201,16 @@ export const STEPS: Step[] = [
   {
     chapter: "Shape",
     title: "What shapes do you reach for?",
+    kind: "groups",
     questions: [
-      pictured({ id: "shape_tops", heading: "Tops", options: ["Fitted", "Relaxed", "Oversized", "Cropped", "Longline", "Not sure"] }),
-      pictured({ id: "shape_bottoms", heading: "Bottoms", options: ["Wide leg", "Straight", "Tapered", "Skinny", "Relaxed", "Not sure"] }),
-      pictured({ id: "shape_dresses", heading: "Dresses", options: ["Mini", "Midi", "Maxi", "Fitted", "Flowing", "Not sure"] }),
-      pictured({ id: "shape_skirts", heading: "Skirts", options: ["Mini", "Midi", "Maxi", "A line", "Pencil", "Not sure"] }),
-      pictured({ id: "shape_trousers", heading: "Trousers", options: ["High rise", "Mid rise", "Low rise", "Not sure"] }),
-      pictured({ id: "shape_outerwear", heading: "Outerwear", options: ["Tailored", "Oversized", "Cropped", "Longline", "Not sure"] }),
-      pictured({ id: "shape_shoes", heading: "Shoes", options: ["Flats", "Trainers", "Heels", "Boots", "Sandals", "Not sure"] }),
-      pictured({ id: "shape_accessories", heading: "Accessories", options: ["Minimal", "Statement", "Layered", "Practical", "Not sure"] }),
+      { id: "shape_tops", heading: "Tops", options: ["Fitted", "Relaxed", "Oversized", "Cropped", "Longline", "Not sure"] },
+      { id: "shape_bottoms", heading: "Bottoms", options: ["Wide leg", "Straight", "Tapered", "Skinny", "Relaxed", "Not sure"] },
+      { id: "shape_dresses", heading: "Dresses", options: ["Mini", "Midi", "Maxi", "Fitted", "Flowing", "Not sure"] },
+      { id: "shape_skirts", heading: "Skirts", options: ["Mini", "Midi", "Maxi", "A line", "Pencil", "Not sure"] },
+      { id: "shape_trousers", heading: "Trousers", options: ["High rise", "Mid rise", "Low rise", "Not sure"] },
+      { id: "shape_outerwear", heading: "Outerwear", options: ["Tailored", "Oversized", "Cropped", "Longline", "Not sure"] },
+      { id: "shape_shoes", heading: "Shoes", options: ["Flats", "Trainers", "Heels", "Boots", "Sandals", "Not sure"] },
+      { id: "shape_accessories", heading: "Accessories", options: ["Minimal", "Statement", "Layered", "Practical", "Not sure"] },
     ],
   },
   {
@@ -213,7 +239,6 @@ export const STEPS: Step[] = [
   {
     chapter: "Life",
     title: "What do you need to dress for?",
-    note: "Pick the moments that need something different from your everyday.",
     questions: [
       pictured({
         id: "occasions",

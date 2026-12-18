@@ -206,6 +206,16 @@ function StepView({ step, answers, onChange }: { step: Step; answers: FittingAns
         <Palettes answers={answers} onChange={onChange} />
       ) : step.kind === "film" ? (
         <FilmWardrobe />
+      ) : step.kind === "scale" ? (
+        step.questions.map((question) => <Scale key={question.id} question={question} answers={answers} onChange={onChange} />)
+      ) : step.kind === "groups" ? (
+        <View style={styles.groups}>
+          {step.questions.map((question, index) => (
+            <View key={question.id} style={[styles.group, index > 0 && styles.groupDivider]}>
+              <QuestionView question={question} answers={answers} onChange={onChange} />
+            </View>
+          ))}
+        </View>
       ) : (
         step.questions.map((question) => <QuestionView key={question.id} question={question} answers={answers} onChange={onChange} />)
       )}
@@ -214,59 +224,66 @@ function StepView({ step, answers, onChange }: { step: Step; answers: FittingAns
   );
 }
 
-function QuestionView({ question, answers, onChange }: { question: Question; answers: FittingAnswers; onChange: (answers: FittingAnswers) => void }) {
+const isOptOut = (option: string) => option === NONE || option === NOT_SURE || option === "Not sure";
+
+type QuestionProps = { question: Question; answers: FittingAnswers; onChange: (answers: FittingAnswers) => void; small?: boolean };
+
+/** Pictures first, then words (rows or pills), then the ways out ("None of these", "Not sure") as dashed pills. */
+function QuestionView({ question, answers, onChange, small = false }: QuestionProps) {
   const picked = answers[question.id] ?? [];
-  const images = question.images;
+  const images = question.images ?? [];
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const choose = (option: string) => onChange(toggle(answers, question, option));
-  if (!images) {
-    const answersOnly = question.options.filter((option) => option !== NONE && option !== NOT_SURE);
-    const optOuts = question.options.filter((option) => option === NONE || option === NOT_SURE);
-    return (
-      <View style={styles.question}>
-        {question.heading ? <Text style={styles.heading}>{question.heading}</Text> : null}
-        <View style={question.rows ? styles.rows : styles.chips}>
-          {answersOnly.map((option) =>
-            question.rows ? (
-              <AnswerRow key={option} label={option} selected={picked.includes(option)} onPress={() => choose(option)} />
-            ) : (
-              <WordPill key={option} label={option} selected={picked.includes(option)} onPress={() => choose(option)} />
-            ),
-          )}
-        </View>
-        {optOuts.length > 0 ? (
-          <View style={[styles.chips, styles.optOuts]}>
-            {optOuts.map((option) => (
-              <WordPill key={option} label={option} selected={picked.includes(option)} onPress={() => choose(option)} dashed />
-            ))}
-          </View>
-        ) : null}
-      </View>
-    );
-  }
+  const pictured = question.options.slice(0, images.length);
+  const rest = question.options.slice(images.length);
+  const words = rest.filter((option) => !isOptOut(option));
+  const optOuts = rest.filter(isOptOut);
   return (
     <View style={styles.question}>
-      {question.heading ? <Text style={styles.heading}>{question.heading}</Text> : null}
-      <View style={styles.tiles}>
-        {question.options.map((option, index) => {
-          const selected = picked.includes(option);
-          return index < images.length ? (
-            <Pressable
-              key={option}
-              accessibilityRole="button"
-              accessibilityLabel={option}
-              accessibilityState={{ selected }}
-              onPress={() => choose(option)}
-              style={[styles.tile, isWide && styles.tileWide]}
-            >
-              <PictureTile picture={images[index] ?? null} selected={selected} />
-              <Text style={styles.tileLabel}>{option}</Text>
-              {question.notes?.[index] ? <Text style={styles.tileNote}>{question.notes[index]}</Text> : null}
-            </Pressable>
-          ) : (
-            <Chip key={option} label={option} selected={selected} onPress={() => choose(option)} />
-          );
-        })}
+      {question.heading ? <Text style={small ? styles.smallHeading : styles.heading}>{question.heading}</Text> : null}
+      {pictured.length > 0 ? (
+        <View style={styles.tiles}>
+          {pictured.map((option, index) => {
+            const selected = picked.includes(option);
+            return (
+              <Pressable
+                key={option}
+                accessibilityRole="button"
+                accessibilityLabel={option}
+                accessibilityState={{ selected }}
+                onPress={() => choose(option)}
+                style={[styles.tile, isWide && styles.tileWide]}
+              >
+                <View>
+                  <PictureTile picture={images[index] ?? null} selected={selected} />
+                  {selected ? (
+                    <View style={styles.tick}>
+                      <Icon name="check" size={14} color={colors.background} />
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.tileLabel}>{option}</Text>
+                {question.notes?.[index] ? <Text style={styles.tileNote}>{question.notes[index]}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {question.rows ? (
+        <View style={styles.rows}>
+          {words.map((option, index) => (
+            <AnswerRow key={option} label={option} swatches={question.swatches?.[index]} selected={picked.includes(option)} onPress={() => choose(option)} />
+          ))}
+        </View>
+      ) : null}
+      {/* Pills wrap together, with the dashed ways out last. Under rows, the ways out get a line of their own. */}
+      <View style={[styles.chips, question.rows && styles.optOuts]}>
+        {(question.rows ? [] : words).map((option) => (
+          <WordPill key={option} label={option} small={small} selected={picked.includes(option)} onPress={() => choose(option)} />
+        ))}
+        {optOuts.map((option) => (
+          <WordPill key={option} label={option} small={small} selected={picked.includes(option)} onPress={() => choose(option)} dashed />
+        ))}
       </View>
     </View>
   );
@@ -274,8 +291,8 @@ function QuestionView({ question, answers, onChange }: { question: Question; ans
 
 type AnswerProps = { label: string; selected: boolean; onPress: () => void };
 
-/** A long answer, as in the prototype: a full width row that fills black with a tick when picked. */
-function AnswerRow({ label, selected, onPress }: AnswerProps) {
+/** A long answer, as in the prototype: a full width row that fills black with a tick when picked, with its colours if it has some. */
+function AnswerRow({ label, selected, onPress, swatches }: AnswerProps & { swatches?: string[] }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -284,24 +301,61 @@ function AnswerRow({ label, selected, onPress }: AnswerProps) {
       onPress={onPress}
       style={[styles.answerRow, selected && styles.answerRowSelected]}
     >
+      {swatches ? (
+        <View style={styles.dots}>
+          {swatches.map((colour, index) => (
+            <View key={`${colour}-${index}`} style={[styles.dot, index > 0 && styles.dotOverlap, { backgroundColor: colour }]} />
+          ))}
+        </View>
+      ) : null}
       <Text style={[styles.answerText, selected && styles.answerTextSelected]}>{label}</Text>
       {selected ? <Icon name="check" size={18} color={colors.background} /> : null}
     </Pressable>
   );
 }
 
-/** A word to pick, outlined in black. "None of these" and "Not sure yet" are dashed, so they read as a way out. */
-function WordPill({ label, selected, onPress, dashed = false }: AnswerProps & { dashed?: boolean }) {
+/** A word to pick, outlined in black. The ways out are dashed. */
+function WordPill({ label, selected, onPress, dashed = false, small = false }: AnswerProps & { dashed?: boolean; small?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.wordPill, dashed && styles.wordPillDashed, selected && styles.wordPillSelected]}
+      style={[styles.wordPill, small && styles.wordPillSmall, dashed && styles.wordPillDashed, selected && styles.wordPillSelected]}
     >
-      <Text style={[styles.wordText, selected && styles.answerTextSelected]}>{label}</Text>
+      <Text style={[styles.wordText, small && styles.wordTextSmall, selected && styles.answerTextSelected]}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** Comfort to aesthetic: five steps along one line, with the two ends named above it. */
+function Scale({ question, answers, onChange }: QuestionProps) {
+  const picked = answers[question.id]?.[0];
+  return (
+    <View style={styles.question}>
+      <View style={styles.scaleEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Text style={styles.scaleEnd}>{question.options[0]}</Text>
+        <Text style={styles.scaleEnd}>{question.options[question.options.length - 1]}</Text>
+      </View>
+      <View style={styles.scale}>
+        {question.options.map((option) => {
+          const selected = picked === option;
+          return (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityLabel={option}
+              accessibilityState={{ selected }}
+              onPress={() => onChange(toggle(answers, question, option))}
+              style={[styles.scaleStep, selected && styles.answerRowSelected]}
+            >
+              <Text style={[styles.scaleLabel, selected && styles.answerTextSelected]}>{option}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -339,6 +393,7 @@ function OwnWords({ answers, onChange }: { answers: FittingAnswers; onChange: (a
   );
 }
 
+/** Each look with Like and Not me over the bottom of the photo, as in the prototype, then why. */
 function Looks({ answers, onChange }: { answers: FittingAnswers; onChange: (answers: FittingAnswers) => void }) {
   return (
     <View style={styles.looks}>
@@ -347,18 +402,28 @@ function Looks({ answers, onChange }: { answers: FittingAnswers; onChange: (answ
         const verdict = answers[question.id]?.[0];
         return (
           <View key={question.id} style={styles.look}>
-            <Image source={photo} accessibilityLabel={`Look ${index + 1}`} style={styles.lookPhoto} contentFit="cover" />
-            <View style={styles.verdicts}>
-              {question.options.map((option) => (
-                <Chip
-                  key={option}
-                  label={option}
-                  selected={verdict === option}
-                  onPress={() => onChange(toggle(answers, question, option))}
-                />
-              ))}
+            <View>
+              <Image source={photo} accessibilityLabel={`Look ${index + 1}`} style={styles.lookPhoto} contentFit="cover" />
+              <View style={styles.verdicts}>
+                {question.options.map((option) => {
+                  const selected = verdict === option;
+                  return (
+                    <Pressable
+                      key={option}
+                      accessibilityRole="button"
+                      accessibilityLabel={option}
+                      accessibilityState={{ selected }}
+                      onPress={() => onChange(toggle(answers, question, option))}
+                      style={[styles.verdict, selected && styles.verdictSelected]}
+                    >
+                      <Icon name={option === "Like" ? "heart" : "close"} size={14} color={selected ? colors.background : colors.ink} />
+                      <Text style={[styles.verdictText, selected && styles.answerTextSelected]}>{option}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-            {verdict ? <QuestionView question={lookReasonsQuestion(index)} answers={answers} onChange={onChange} /> : null}
+            {verdict ? <QuestionView question={lookReasonsQuestion(index)} answers={answers} onChange={onChange} small /> : null}
           </View>
         );
       })}
@@ -391,34 +456,25 @@ function Palettes({ answers, onChange }: { answers: FittingAnswers; onChange: (a
 
   return (
     <View style={styles.question}>
-      {fromWardrobe.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="From your wardrobe"
-          accessibilityState={{ selected: wardrobePicked }}
-          onPress={() => onChange({ ...answers, [WARDROBE_PALETTE]: wardrobePicked ? [] : fromWardrobe })}
-          style={[styles.palette, wardrobePicked && styles.paletteSelected]}
-        >
-          <Swatches colours={fromWardrobe} />
-          <Text style={styles.paletteName}>From your wardrobe</Text>
-        </Pressable>
-      ) : null}
-      {PALETTES.map((palette) => {
-        const selected = (answers.palettes ?? []).includes(palette.name);
-        return (
-          <Pressable
+      <View style={styles.paletteGrid}>
+        {fromWardrobe.length > 0 ? (
+          <PaletteCard
+            name="From your wardrobe"
+            colours={fromWardrobe}
+            selected={wardrobePicked}
+            onPress={() => onChange({ ...answers, [WARDROBE_PALETTE]: wardrobePicked ? [] : fromWardrobe })}
+          />
+        ) : null}
+        {PALETTES.map((palette) => (
+          <PaletteCard
             key={palette.name}
-            accessibilityRole="button"
-            accessibilityLabel={palette.name}
-            accessibilityState={{ selected }}
+            name={palette.name}
+            colours={palette.colours}
+            selected={(answers.palettes ?? []).includes(palette.name)}
             onPress={() => onChange(toggle(answers, question, palette.name))}
-            style={[styles.palette, selected && styles.paletteSelected]}
-          >
-            <Swatches colours={palette.colours} />
-            <Text style={styles.paletteName}>{palette.name}</Text>
-          </Pressable>
-        );
-      })}
+          />
+        ))}
+      </View>
       <View style={[styles.palette, own.length > 0 && styles.paletteSelected]}>
         <Swatches colours={own} empty={MAX_OWN_COLOURS - own.length} onRemove={(at) => onChange({ ...answers, [OWN_PALETTE]: own.filter((_, index) => index !== at) })} />
         <Text style={styles.paletteName}>Yours</Text>
@@ -438,6 +494,23 @@ function Palettes({ answers, onChange }: { answers: FittingAnswers; onChange: (a
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** A palette as in the prototype: a strip of its colours on a white card, two to a row. */
+function PaletteCard({ name, colours, selected, onPress }: { name: string; colours: string[]; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected }} onPress={onPress} style={[styles.paletteCard, selected && styles.paletteSelected]}>
+      <View style={styles.strip}>
+        {colours.map((colour, index) => (
+          <View key={`${colour}-${index}`} style={[styles.stripColour, { backgroundColor: colour }]} />
+        ))}
+      </View>
+      <View style={styles.paletteFoot}>
+        <Text style={styles.paletteName}>{name}</Text>
+        {selected ? <Icon name="check" size={16} color={colors.ink} /> : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -655,6 +728,136 @@ const styles = StyleSheet.create({
   rows: {
     gap: 8,
   },
+  smallHeading: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  tick: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.ink,
+  },
+  dots: {
+    flexDirection: "row",
+  },
+  dot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.background,
+  },
+  dotOverlap: {
+    marginLeft: -6,
+  },
+  wordPillSmall: {
+    minHeight: 30,
+    paddingHorizontal: 11,
+  },
+  wordTextSmall: {
+    fontSize: 12,
+  },
+  scaleEnds: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  scaleEnd: {
+    ...italicRoom,
+    fontFamily: fonts.serifItalic,
+    fontSize: 24,
+    color: colors.ink,
+  },
+  scale: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  scaleStep: {
+    flex: 1,
+    minHeight: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 4,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: 12,
+  },
+  scaleLabel: {
+    fontFamily: fonts.body,
+    fontSize: 11,
+    lineHeight: 13,
+    textAlign: "center",
+    color: colors.ink,
+  },
+  groups: {
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+  },
+  group: {
+    paddingVertical: 14,
+  },
+  groupDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  verdict: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(244, 240, 234, 0.94)",
+  },
+  verdictSelected: {
+    backgroundColor: colors.ink,
+  },
+  verdictText: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.ink,
+  },
+  paletteGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 8,
+  },
+  paletteCard: {
+    width: "48.8%",
+    padding: 8,
+    borderWidth: 2,
+    borderColor: "transparent",
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+  },
+  strip: {
+    flexDirection: "row",
+    height: 52,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    overflow: "hidden",
+  },
+  stripColour: {
+    flex: 1,
+  },
+  paletteFoot: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 4,
+    marginTop: 8,
+    marginHorizontal: 4,
+  },
   optOuts: {
     marginTop: 6,
   },
@@ -763,7 +966,7 @@ const styles = StyleSheet.create({
   },
   tileLabel: {
     fontFamily: fonts.body,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.ink,
   },
   looks: {
@@ -780,6 +983,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.photo,
   },
   verdicts: {
+    position: "absolute",
+    left: 8,
+    right: 8,
+    bottom: 8,
     flexDirection: "row",
     gap: 6,
   },
@@ -796,8 +1003,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   paletteName: {
+    flexShrink: 1,
     fontFamily: fonts.body,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.ink,
   },
   swatches: {

@@ -51,6 +51,7 @@ const ICONS = {
       <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  heart: <Path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />,
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
   play: <Path d="M8 5v14l11-7z" />,
   chevronDown: <Path d="M6 9l6 6 6-6" />,
