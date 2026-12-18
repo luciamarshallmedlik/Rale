@@ -218,14 +218,17 @@ function ForYou({ rails, occasion, match, searched }: ForYouProps) {
   if (rails.value.length === 0) {
     return <Text style={styles.empty}>{searched ? `Nothing matches “${searched}” yet` : "Nothing here yet. Check back soon."}</Text>;
   }
-  const shown = railsForOccasion(rails.value, match);
-  if (shown.length === 0 && occasion) {
-    return <Text style={styles.empty}>{`Nothing for ${occasion.name} yet`}</Text>;
-  }
+  const { matching, rest } = railsForOccasion(rails.value, match);
   return (
     <View style={styles.rails}>
-      {shown.map((rail) => (
+      {matching.map((rail) => (
         <CreatorRail key={rail.creator.id} rail={rail} />
+      ))}
+      {/* Like the Shop, an occasion leads with what suits it; the rest of For you follows so the page is never empty. */}
+      {occasion && matching.length === 0 ? <Text style={styles.empty}>{`Nothing for ${occasion.name} yet. Here’s more for you.`}</Text> : null}
+      {occasion && matching.length > 0 && rest.length > 0 ? <Text style={styles.more}>More for you</Text> : null}
+      {rest.map((rail) => (
+        <CreatorRail key={`rest-${rail.creator.id}`} rail={rail} />
       ))}
     </View>
   );
@@ -322,6 +325,7 @@ const styles = StyleSheet.create({
   rails: {
     gap: 18,
   },
+  more: { ...italicRoom, fontFamily: fonts.serifItalic, fontSize: 24, color: colors.ink },
   empty: {
     fontFamily: fonts.body,
     fontSize: 15,

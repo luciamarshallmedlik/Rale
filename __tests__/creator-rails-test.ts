@@ -31,22 +31,36 @@ test("a creator with one post still shows their pieces, and someone with no shar
 const occasion = { id: "o", name: "Tom’s wedding", filters: { ...NO_FILTERS, colours: ["Pink"] }, brief: "", looksFor: [] };
 const order = (rails: ReturnType<typeof creatorRails>) => rails.map((rail) => [rail.creator.id, rail.posts.map((p) => p.id)]);
 
-test("like the Shop, an occasion shows only what matches it: posts linking to pieces its Shop search finds first, then posts mentioning it, then pink pieces", () => {
+test("an occasion splits the rows into what matches it, best first, and the rest: posts linking to pieces its Shop search finds, then posts mentioning it, then pink pieces", () => {
   const feed = [post("1", "bea"), post("2", "mina", "Wedding guest edit"), post("3", "nina"), post("4", "sam"), post("5", "sam")];
   const rails = creatorRails(feed, [piece("a", "nina", ["Pink"]), piece("b", "nina", ["Grey"])], "me");
   const match = { occasion, listingIds: new Set(["l1"]), linkedListings: new Map([["5", ["l1"]]]) };
 
-  const shown = railsForOccasion(rails, match);
-  expect(order(shown)).toEqual([
+  const { matching, rest } = railsForOccasion(rails, match);
+  expect(order(matching)).toEqual([
     ["sam", ["5"]],
     ["mina", ["2"]],
     ["nina", []],
   ]);
-  expect(shown[2].pieces.map((p) => p.id)).toEqual(["a"]);
-  expect(order(railsForOccasion(rails, null)).map(([id]) => id)).toEqual(["bea", "mina", "nina", "sam"]);
+  expect(matching[2].pieces.map((p) => p.id)).toEqual(["a"]);
+  expect(order(rest)).toEqual([
+    ["bea", ["1"]],
+    ["nina", ["3"]],
+    ["sam", ["4"]],
+  ]);
+  expect(railsForOccasion(rails, null)).toEqual({ matching: [], rest: rails });
 });
 
-test("an occasion nothing matches leaves no rows", () => {
-  const rails = creatorRails([post("1", "bea")], [], "me");
-  expect(railsForOccasion(rails, { occasion, listingIds: new Set(), linkedListings: new Map() })).toEqual([]);
+test("posts match through their style tags too: an interview finds workwear, a hen do finds colour and florals", () => {
+  const tagged = (id: string, who: string, tags: string[]): FeedItem => {
+    const item = post(id, who);
+    return item.type === "post" ? { ...item, post: { ...item.post, style_tags: tags } } : item;
+  };
+  const rails = creatorRails([tagged("1", "bea", ["Workwear", "Tailoring"]), tagged("2", "mina", ["Colour", "Florals"]), tagged("3", "nina", ["Vintage"])], [], "me");
+  const interview = { ...occasion, name: "Interview", filters: NO_FILTERS };
+  const henDo = { ...occasion, name: "Hen do", brief: "Something pink", filters: NO_FILTERS, looksFor: ["pink dress"] };
+  const none = { listingIds: new Set<string>(), linkedListings: new Map<string, string[]>() };
+
+  expect(railsForOccasion(rails, { ...none, occasion: interview }).matching.map((rail) => rail.creator.id)).toEqual(["bea"]);
+  expect(railsForOccasion(rails, { ...none, occasion: henDo }).matching.map((rail) => rail.creator.id)).toEqual(["mina"]);
 });
