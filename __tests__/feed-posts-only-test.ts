@@ -1,4 +1,4 @@
-import { getFeed, searchInspiration } from "@/lib/feed";
+import { getFeed, getForYouAlongside, searchInspiration } from "@/lib/feed";
 import { supabase } from "@/lib/supabase";
 
 const post = { id: "p1", kind: "article", title: "Why I only knit with mohair", caption: "", body: "", style_tags: [], published_at: "2026-12-12T10:00:00Z", author: null, post_media: [], post_videos: null };
@@ -48,4 +48,33 @@ test("For you asks for what kinds of post I engage with", async () => {
   await getFeed("for_you", "me");
 
   expect(supabase.rpc).toHaveBeenCalledWith("my_kind_taste");
+});
+
+test("For you asks for its creators' extras at the same time as the posts, not after them", async () => {
+  jest.mocked(supabase.rpc).mockImplementation((name: string) => {
+    const rows =
+      name === "feed_candidates"
+        ? [
+            { kind: "post", id: "p1", author_id: "hattie", tags: [], published_at: "2026-12-12T10:00:00Z", likes_this_week: 0, followed: false },
+            { kind: "post", id: "p2", author_id: "me", tags: [], published_at: "2026-12-11T10:00:00Z", likes_this_week: 0, followed: false },
+          ]
+        : [];
+    return Promise.resolve({ data: rows, error: null }) as never;
+  });
+  let postsAsked = false;
+  jest.mocked(supabase.from).mockImplementation(() => {
+    const query = postsTable();
+    query.in.mockImplementation(() => {
+      postsAsked = true;
+      return new Promise(() => undefined);
+    });
+    return query as never;
+  });
+  const alongside = jest.fn(() => Promise.resolve({ ok: true as const, value: "pieces" }));
+
+  void getForYouAlongside("me", alongside);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(postsAsked).toBe(true);
+  expect(alongside).toHaveBeenCalledWith(["hattie"]);
 });

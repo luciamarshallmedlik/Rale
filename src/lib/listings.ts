@@ -79,7 +79,33 @@ const GENERIC_ERROR = "We couldn't load this. Check your connection and try agai
 const SHOP_COLUMNS = `${SUMMARY_COLUMNS}, category, colours, fabric, brand_id`;
 
 /** `looksFor`: an occasion's search terms from D5; a piece must match one of them. */
-export async function searchShop(filters: ShopFilters, looksFor: string[] = []): Promise<Result<ShopListing[]>> {
+// The Shop, its occasion covers and Inspiration often ask for the same search within moments of each other.
+// One answer is shared for a few seconds, so each is fetched once; after that it's asked for again so new pieces show.
+const SEARCH_REUSE_MS = 15_000;
+const recentSearches = new Map<string, { at: number; result: Promise<Result<ShopListing[]>> }>();
+
+export function searchShop(filters: ShopFilters, looksFor: string[] = []): Promise<Result<ShopListing[]>> {
+  const key = JSON.stringify([filters, looksFor]);
+  for (const [oldKey, old] of recentSearches) {
+    if (Date.now() - old.at >= SEARCH_REUSE_MS) {
+      recentSearches.delete(oldKey);
+    }
+  }
+  const recent = recentSearches.get(key);
+  if (recent && Date.now() - recent.at < SEARCH_REUSE_MS) {
+    return recent.result;
+  }
+  const result = fetchShop(filters, looksFor).then((found) => {
+    if (!found.ok) {
+      recentSearches.delete(key);
+    }
+    return found;
+  });
+  recentSearches.set(key, { at: Date.now(), result });
+  return result;
+}
+
+async function fetchShop(filters: ShopFilters, looksFor: string[]): Promise<Result<ShopListing[]>> {
   const { data, error } = await supabase
     .rpc("search_shop", {
       // Keywords are separated by commas; every word must match.

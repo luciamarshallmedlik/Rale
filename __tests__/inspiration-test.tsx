@@ -10,11 +10,20 @@ import { NO_FILTERS, searchShop, type ShopListing } from "@/lib/listings";
 import { getLinkedListings } from "@/lib/posts";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
-jest.mock("@/lib/feed", () => ({
-  ...jest.requireActual("@/lib/feed"),
-  getFeed: jest.fn(),
-  searchInspiration: jest.fn(),
-}));
+jest.mock("@/lib/feed", () => {
+  const actual = jest.requireActual("@/lib/feed");
+  const getFeed = jest.fn();
+  // For you is the getFeed sample, with the extras asked for its creators, as the real one does.
+  const getForYouAlongside = jest.fn(async (myId: string | undefined, alongside: (ids: string[]) => Promise<{ ok: boolean; value?: unknown; message?: string }>) => {
+    const feed = await getFeed("for_you", myId);
+    if (!feed.ok) {
+      return feed;
+    }
+    const extra = await alongside(actual.creatorsIn(feed.value, myId).map((creator: { id: string }) => creator.id));
+    return extra.ok ? { ok: true, value: { feed: feed.value, alongside: extra.value } } : extra;
+  });
+  return { ...actual, getFeed, getForYouAlongside, searchInspiration: jest.fn() };
+});
 jest.mock("@/lib/occasions", () => ({ ...jest.requireActual("@/lib/occasions"), getOccasions: jest.fn(), getOccasionCovers: jest.fn(), createPlannedOccasion: jest.fn() }));
 jest.mock("@/lib/wardrobe", () => ({ ...jest.requireActual("@/lib/wardrobe"), getSharedPieces: jest.fn() }));
 jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), photoUrl: (path: string) => `https://photos.test/${path}`, searchShop: jest.fn() }));

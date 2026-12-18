@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
 import { colors, fonts, italicRoom, radius, WIDE_SCREEN, widePage } from "@/constants/theme";
 import { type CreatorRail as Rail, creatorRails, type OccasionMatch, railsForOccasion } from "@/lib/creator-rails";
-import { creatorsIn, type FeedItem, getFeed, searchInspiration } from "@/lib/feed";
+import { creatorsIn, type FeedItem, getFeed, getForYouAlongside, searchInspiration } from "@/lib/feed";
 import { NO_FILTERS, type Result, searchShop } from "@/lib/listings";
 import { createPlannedOccasion, getOccasionCovers, getOccasions, type Occasion } from "@/lib/occasions";
 import { getLinkedListings } from "@/lib/posts";
@@ -193,12 +193,16 @@ export default function Inspiration() {
 }
 
 async function loadRails(userId: string | undefined, searched: string): Promise<Result<Rail[]>> {
-  const feed = searched ? await searchInspiration(searched) : await getFeed("for_you", userId);
-  if (!feed.ok) {
-    return feed;
+  if (!searched) {
+    const loaded = await getForYouAlongside(userId, getSharedPieces);
+    return loaded.ok ? { ok: true, value: creatorRails(loaded.value.feed, loaded.value.alongside, userId) } : loaded;
   }
-  const pieces = await getSharedPieces(creatorsIn(feed.value, userId).map((creator) => creator.id));
-  return pieces.ok ? { ok: true, value: creatorRails(feed.value, pieces.value, userId) } : pieces;
+  const found = await searchInspiration(searched);
+  if (!found.ok) {
+    return found;
+  }
+  const pieces = await getSharedPieces(creatorsIn(found.value, userId).map((creator) => creator.id));
+  return pieces.ok ? { ok: true, value: creatorRails(found.value, pieces.value, userId) } : pieces;
 }
 
 function ForYou({ rails, match, searched }: { rails: Loaded<Rail[]>; match: OccasionMatch | null; searched: string }) {

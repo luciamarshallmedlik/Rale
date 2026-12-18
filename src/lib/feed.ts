@@ -83,6 +83,38 @@ export function postsIn(items: FeedItem[]): PostSummary[] {
 }
 
 async function getRankedFeed(tab: "for_you" | "following", myId: string | undefined): Promise<Result<FeedItem[]>> {
+  const ranked = await rankFeed(tab, myId);
+  if (!ranked.ok) {
+    return ranked;
+  }
+  const pool = await summariesInOrder(ranked.value.pool);
+  return pool.ok ? { ok: true, value: ranked.value.mix(pool.value) } : pool;
+}
+
+/**
+ * For you, with something about its creators (their shared pieces) fetched at the same time as the posts
+ * rather than after them, so the page waits on one round trip fewer.
+ */
+export async function getForYouAlongside<T>(
+  myId: string | undefined,
+  alongside: (authorIds: string[]) => Promise<Result<T>>,
+): Promise<Result<{ feed: FeedItem[]; alongside: T }>> {
+  const ranked = await rankFeed("for_you", myId);
+  if (!ranked.ok) {
+    return ranked;
+  }
+  const authorIds = [...new Set(ranked.value.pool.flatMap((candidate) => ranked.value.authors.get(candidate.id) ?? []))].filter((id) => id !== myId);
+  const [pool, extra] = await Promise.all([summariesInOrder(ranked.value.pool), alongside(authorIds)]);
+  if (!pool.ok) {
+    return pool;
+  }
+  return extra.ok ? { ok: true, value: { feed: ranked.value.mix(pool.value), alongside: extra.value } } : extra;
+}
+
+type RankedFeed = { pool: Candidate[]; authors: Map<string, string>; mix: (items: FeedItem[]) => FeedItem[] };
+
+/** The posts to show, in order, before their details are loaded. */
+async function rankFeed(tab: "for_you" | "following", myId: string | undefined): Promise<Result<RankedFeed>> {
   const [candidates, taste, kindTaste, weights] = await Promise.all([
     supabase.rpc("feed_candidates"),
     myId ? supabase.rpc("my_taste") : Promise.resolve({ data: [], error: null }),
@@ -93,7 +125,9 @@ async function getRankedFeed(tab: "for_you" | "following", myId: string | undefi
     console.error("Loading the feed failed", candidates.error ?? taste.error ?? kindTaste.error);
     return { ok: false, message: LOAD_ERROR };
   }
-  const all: Candidate[] = candidates.data.filter((row) => row.kind !== "listing").map((row) => ({
+  const posts = candidates.data.filter((row) => row.kind !== "listing");
+  const authors = new Map(posts.map((row) => [row.id, row.author_id]));
+  const all: Candidate[] = posts.map((row) => ({
     kind: "post",
     id: row.id,
     tags: row.tags,
@@ -103,11 +137,11 @@ async function getRankedFeed(tab: "for_you" | "following", myId: string | undefi
   }));
   if (tab === "following") {
     const newestFirst = all.filter((candidate) => candidate.followed).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-    return summariesInOrder(newestFirst.slice(0, FEED_SIZE));
+    return { ok: true, value: { pool: newestFirst.slice(0, FEED_SIZE), authors, mix: (items) => items } };
   }
   const ranked = rankForYou(all, tasteFrom(taste.data), weights.ok ? weights.value : DEFAULT_WEIGHTS, new Date());
-  const pool = await summariesInOrder(ranked.slice(0, MIX_POOL));
-  return pool.ok ? { ok: true, value: mixed(pool.value, kindShares(kindTaste.data)).slice(0, FEED_SIZE) } : pool;
+  const shares = kindShares(kindTaste.data);
+  return { ok: true, value: { pool: ranked.slice(0, MIX_POOL), authors, mix: (items) => mixed(items, shares).slice(0, FEED_SIZE) } };
 }
 
 function mixed(items: FeedItem[], shares: KindShares): FeedItem[] {
