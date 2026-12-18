@@ -14,7 +14,7 @@ import { createPlannedOccasion, deleteOccasion, getOccasionCovers, getOccasions,
 type Dialog = { kind: "new" } | { kind: "edit"; occasion: Occasion } | null;
 
 /**
- * D5, in Wardrobe → Rules → Occasions, as in the prototype: my occasions as photo collages of pieces they match, with
+ * D5, in Wardrobe → Rale → Occasions, as in the prototype: my occasions as photo collages of pieces they match, with
  * what I'm looking for. Tapping one shops it; I can edit (name and what I'm looking for), delete or add one.
  */
 export function MyOccasions() {

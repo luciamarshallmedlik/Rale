@@ -150,12 +150,12 @@ test("Wardrobe → Pieces, while empty, shows the prototype's filters and exampl
 test("Wardrobe has Posts, Rules, Pieces, Outfits and Creators, starting on Rules, and no References or Uploads", async () => {
   await render(<Wardrobe />);
 
-  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "Creators", "Purchases"]) {
+  for (const tab of ["Posts", "Rale", "Pieces", "Outfits", "Creators", "Purchases"]) {
     expect(await screen.findByRole("button", { name: tab })).toBeOnTheScreen();
   }
   expect(screen.queryByRole("button", { name: "References" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Uploads" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Rules" })).toBeSelected();
+  expect(screen.getByRole("button", { name: "Rale" })).toBeSelected();
 });
 
 test("Wardrobe → Creators shows who I follow", async () => {
@@ -351,14 +351,14 @@ test("someone who finished or skipped Your Fitting isn't asked again in the Ward
 test("opening a rules group shows a back button before the tabs instead of a Rules link", async () => {
   jest.mocked(getSavedListings).mockResolvedValue({ ok: true, value: [] });
   await render(<Wardrobe />);
-  expect(screen.queryByRole("button", { name: "Back to rules" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Back to Rale" })).toBeNull();
 
   await fireEvent.press(await screen.findByRole("button", { name: /^Colours/ }));
 
   expect(screen.queryByText("‹ Rules")).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "Back to rules" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Back to Rale" }));
   expect(await screen.findByRole("button", { name: /^Colours/ })).toBeOnTheScreen();
-  expect(screen.queryByRole("button", { name: "Back to rules" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Back to Rale" })).toBeNull();
 });
 
 test("choosing another tab closes the open rules group", async () => {
@@ -367,8 +367,8 @@ test("choosing another tab closes the open rules group", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: /^Colours/ }));
 
   await fireEvent.press(screen.getByRole("button", { name: "Pieces" }));
-  await fireEvent.press(screen.getByRole("button", { name: "Rules" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Rale" }));
 
   expect(await screen.findByRole("button", { name: /^Colours/ })).toBeOnTheScreen();
-  expect(screen.queryByRole("button", { name: "Back to rules" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Back to Rale" })).toBeNull();
 });

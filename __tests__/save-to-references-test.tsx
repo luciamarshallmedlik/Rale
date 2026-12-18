@@ -40,5 +40,5 @@ test("what I picked becomes a suggested rule, and I'm told where to find it", as
   expect(await screen.findByText("You like blue.")).toBeOnTheScreen();
   expect(screen.getByText("We've added this to your rules as a suggestion.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "See my rules" }));
-  expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Rules");
+  expect(router.push).toHaveBeenCalledWith("/wardrobe?tab=Rale");
 });

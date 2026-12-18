@@ -141,7 +141,7 @@ test("I answer a chapter, my answers save as I go, and finishing shows my summar
 
   expect(suggestRules).toHaveBeenCalledTimes(1);
   await fireEvent.press(await screen.findByRole("button", { name: "See my rules" }));
-  expect(router.replace).toHaveBeenCalledWith("/wardrobe?tab=Rules");
+  expect(router.replace).toHaveBeenCalledWith("/wardrobe?tab=Rale");
 });
 
 test("coming back shows my earlier answers", async () => {

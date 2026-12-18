@@ -27,14 +27,6 @@ const PHONE_ORDER: RuleGroup[] = ["Colours", "Styles", "Fits", "Materials", "Pat
 // How many photos each group's card shows, as in the prototype.
 const SHOWN: Record<RuleGroup, number> = { Colours: 0, Styles: 2, Fits: 1, Materials: 1, Patterns: 1, Occasions: 3, Nevers: 0 };
 
-function headline(styleTags: string[]): string {
-  if (styleTags.length === 0) {
-    return "Your Fitting";
-  }
-  const text = styleTags.join(", ").toLowerCase();
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
-}
-
 /** W4: the prototype's Rules overview. A big card for my look, then one card per group that opens its rules. */
 export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, onOpen, readOnly = false }: RulesOverviewProps) {
   const fittingAction = fittingDone ? "Edit" : "Start";
@@ -48,19 +40,17 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
     <GroupCard key={group} group={group} rules={inGroup(group)} answers={answers} onOpen={onOpen} style={style} />
   );
 
+  // The card has no words of its own: my palette, my photos and, on my own page, the Your Fitting button.
   const lead = (
     <View style={[styles.lead, isWide ? styles.leadWide : styles.leadPhone]}>
-      <View style={styles.leadTop}>
-        <Text style={[styles.headline, !isWide && styles.headlinePhone]}>{readOnly && styleTags.length === 0 ? "Their style" : headline(styleTags)}</Text>
-        {/* Start is filled to draw the eye before I've done Your Fitting; Edit is outlined once I have. */}
-        {readOnly ? null : (
+      {/* Start is filled to draw the eye before I've done Your Fitting; Edit is outlined once I have. */}
+      {readOnly ? null : (
         <Pressable accessibilityRole="link" onPress={() => router.push("/fitting")} style={[styles.outline, !fittingDone && styles.filled]}>
           <Text style={[styles.outlineText, !fittingDone && styles.filledText]}>
             {styleTags.length > 0 ? `Your Fitting · ${fittingAction}` : fittingAction}
           </Text>
         </Pressable>
-        )}
-      </View>
+      )}
       {palette.length === 0 && readOnly ? null : palette.length === 0 ? (
         <View testID="example-palette" style={[styles.palette, !isWide && styles.palettePhone, { opacity: EXAMPLE_OPACITY }]}>
           {EXAMPLE_PALETTE.map((swatch) => (
@@ -94,10 +84,13 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
     </View>
   );
 
+  // On someone else's page with no palette or photos shared, the card would be empty, so it's left out.
+  const showLead = !readOnly || palette.length > 0 || leadPhotos.length > 0;
+
   if (!isWide) {
     return (
       <View style={styles.phone}>
-        {lead}
+        {showLead ? lead : null}
         <View style={styles.phoneGrid}>
           {PHONE_ORDER.map((group) => card(group, group === "Occasions" ? styles.phoneFull : styles.phoneHalf))}
         </View>
@@ -107,7 +100,7 @@ export function RulesOverview({ rules, styleTags, photos, answers, fittingDone, 
   return (
     <View style={styles.wide}>
       <View style={styles.wideRow}>
-        {lead}
+        {showLead ? lead : null}
         <View style={styles.quad}>{(["Colours", "Styles", "Fits", "Materials"] as const).map((group) => card(group, styles.quarter))}</View>
       </View>
       <View style={styles.wideRow}>
@@ -222,11 +215,9 @@ const styles = StyleSheet.create({
   phoneFull: { width: "100%", height: 170, borderRadius: 16 },
   lead: { justifyContent: "space-between", gap: 14, padding: 24, borderRadius: 20, backgroundColor: colors.surface },
   leadWide: { flex: 2, height: CARD_HEIGHT * 2 + GAP },
-  leadTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  headline: { flex: 1, fontFamily: fonts.serifItalic, fontSize: 68, lineHeight: 78, color: colors.ink },
-  headlinePhone: { fontSize: 40, lineHeight: 44 },
   leadPhone: { padding: 16, borderRadius: 16 },
   outline: {
+    alignSelf: "flex-end",
     minHeight: 36,
     justifyContent: "center",
     paddingHorizontal: 14,

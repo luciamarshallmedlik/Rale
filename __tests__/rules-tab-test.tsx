@@ -23,7 +23,7 @@ jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 let mockStyleTags = ["Tonal", "Soft", "Relaxed"];
 jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: { style_tags: mockStyleTags } }) }));
 
-// The Wardrobe holds which group is open and shows Back to rules before its tabs; this stands in for it.
+// The Wardrobe holds which group is open and shows Back to Rale before its tabs; this stands in for it.
 function Rules() {
   const [open, setOpen] = useState<RuleGroup | null>(null);
   return (
@@ -39,7 +39,7 @@ async function openGroup(name: string) {
 }
 
 async function backToRules() {
-  await fireEvent.press(screen.getByRole("button", { name: "Back to rules" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Back to Rale" }));
 }
 
 const cobalt: StyleRule = { id: "r1", group: "Colours", body: "Cobalt", swatch: "#2340D9", suggested: true };
@@ -57,11 +57,11 @@ beforeEach(() => {
   }
 });
 
-test("rules open on an overview of my look and a card per group, as in the prototype", async () => {
+test("rules open on an overview of my look, without my style words, and a card per group", async () => {
   await render(<Rules />);
 
-  expect(await screen.findByText("Tonal, soft, relaxed.")).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Colours" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Colours" })).toBeOnTheScreen();
+  expect(screen.queryByText("Tonal, soft, relaxed.")).toBeNull();
   expect(screen.queryByText(/suggested/)).toBeNull();
   for (const group of ["Styles", "Fits", "Materials", "Patterns", "Occasions", "Nevers"]) {
     expect(screen.getByRole("button", { name: group })).toBeOnTheScreen();
@@ -134,12 +134,12 @@ test("there's no button to ask for rule suggestions: Your Fitting suggests them"
   expect(screen.queryByRole("button", { name: "Suggest rules" })).toBeNull();
 });
 
-test("before I have a style, the overview is headed Your Fitting with Start if I haven't done Your Fitting", async () => {
+test("before I have a style, the overview has Start if I haven't done Your Fitting", async () => {
   mockStyleTags = [];
   jest.mocked(getRules).mockResolvedValue({ ok: true, value: [] });
   await render(<Rules />);
 
-  expect(await screen.findByText("Your Fitting")).toBeOnTheScreen();
+  expect(await screen.findByRole("link", { name: "Start" })).toBeOnTheScreen();
   expect(screen.queryByText("Your style, in rules.")).toBeNull();
   expect(screen.queryByText(/Take Your Fitting and RALE will suggest rules/)).toBeNull();
   await fireEvent.press(screen.getByRole("link", { name: "Start" }));

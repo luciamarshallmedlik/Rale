@@ -22,7 +22,7 @@ import type { RuleGroup } from "@/lib/rules";
 import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
-const TABS = ["Posts", "Rules", "Pieces", "Outfits", "Creators"] as const;
+const TABS = ["Posts", "Rale", "Pieces", "Outfits", "Creators"] as const;
 type Tab = (typeof TABS)[number] | "Saved";
 
 type Loaded = { listings: ListingSummary[]; pieces: WardrobePiece[]; creators: Creator[] };
@@ -32,7 +32,7 @@ type State = { status: "loading" } | { status: "error"; message: string } | ({ s
 export default function Wardrobe() {
   const userId = useSession().session?.user.id;
   const opened = useLocalSearchParams<{ tab?: string }>().tab;
-  const [tab, setTab] = useState<Tab>(opened === "Saved" ? "Saved" : (TABS.find((name) => name === opened) ?? "Rules"));
+  const [tab, setTab] = useState<Tab>(opened === "Saved" ? "Saved" : (TABS.find((name) => name === opened) ?? "Rale"));
   const [openGroup, setOpenGroup] = useState<RuleGroup | null>(null);
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [state, setState] = useState<State>({ status: "loading" });
@@ -89,7 +89,7 @@ export default function Wardrobe() {
           style={!isWide && styles.tabRowPhone}
           contentContainerStyle={[styles.tabs, !isWide && styles.tabsPhone]}
         >
-          {tab === "Rules" && openGroup ? <BackToRules onPress={() => setOpenGroup(null)} /> : null}
+          {tab === "Rale" && openGroup ? <BackToRules onPress={() => setOpenGroup(null)} /> : null}
           {TABS.map((name) => (
             <PillTab key={name} label={name} selected={tab === name} onPress={() => chooseTab(name)} />
           ))}
@@ -100,7 +100,7 @@ export default function Wardrobe() {
         {state.status === "loaded" && userId ? (
           <>
             {tab === "Posts" ? <MyPosts userId={userId} /> : null}
-            {tab === "Rules" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
+            {tab === "Rale" ? <RulesTab userId={userId} open={openGroup} onOpen={setOpenGroup} photos={state.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : []))} /> : null}
             {tab === "Pieces" ? <WardrobePieces userId={userId} pieces={state.pieces} onSaved={() => setTab("Saved")} /> : null}
             {tab === "Outfits" ? <OutfitsTab userId={userId} /> : null}
             {tab === "Creators" ? <CreatorsTab ownerId={userId} following={state.creators} /> : null}

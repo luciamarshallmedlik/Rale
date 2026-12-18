@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
 /** Sits before the Wardrobe's tabs while a rules group is open, and takes me back to the overview. */
 export function BackToRules({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back to rules" onPress={onPress} style={backStyles.button}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Back to Rale" onPress={onPress} style={backStyles.button}>
       <Icon name="arrowLeft" size={16} color={colors.surface} />
     </Pressable>
   );

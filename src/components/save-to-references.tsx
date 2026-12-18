@@ -43,7 +43,7 @@ export function SaveToReferences({ myId, postId, onSaved, onClose }: SaveToRefer
     }));
   }
 
-  function open(path: "/inspiration?tab=saved" | "/wardrobe?tab=Rules") {
+  function open(path: "/inspiration?tab=saved" | "/wardrobe?tab=Rale") {
     onClose();
     router.push(path);
   }
@@ -105,7 +105,7 @@ export function SaveToReferences({ myId, postId, onSaved, onClose }: SaveToRefer
               {answers.colours.length + answers.textures.length + answers.shapes.length > 0 ? (
                 <>
                   <Text style={styles.summary}>We&apos;ve added this to your rules as a suggestion.</Text>
-                  <Button label="See my rules" variant="secondary" onPress={() => open("/wardrobe?tab=Rules")} />
+                  <Button label="See my rules" variant="secondary" onPress={() => open("/wardrobe?tab=Rale")} />
                 </>
               ) : null}
               <Button label="See References" onPress={() => open("/inspiration?tab=saved")} />

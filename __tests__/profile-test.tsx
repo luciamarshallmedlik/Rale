@@ -70,7 +70,7 @@ test("a profile is laid out like my Wardrobe: their name, username and bio, then
   expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
   expect(screen.getByText("Hattie’s", { exact: false })).toBeOnTheScreen();
   expect(screen.getByText("@hattieblake")).toBeOnTheScreen();
-  for (const tab of ["Posts", "Rules", "Pieces", "Outfits", "For Sale"]) {
+  for (const tab of ["Posts", "Rale", "Pieces", "Outfits", "For Sale"]) {
     expect(screen.getByRole("button", { name: tab })).toBeOnTheScreen();
   }
   expect(screen.queryByRole("button", { name: "Creators" })).toBeNull();
@@ -218,7 +218,7 @@ test("Pieces shows only the wardrobe pieces its owner made public, with no butto
   expect(getWardrobePieces).toHaveBeenCalledWith("hattie-id");
 });
 
-test("Rules shows the rules its owner published, as cards that open read only", async () => {
+test("Rale shows the rules its owner published, as cards that open read only", async () => {
   getProfile.mockResolvedValue({ ok: true, value: hattie });
   jest.mocked(getPublishedRules).mockResolvedValue({
     ok: true,
@@ -228,10 +228,10 @@ test("Rules shows the rules its owner published, as cards that open read only", 
     ],
   });
   await render(<ProfileScreen />);
-  await fireEvent.press(await screen.findByRole("button", { name: "Rules" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Rale" }));
 
   expect(await screen.findByText("Cobalt")).toBeOnTheScreen();
-  expect(screen.getByText("Knitwear.")).toBeOnTheScreen();
+  expect(screen.queryByText("Knitwear.")).toBeNull();
   expect(screen.queryByRole("link", { name: /Fitting|Start|Edit/ })).toBeNull();
   expect(getPublishedRules).toHaveBeenCalledWith("hattie-id");
 

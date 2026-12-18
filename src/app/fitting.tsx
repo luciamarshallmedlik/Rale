@@ -89,7 +89,7 @@ export default function Fitting() {
     }
   }
 
-  // W4: finishing Your Fitting asks the AI for suggested rules, ready under Wardrobe → Rules.
+  // W4: finishing Your Fitting asks the AI for suggested rules, ready under Wardrobe → Rale.
   async function suggest() {
     setSuggesting({ status: "working" });
     const result = await suggestRules();
@@ -572,7 +572,7 @@ function SuggestedRules({ suggesting, onRetry }: { suggesting: Suggesting; onRet
       {suggesting.status === "done" ? (
         <>
           <Text style={styles.text}>Your suggested rules are ready. Accept the ones that feel like you.</Text>
-          <Button label="See my rules" onPress={() => router.replace("/wardrobe?tab=Rules")} />
+          <Button label="See my rules" onPress={() => router.replace("/wardrobe?tab=Rale")} />
         </>
       ) : null}
       {suggesting.status === "failed" ? (

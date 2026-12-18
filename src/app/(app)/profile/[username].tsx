@@ -22,7 +22,7 @@ import { useSession } from "@/lib/session";
 import { getWardrobePieces, type WardrobePiece } from "@/lib/wardrobe";
 
 // The Wardrobe's tabs, seen by someone else. Outfits shows only the ones they've shared.
-const TABS = ["Posts", "Rules", "Pieces", "Outfits", "For Sale"] as const;
+const TABS = ["Posts", "Rale", "Pieces", "Outfits", "For Sale"] as const;
 type Tab = (typeof TABS)[number];
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; profile: Profile | null };
@@ -138,7 +138,7 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
           style={!isWide && styles.tabRowPhone}
           contentContainerStyle={[styles.tabs, !isWide && styles.tabsPhone]}
         >
-          {tab === "Rules" && openGroup ? <BackToRules onPress={() => setOpenGroup(null)} /> : null}
+          {tab === "Rale" && openGroup ? <BackToRules onPress={() => setOpenGroup(null)} /> : null}
           {TABS.map((name) => (
             <PillTab key={name} label={name} selected={tab === name} onPress={() => chooseTab(name)} />
           ))}
@@ -148,7 +148,7 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
         {shared === null && !error && tab !== "Posts" ? <ActivityIndicator color={colors.ink} /> : null}
         {shared ? (
           <>
-            {tab === "Rules" ? (
+            {tab === "Rale" ? (
               <RulesTab userId={profile.id} open={openGroup} onOpen={setOpenGroup} photos={photos} readOnly={{ styleTags: profile.style_tags }} />
             ) : null}
             {tab === "Pieces" ? <WardrobePieces userId={profile.id} pieces={shared.pieces} onSaved={() => undefined} readOnly /> : null}
