@@ -173,7 +173,7 @@ export default function Inspiration() {
           <TabButton label="Saved" selected={tab === "saved"} onPress={() => setTab("saved")} icon />
         </View>
         {tab === "for_you" ? (
-          <ForYou rails={rails} match={match && match.occasion.id === occasionId ? match : null} searched={searched} />
+          <ForYou rails={rails} occasion={occasionError ? null : occasion} match={match && match.occasion.id === occasionId ? match : null} searched={searched} />
         ) : (
           <Saved saved={saved} />
         )}
@@ -205,8 +205,11 @@ async function loadRails(userId: string | undefined, searched: string): Promise<
   return pieces.ok ? { ok: true, value: creatorRails(found.value, pieces.value, userId) } : pieces;
 }
 
-function ForYou({ rails, match, searched }: { rails: Loaded<Rail[]>; match: OccasionMatch | null; searched: string }) {
-  if (rails.status === "loading") {
+type ForYouProps = { rails: Loaded<Rail[]>; occasion: Occasion | null; match: OccasionMatch | null; searched: string };
+
+function ForYou({ rails, occasion, match, searched }: ForYouProps) {
+  // While a chosen occasion's matches load, show loading rather than everything.
+  if (rails.status === "loading" || (occasion && !match)) {
     return <ActivityIndicator color={colors.ink} />;
   }
   if (rails.status === "error") {
@@ -215,9 +218,13 @@ function ForYou({ rails, match, searched }: { rails: Loaded<Rail[]>; match: Occa
   if (rails.value.length === 0) {
     return <Text style={styles.empty}>{searched ? `Nothing matches “${searched}” yet` : "Nothing here yet. Check back soon."}</Text>;
   }
+  const shown = railsForOccasion(rails.value, match);
+  if (shown.length === 0 && occasion) {
+    return <Text style={styles.empty}>{`Nothing for ${occasion.name} yet`}</Text>;
+  }
   return (
     <View style={styles.rails}>
-      {railsForOccasion(rails.value, match).map((rail) => (
+      {shown.map((rail) => (
         <CreatorRail key={rail.creator.id} rail={rail} />
       ))}
     </View>

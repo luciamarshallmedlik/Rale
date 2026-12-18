@@ -47,9 +47,9 @@ export function railCards({ posts, pieces }: CreatorRail): RailCard[] {
 }
 
 /**
- * With an occasion chosen, Inspiration follows that occasion: posts linking to pieces its Shop search finds count most,
- * then posts whose words match it, then shared pieces in its colours or fabrics. Within each row the best matches come
- * first, and the rows that match most move to the top. Everything else keeps For you's order.
+ * With an occasion chosen, Inspiration follows that occasion as the Shop does, showing only what matches it:
+ * posts linking to pieces its Shop search finds count most, then posts whose words match it, then shared pieces
+ * in its colours or fabrics. Within each row the best matches come first, and the rows that match most move to the top.
  */
 export function railsForOccasion(rails: CreatorRail[], match: OccasionMatch | null): CreatorRail[] {
   if (!match) {
@@ -68,17 +68,22 @@ export function railsForOccasion(rails: CreatorRail[], match: OccasionMatch | nu
   };
   const pieceScore = (piece: SharedPiece): number => (piece.colours.some((colour) => colours.has(colour)) || fabrics.has(piece.fabric) ? 1 : 0);
   const scored = rails.map((rail, index) => {
-    const posts = bestFirst(rail.posts, postScore);
-    const pieces = bestFirst(rail.pieces, pieceScore);
+    const posts = matchesFirst(rail.posts, postScore);
+    const pieces = matchesFirst(rail.pieces, pieceScore);
     const score = posts.reduce((total, post) => total + postScore(post), 0) + pieces.reduce((total, piece) => total + pieceScore(piece), 0);
     return { rail: { ...rail, posts, pieces }, index, score };
   });
-  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map(({ rail }) => rail);
+  return scored
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(({ rail }) => rail);
 }
 
-function bestFirst<T>(items: T[], score: (item: T) => number): T[] {
+/** Only the items that match, best first, ties keeping their order. */
+function matchesFirst<T>(items: T[], score: (item: T) => number): T[] {
   return items
     .map((item, index) => ({ item, index, score: score(item) }))
+    .filter(({ score: points }) => points > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map(({ item }) => item);
 }

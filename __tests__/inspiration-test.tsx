@@ -83,7 +83,7 @@ test("a creator's shared pieces show as a card in their row, which opens their p
   expect(router.push).toHaveBeenCalledWith("/profile/hattie");
 });
 
-test("choosing an occasion runs its Shop search, and creators whose posts link to what it finds come first", async () => {
+test("like the Shop, choosing an occasion runs its Shop search and shows only creators whose posts link to what it finds", async () => {
   const blouse: ShopListing = { id: "l9", title: "Silk blouse", price_pence: 2000, size: "10", delivery_speeds: [], front_photo_path: null, status: "live", category: "Tops", colours: [], fabric: "Silk", brand_id: null };
   const office: Occasion = { id: "work", name: "Interview", filters: { ...NO_FILTERS, sizes: ["10"] }, brief: "", looksFor: ["blouse"] };
   jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article, linen] });
@@ -97,10 +97,30 @@ test("choosing an occasion runs its Shop search, and creators whose posts link t
 
   await fireEvent.press(screen.getByRole("button", { name: "Interview" }));
   expect(searchShop).toHaveBeenCalledWith(office.filters, ["blouse"]);
-  await waitFor(() => expect(order()).toEqual(["Open Ama Owusu’s page", "Open Hattie Blake’s page"]));
+  await waitFor(() => expect(order()).toEqual(["Open Ama Owusu’s page"]));
+  expect(screen.queryByText("Investment pieces")).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "All" }));
   expect(order()).toEqual(["Open Hattie Blake’s page", "Open Ama Owusu’s page"]);
+});
+
+test("an occasion nothing matches says so, and one whose search fails shows the error", async () => {
+  const party: Occasion = { id: "party", name: "Hen do", filters: NO_FILTERS, brief: "", looksFor: [] };
+  jest.mocked(getFeed).mockResolvedValue({ ok: true, value: [article] });
+  jest.mocked(getOccasions).mockResolvedValue({ ok: true, value: [party] });
+  jest.mocked(searchShop).mockResolvedValue({ ok: true, value: [] });
+  jest.mocked(getLinkedListings).mockResolvedValue({ ok: true, value: new Map() });
+  await render(<Inspiration />);
+  await screen.findByText("Investment pieces");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Hen do" }));
+  expect(await screen.findByText("Nothing for Hen do yet")).toBeOnTheScreen();
+
+  jest.mocked(searchShop).mockResolvedValue({ ok: false, message: "We couldn't load the shop. Try again." });
+  await fireEvent.press(screen.getByRole("button", { name: "All" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Hen do" }));
+  expect(await screen.findByText("We couldn't load the shop. Try again.")).toBeOnTheScreen();
+  expect(screen.queryByText("Nothing for Hen do yet")).toBeNull();
 });
 
 test("the top of Inspiration offers to sell my wardrobe in one upload, then my occasions, then For you and Saved", async () => {
