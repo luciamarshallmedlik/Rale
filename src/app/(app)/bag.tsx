@@ -224,7 +224,7 @@ function ExampleSummary({ wide }: { wide: boolean }) {
         <Text style={styles.total}>{formatPrice(3800 + 350 + serviceFee(3800))}</Text>
       </View>
       <View style={[styles.checkout, styles.exampleButton]}>
-        <Text style={styles.exampleButtonLabel}>Pay Now</Text>
+        <Text style={styles.exampleButtonLabel}>Checkout</Text>
       </View>
     </View>
   );
@@ -361,7 +361,7 @@ function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePr
       ) : null}
       <View style={styles.checkout}>
         <Button
-          label="Pay Now"
+          label="Checkout"
           disabled={speed === null}
           onPress={() => router.push(speed ? `/checkout/${group.sellerId}?speed=${speed}` : `/checkout/${group.sellerId}`)}
         />

@@ -92,7 +92,7 @@ test("the bag groups pieces by seller and totals the seller I'm checking out", a
   expect(screen.getByText("From Rosa Bennett")).toBeOnTheScreen();
   expect(screen.getByText("1 piece")).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole("button", { name: "Pay Now" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Checkout" }));
   expect(router.push).toHaveBeenCalledWith("/checkout/rosa-id?speed=standard");
 });
 
@@ -123,7 +123,7 @@ test("I choose delivery in the bag and see the total, then check out with that s
   expect(screen.getByText("Hattie accepts next day first, then you pay.")).toBeOnTheScreen();
   expect(screen.queryByRole("radio", { name: /Same day/ })).toBeNull();
 
-  await fireEvent.press(screen.getByRole("button", { name: "Pay Now" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Checkout" }));
   expect(router.push).toHaveBeenCalledWith("/checkout/hattie-id?speed=next_day");
 });
 
@@ -171,7 +171,7 @@ test("an empty bag shows faded example sellers and pieces that can't be tapped",
   expect(screen.getAllByText("Cobalt beanie", { includeHiddenElements: true }).length).toBeGreaterThan(0);
   expect(screen.getByText("Rosa Bennett", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.getByText("Jas Kaur", { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByText("Pay Now", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("Checkout", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
 });
