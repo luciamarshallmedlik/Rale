@@ -1,5 +1,7 @@
-// The only code that calls CitySprint. Needs the CITYSPRINT_SUBSCRIPTION_KEY and CITYSPRINT_ACCOUNT_NUMBER
-// secrets; until both are set, same day and next day keep using the stand-in courier (see courier-bookings.ts).
+// The only code that calls CitySprint. Needs the CITYSPRINT_SUBSCRIPTION_KEY (the same day subscription's key)
+// and CITYSPRINT_ACCOUNT_NUMBER secrets; until both are set, same day and next day keep using the stand-in
+// courier (see courier-bookings.ts). CITYSPRINT_NEXT_DAY_SUBSCRIPTION_KEY is the Next Day subscription's key,
+// if CitySprint gave it a different one.
 import {
   type Booked,
   cheapestSameDay,
@@ -16,6 +18,7 @@ const BASE_URL = "https://apim.citysprint.co.uk";
 const TIMEOUT_MS = 15000;
 
 const subscriptionKey = Deno.env.get("CITYSPRINT_SUBSCRIPTION_KEY") ?? "";
+const nextDayKey = Deno.env.get("CITYSPRINT_NEXT_DAY_SUBSCRIPTION_KEY") || subscriptionKey;
 const accountNumber = Deno.env.get("CITYSPRINT_ACCOUNT_NUMBER") ?? "";
 
 export function citySprintConfigured(): boolean {
@@ -26,7 +29,7 @@ async function call(path: string, init: { method: "GET" | "POST"; body?: unknown
   const headers: Record<string, string> = {
     Accept: "application/json",
     "Content-Type": "application/json",
-    "Ocp-Apim-Subscription-Key": subscriptionKey,
+    "Ocp-Apim-Subscription-Key": path.startsWith("/nextday/") ? nextDayKey : subscriptionKey,
   };
   if (init.idempotencyKey) {
     headers["Idempotency-Key"] = init.idempotencyKey;
