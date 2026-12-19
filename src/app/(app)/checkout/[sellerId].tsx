@@ -21,11 +21,11 @@ import {
   sendRequest,
   startCheckout,
 } from "@/lib/checkout";
-import { DELIVERY_SPEEDS, type DeliverySpeed, formatPrice, getPostagePrices, type PostagePrices } from "@/lib/listings";
+import { DELIVERY_SPEEDS, type DeliverySpeed, formatPrice } from "@/lib/listings";
 import { formatPostcode } from "@/lib/seller";
 import { useSession } from "@/lib/session";
 
-type Loaded = { group: BagGroup | null; postage: PostagePrices; address: DeliveryAddress | null };
+type Loaded = { group: BagGroup | null; address: DeliveryAddress | null };
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; value: Loaded };
 
 const EMPTY_ADDRESS: DeliveryAddress = { name: "", address: "", town: "", postcode: "" };
@@ -67,7 +67,7 @@ export default function Checkout() {
           </View>
         ) : null}
         {state.status === "loaded" && state.value.group ? (
-          <CheckoutSteps key={sellerId} group={state.value.group} postage={state.value.postage} lastAddress={state.value.address} />
+          <CheckoutSteps key={sellerId} group={state.value.group} lastAddress={state.value.address} />
         ) : null}
       </View>
     </ScrollView>
@@ -75,21 +75,18 @@ export default function Checkout() {
 }
 
 async function loadCheckout(userId: string, sellerId: string): Promise<LoadState> {
-  const [bag, postage, address] = await Promise.all([getBag(), getPostagePrices(), getLastAddress(userId)]);
+  const [bag, address] = await Promise.all([getBag(), getLastAddress(userId)]);
   if (!bag.ok) {
     return { status: "error", message: bag.message };
   }
-  if (!postage.ok) {
-    return { status: "error", message: postage.message };
-  }
   const group = groupBySeller(bag.value).find((each) => each.sellerId === sellerId);
   const buyable = group && availableItems(group).length > 0 ? { ...group, items: availableItems(group) } : null;
-  return { status: "loaded", value: { group: buyable, postage: postage.value, address } };
+  return { status: "loaded", value: { group: buyable, address } };
 }
 
-type StepsProps = { group: BagGroup; postage: PostagePrices; lastAddress: DeliveryAddress | null };
+type StepsProps = { group: BagGroup; lastAddress: DeliveryAddress | null };
 
-function CheckoutSteps({ group, postage, lastAddress }: StepsProps) {
+function CheckoutSteps({ group, lastAddress }: StepsProps) {
   const wide = useWindowDimensions().width >= WIDE_SCREEN;
   const chosenInBag = useLocalSearchParams<{ speed?: string }>().speed;
   const speeds = DELIVERY_SPEEDS.filter(({ speed }) => sharedSpeeds(group.items, new Date()).includes(speed));
@@ -210,7 +207,7 @@ function CheckoutSteps({ group, postage, lastAddress }: StepsProps) {
             {speeds.map((option) => (
               <Chip
                 key={option.speed}
-                label={postage[option.speed] === undefined ? option.label : `${option.label} · ${formatPrice(postage[option.speed] ?? 0)}`}
+                label={option.label}
                 selected={speed === option.speed}
                 onPress={() => setSpeed(option.speed)}
               />

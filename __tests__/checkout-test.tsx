@@ -4,11 +4,9 @@ import { router } from "expo-router";
 import Checkout from "@/app/(app)/checkout/[sellerId]";
 import { type BagItem, getBag } from "@/lib/bag";
 import { getLastAddress, sameDayOpen, sendRequest, startCheckout } from "@/lib/checkout";
-import { getPostagePrices } from "@/lib/listings";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/bag", () => ({ ...jest.requireActual("@/lib/bag"), getBag: jest.fn() }));
-jest.mock("@/lib/listings", () => ({ ...jest.requireActual("@/lib/listings"), getPostagePrices: jest.fn() }));
 jest.mock("@/lib/checkout", () => ({
   ...jest.requireActual("@/lib/checkout"),
   getLastAddress: jest.fn(),
@@ -53,7 +51,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { sellerId: "hattie-id" };
   jest.mocked(getBag).mockResolvedValue({ ok: true, value: [beanie, scarf, sold, otherSeller] });
-  jest.mocked(getPostagePrices).mockResolvedValue({ ok: true, value: { same_day: 799, next_day: 499, standard: 350 } });
   jest.mocked(getLastAddress).mockResolvedValue(address);
 });
 
@@ -61,7 +58,7 @@ test("checkout opens on the delivery speed I chose in my bag", async () => {
   mockParams = { sellerId: "hattie-id", speed: "standard" };
   await render(<Checkout />);
 
-  expect(await screen.findByRole("button", { name: "Standard · £3.50" })).toBeSelected();
+  expect(await screen.findByRole("button", { name: "Standard" })).toBeSelected();
 });
 
 test("checkout offers only the speeds every piece from this seller offers, and fills in my last address", async () => {
@@ -69,8 +66,8 @@ test("checkout offers only the speeds every piece from this seller offers, and f
 
   expect(await screen.findByText("2 pieces from Hattie Blake")).toBeOnTheScreen();
   expect(screen.getByLabelText("Full name")).toHaveDisplayValue("Maya Okafor");
-  expect(screen.getByRole("button", { name: "Next day · £4.99" })).toBeSelected();
-  expect(screen.getByRole("button", { name: "Standard · £3.50" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Next day" })).toBeSelected();
+  expect(screen.getByRole("button", { name: "Standard" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: /Same day/ })).toBeNull();
 });
 
@@ -90,7 +87,7 @@ test("I see the server's items, postage, fee and total before paying, and the ap
   });
   await render(<Checkout />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "Standard · £3.50" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Standard" }));
   await fireEvent.press(screen.getByRole("button", { name: "Review order" }));
 
   expect(startCheckout).toHaveBeenCalledWith({

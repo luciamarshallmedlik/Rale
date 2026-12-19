@@ -329,7 +329,7 @@ function Summary({ group, postage, wide }: { group: BagGroup; postage: PostagePr
               style={[styles.speed, speed === option && styles.speedChosen]}
             >
               <Text style={[styles.speedLabel, speed === option && styles.speedLabelChosen]}>
-                {postage[option] === undefined ? deliveryLabel(option) : `${deliveryLabel(option)} · ${formatPrice(postage[option] ?? 0)}`}
+                {deliveryLabel(option)}
               </Text>
             </Pressable>
           ))}
