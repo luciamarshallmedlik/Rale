@@ -167,7 +167,7 @@ test("Wardrobe → Creators shows who I follow", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "Creators" }));
 
   await fireEvent.press(screen.getByRole("link", { name: "Hattie Blake" }));
-  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/profile/[username]", params: { username: "hattie", id: "h1" } });
 });
 
 test("Creators switches to my followers, laid out like the creators list, with a search", async () => {
@@ -193,7 +193,7 @@ test("Creators switches to my followers, laid out like the creators list, with a
   expect(screen.queryByRole("link", { name: "Zoe Price" })).toBeNull();
 
   await fireEvent.press(screen.getByRole("link", { name: "Mina Cho" }));
-  expect(router.push).toHaveBeenCalledWith("/profile/mina");
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/profile/[username]", params: { username: "mina", id: "m1" } });
 });
 
 test("Pieces sorts into categories, favourites and the archive", async () => {

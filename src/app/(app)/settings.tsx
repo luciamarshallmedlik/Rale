@@ -11,6 +11,7 @@ import { RulesPrivacySwitch } from "@/components/rules-privacy-switch";
 import { colors, fonts, italicRoom, radius } from "@/constants/theme";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+import { creatorPath } from "@/lib/creator-link";
 
 // A4, in the prototype's groups. Privacy also holds the switch for publishing my rules (W6), and Notifications has a switch for each type I can turn off (N1). Rows for the connected inbox are added
 // with its story.
@@ -78,7 +79,7 @@ export default function Settings() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="My profile"
-            onPress={() => router.push(`/profile/${profile.username}`)}
+            onPress={() => router.push(creatorPath(profile))}
             style={styles.identity}
           >
             <Avatar path={profile.avatar_path} name={profile.display_name} size={56} />

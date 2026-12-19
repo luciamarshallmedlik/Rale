@@ -71,7 +71,7 @@ test("For you is a row for each creator: their name opens their page, and their 
   expect(screen.getByLabelText("Ama Owusu")).toHaveTextContent(/Linen for the office/);
 
   await fireEvent.press(screen.getByRole("link", { name: "Open Hattie Blake’s page" }));
-  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/profile/[username]", params: { username: "hattie", id: "hattie-id" } });
 });
 
 test("a creator's shared pieces show as a card in their row, which opens their page", async () => {
@@ -80,7 +80,7 @@ test("a creator's shared pieces show as a card in their row, which opens their p
   await render(<Inspiration />);
 
   await fireEvent.press(await screen.findByRole("link", { name: "Pieces from Hattie Blake’s wardrobe" }));
-  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/profile/[username]", params: { username: "hattie", id: "hattie-id" } });
 });
 
 test("like the Shop, choosing an occasion runs its Shop search and leads with creators whose posts link to what it finds, then More for you", async () => {

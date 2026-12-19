@@ -11,6 +11,7 @@ import { matchCreators } from "@/lib/creators";
 import type { Creator } from "@/lib/feed";
 import { getFollowers } from "@/lib/follows";
 import { avatarUrl } from "@/lib/profiles";
+import { creatorPath } from "@/lib/creator-link";
 
 type Showing = "following" | "followers";
 type CreatorsTabProps = { ownerId: string; following: Creator[]; isMine?: boolean };
@@ -66,7 +67,7 @@ export function CreatorsTab({ ownerId, following, isMine = true }: CreatorsTabPr
       ) : null}
       <Grid columns={isWide ? 5 : 2} gap={10} rowGap={18}>
         {(shown ?? []).map((creator) => (
-          <Pressable key={creator.id} accessibilityRole="link" accessibilityLabel={creator.display_name} onPress={() => router.push(`/profile/${creator.username}`)}>
+          <Pressable key={creator.id} accessibilityRole="link" accessibilityLabel={creator.display_name} onPress={() => router.push(creatorPath(creator))}>
             <View style={styles.photo}>
               {creator.avatar_path ? (
                 <Image source={avatarUrl(creator.avatar_path)} contentFit="cover" style={StyleSheet.absoluteFill} />

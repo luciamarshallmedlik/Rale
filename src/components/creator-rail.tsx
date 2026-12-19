@@ -7,13 +7,14 @@ import { PostCard } from "@/components/post-card";
 import { colors, fonts, italicRoom } from "@/constants/theme";
 import { type CreatorRail as Rail, railCards } from "@/lib/creator-rails";
 import type { SharedPiece } from "@/lib/wardrobe";
+import { creatorPath } from "@/lib/creator-link";
 
 const CARD_HEIGHT = 187;
 
 /** A creator on Inspiration: their name, which opens their page, over a row of their posts and shared pieces. */
 export function CreatorRail({ rail }: { rail: Rail }) {
   const { creator } = rail;
-  const openPage = () => router.push(`/profile/${creator.username}`);
+  const openPage = () => router.push(creatorPath(creator));
   return (
     <View accessibilityLabel={creator.display_name} style={styles.section}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Open ${creator.display_name}’s page`} onPress={openPage} style={styles.name}>

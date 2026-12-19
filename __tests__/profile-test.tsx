@@ -22,6 +22,7 @@ const hattie: Profile = {
 };
 
 let mockOwnProfile: Profile | null = null;
+let mockParams: { username: string; id?: string } = { username: "hattieblake" };
 
 jest.mock("@/lib/profiles", () => ({ getProfileByUsername: jest.fn(), avatarUrl: jest.fn() }));
 jest.mock("@/lib/messages", () => ({ isBlockedByMe: jest.fn(), setBlocked: jest.fn() }));
@@ -45,7 +46,7 @@ jest.mock("@/lib/posts", () => ({
 jest.mock("@/lib/session", () => ({ useSession: () => ({ profile: mockOwnProfile }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
-  useLocalSearchParams: () => ({ username: "hattieblake" }),
+  useLocalSearchParams: () => mockParams,
 }));
 
 const getProfile = jest.mocked(getProfileByUsername);
@@ -53,6 +54,7 @@ const getProfile = jest.mocked(getProfileByUsername);
 beforeEach(() => {
   jest.clearAllMocks();
   mockOwnProfile = null;
+  mockParams = { username: "hattieblake" };
   jest.mocked(isBlockedByMe).mockResolvedValue({ ok: true, value: false });
   jest.mocked(getWardrobePieces).mockResolvedValue({ ok: true, value: [] });
   jest.mocked(getPublishedRules).mockResolvedValue({ ok: true, value: [] });
@@ -285,4 +287,33 @@ test("For sale with nothing listed says so", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "For Sale" }));
 
   expect(await screen.findByText("Nothing for sale yet")).toBeOnTheScreen();
+});
+
+test("when the link carries their id, their posts, pieces, outfits and follows load at the same time as their profile", async () => {
+  mockParams = { username: "hattieblake", id: "hattie-id" };
+  getProfile.mockReturnValue(new Promise(() => undefined));
+  await render(<ProfileScreen />);
+
+  expect(getPostsBy).toHaveBeenCalledWith("hattie-id");
+  expect(getWardrobePieces).toHaveBeenCalledWith("hattie-id");
+  expect(getOutfits).toHaveBeenCalledWith("hattie-id");
+  expect(jest.mocked(getFollowSummary).mock.calls[0][0]).toBe("hattie-id");
+  expect(isBlockedByMe).toHaveBeenCalledWith("hattie-id");
+});
+
+test("if the id in the link isn't the username's, the page shows the person the username belongs to", async () => {
+  mockParams = { username: "hattieblake", id: "someone-old" };
+  getProfile.mockResolvedValue({ ok: true, value: hattie });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByRole("header", { name: "Hattie Blake" })).toBeOnTheScreen();
+  expect(getPostsBy).toHaveBeenLastCalledWith("hattie-id");
+});
+
+test("a link with an id for a username that doesn't exist says so", async () => {
+  mockParams = { username: "nobody", id: "gone-id" };
+  getProfile.mockResolvedValue({ ok: true, value: null });
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText("There's no one with the username @nobody.")).toBeOnTheScreen();
 });

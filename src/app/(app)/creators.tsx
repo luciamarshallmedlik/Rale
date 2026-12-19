@@ -12,6 +12,7 @@ import { getCreators, matchCreators } from "@/lib/creators";
 import type { Creator } from "@/lib/feed";
 import { avatarUrl } from "@/lib/profiles";
 import { useSession } from "@/lib/session";
+import { creatorPath } from "@/lib/creator-link";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; creators: Creator[] };
 
@@ -56,7 +57,7 @@ export default function Creators() {
               key={creator.id}
               accessibilityRole="link"
               accessibilityLabel={creator.display_name}
-              onPress={() => router.push(`/profile/${creator.username}`)}
+              onPress={() => router.push(creatorPath(creator))}
             >
               <View style={styles.photo}>
                 {creator.avatar_path ? (

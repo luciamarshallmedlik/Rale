@@ -32,7 +32,7 @@ test("settings opens my profile", async () => {
 
   await fireEvent.press(screen.getByRole("button", { name: "My profile" }));
 
-  expect(router.push).toHaveBeenCalledWith("/profile/maya");
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/profile/[username]", params: { username: "maya", id: "u1" } });
 });
 
 test("settings tells me when logging out fails", async () => {

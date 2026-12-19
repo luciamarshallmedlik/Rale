@@ -28,7 +28,8 @@ type Tab = (typeof TABS)[number];
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "loaded"; profile: Profile | null };
 
 export default function ProfileScreen() {
-  const { username } = useLocalSearchParams<{ username: string }>();
+  // Links from elsewhere in the app carry the person's id too, so their page can load in one wait rather than two.
+  const { username, id: linkedId } = useLocalSearchParams<{ username: string; id?: string }>();
   const { profile: ownProfile } = useSession();
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
@@ -44,9 +45,6 @@ export default function ProfileScreen() {
     };
   }, [username, ownProfile]);
 
-  if (state.status === "loading") {
-    return <ActivityIndicator style={styles.centred} color={colors.ink} />;
-  }
   if (state.status === "error") {
     return (
       <View style={styles.centred}>
@@ -54,31 +52,38 @@ export default function ProfileScreen() {
       </View>
     );
   }
-  if (!state.profile) {
+  if (state.status === "loaded" && !state.profile) {
     return (
       <View style={styles.centred}>
         <Text style={styles.bio}>There&apos;s no one with the username @{username}.</Text>
       </View>
     );
   }
-
-  return <CreatorWardrobe profile={state.profile} isOwn={ownProfile?.id === state.profile.id} myId={ownProfile?.id} />;
+  // The username decides whose page it is: if the linked id turns out to be someone else's, the page starts again with theirs.
+  const profile = state.status === "loaded" ? state.profile : null;
+  const profileId = profile?.id ?? linkedId;
+  if (!profileId) {
+    return <ActivityIndicator style={styles.centred} color={colors.ink} />;
+  }
+  return <CreatorWardrobe key={profileId} profileId={profileId} username={username} profile={profile} isOwn={ownProfile?.id === profileId} myId={ownProfile?.id} />;
 }
 
 type Shared = { pieces: WardrobePiece[]; outfits: Outfit[] };
 
 /** P9 and W3: a creator's page, laid out like my Wardrobe, showing only what they've made public. */
-function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: boolean; myId: string | undefined }) {
+type CreatorProps = { profileId: string; username: string; profile: Profile | null; isOwn: boolean; myId: string | undefined };
+
+function CreatorWardrobe({ profileId, username, profile, isOwn, myId }: CreatorProps) {
   const isWide = useWindowDimensions().width >= WIDE_SCREEN;
   const [tab, setTab] = useState<Tab>("Posts");
   const [openGroup, setOpenGroup] = useState<RuleGroup | null>(null);
   const [shared, setShared] = useState<Shared | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const follow = useFollowSummary(profile.id, myId);
+  const follow = useFollowSummary(profileId, myId);
 
   useEffect(() => {
     let current = true;
-    Promise.all([getWardrobePieces(profile.id), getOutfits(profile.id)]).then(([pieces, outfits]) => {
+    Promise.all([getWardrobePieces(profileId), getOutfits(profileId)]).then(([pieces, outfits]) => {
       if (!current) {
         return;
       }
@@ -98,40 +103,44 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
     return () => {
       current = false;
     };
-  }, [profile.id]);
+  }, [profileId]);
 
   function chooseTab(name: Tab) {
     setTab(name);
     setOpenGroup(null);
   }
 
-  const firstName = profile.display_name.split(" ")[0];
+  const firstName = profile?.display_name.split(" ")[0];
   const photos = shared?.pieces.flatMap((piece) => (piece.status === "saved" && piece.frontPhotoUrl ? [piece.frontPhotoUrl] : [])) ?? [];
   return (
     <ScrollView style={styles.screen}>
       <PageHeader showBack />
       <View style={[styles.content, isWide && styles.contentWide]}>
-        <View style={styles.titleBlock}>
-          <View style={styles.titleActions}>
-            {isOwn ? (
-              <Pill label="Edit profile" variant="outline" onPress={() => router.push("/edit-profile")} />
-            ) : (
-              <FollowButton profileId={profile.id} myId={myId} follow={follow} />
-            )}
-          </View>
-          <Text accessibilityRole="header" accessibilityLabel={profile.display_name} style={[styles.title, isWide && styles.titleWide]}>
-            {`${firstName}’s `}
-            <Text style={[styles.titleItalic, isWide && styles.titleItalicWide]}>wardrobe</Text>
-          </Text>
-          <View style={styles.identity}>
-            <Avatar path={profile.avatar_path} name={profile.display_name} size={36} />
-            <View style={styles.identityText}>
-              <Text style={styles.username}>@{profile.username}</Text>
-              <FollowCounts follow={follow} />
+        {profile ? (
+          <View style={styles.titleBlock}>
+            <View style={styles.titleActions}>
+              {isOwn ? (
+                <Pill label="Edit profile" variant="outline" onPress={() => router.push("/edit-profile")} />
+              ) : (
+                <FollowButton profileId={profileId} myId={myId} follow={follow} />
+              )}
             </View>
+            <Text accessibilityRole="header" accessibilityLabel={profile.display_name} style={[styles.title, isWide && styles.titleWide]}>
+              {`${firstName}’s `}
+              <Text style={[styles.titleItalic, isWide && styles.titleItalicWide]}>wardrobe</Text>
+            </Text>
+            <View style={styles.identity}>
+              <Avatar path={profile.avatar_path} name={profile.display_name} size={36} />
+              <View style={styles.identityText}>
+                <Text style={styles.username}>@{profile.username}</Text>
+                <FollowCounts follow={follow} />
+              </View>
+            </View>
+            {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
           </View>
-          {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-        </View>
+        ) : (
+          <ActivityIndicator color={colors.ink} />
+        )}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -144,15 +153,15 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
           ))}
         </ScrollView>
         <FormError message={error} />
-        {tab === "Posts" ? <CreatorPosts authorId={profile.id} /> : null}
+        {tab === "Posts" ? <CreatorPosts authorId={profileId} /> : null}
         {shared === null && !error && tab !== "Posts" ? <ActivityIndicator color={colors.ink} /> : null}
         {shared ? (
           <>
             {tab === "Rale" ? (
-              <RulesTab userId={profile.id} open={openGroup} onOpen={setOpenGroup} photos={photos} readOnly={{ styleTags: profile.style_tags }} />
+              <RulesTab userId={profileId} open={openGroup} onOpen={setOpenGroup} photos={photos} readOnly={{ styleTags: profile?.style_tags ?? [] }} />
             ) : null}
-            {tab === "Pieces" ? <WardrobePieces userId={profile.id} pieces={shared.pieces} onSaved={() => undefined} readOnly /> : null}
-            {tab === "For Sale" ? <CreatorListings sellerId={profile.id} /> : null}
+            {tab === "Pieces" ? <WardrobePieces userId={profileId} pieces={shared.pieces} onSaved={() => undefined} readOnly /> : null}
+            {tab === "For Sale" ? <CreatorListings sellerId={profileId} /> : null}
             {tab === "Outfits" ? (
               shared.outfits.length > 0 ? <OutfitCards outfits={shared.outfits} /> : <Text style={styles.empty}>No shared outfits yet</Text>
             ) : null}
@@ -160,10 +169,10 @@ function CreatorWardrobe({ profile, isOwn, myId }: { profile: Profile; isOwn: bo
         ) : null}
         {isOwn ? null : (
           <View style={styles.footer}>
-            <BlockButton userId={profile.id} username={profile.username} />
+            <BlockButton userId={profileId} username={username} />
             <TextButton
               label="Report"
-              onPress={() => router.push({ pathname: "/report", params: { kind: "profile", id: profile.id, name: `@${profile.username}` } })}
+              onPress={() => router.push({ pathname: "/report", params: { kind: "profile", id: profileId, name: `@${username}` } })}
             />
           </View>
         )}

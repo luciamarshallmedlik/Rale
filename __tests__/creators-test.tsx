@@ -45,7 +45,7 @@ test("tapping a creator opens their page", async () => {
   await render(<Creators />);
 
   await fireEvent.press(await screen.findByRole("link", { name: "Hattie Blake" }));
-  expect(router.push).toHaveBeenCalledWith("/profile/hattie");
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/profile/[username]", params: { username: "hattie", id: "h" } });
 });
 
 test("if creators can't load, it says so", async () => {
