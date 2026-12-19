@@ -1,13 +1,18 @@
 // C2: prices a checkout on the server, saves the order and opens a Stripe Checkout page for it.
 // The page offers Apple Pay, Google Pay and card. The card is only authorised here; stripe-webhook takes
 // the payment once it has checked every piece is still for sale.
+// Same day postage is CitySprint's live quote for the journey once its secrets are set (_shared/citysprint-api.ts);
+// next day and standard are the flat prices in postage_prices.
 // Needs the STRIPE_SECRET_KEY secret (a test key until M4). SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import Stripe from "npm:stripe@23.3.0";
 
+import { citySprintConfigured, quoteSameDay } from "../_shared/citysprint-api.ts";
 import { arrivalDate, isProblem, priceCheckout, readRequest } from "./pricing.ts";
 
 const CHECKOUT_MINUTES = 30;
+// A seller has up to 2 hours to accept and must pick a window at least an hour ahead: quote from an hour from now.
+const QUOTE_NOTICE_MINUTES = 60;
 // Web pages that may call this function. The phone app isn't a web page, so it needs no entry. Add the real site in M4.
 const WEB_ORIGINS = ["http://localhost:8081"];
 
@@ -56,16 +61,22 @@ Deno.serve(async (request) => {
     return json({ error: "Checkout isn't working right now. Try again." }, 500);
   }
 
-  const priced = priceCheckout({
-    buyerId: auth.user.id,
-    request: checkout,
-    pieces: pieces.data,
-    postagePence: postage.data.price_pence,
-    addressInLondon: london.data === true,
-    now: new Date(),
-  });
+  const now = new Date();
+  const priceWith = (postagePence: number) =>
+    priceCheckout({ buyerId: auth.user.id, request: checkout, pieces: pieces.data, postagePence, addressInLondon: london.data === true, now });
+  let priced = priceWith(postage.data.price_pence);
   if (isProblem(priced)) {
     return json({ error: priced.message, unavailable: priced.unavailable ?? [] }, 409);
+  }
+  if (checkout.deliverySpeed === "same_day" && citySprintConfigured()) {
+    const quoted = await quoteForSeller(priced.sellerId, checkout.address.postcode, now);
+    if ("message" in quoted) {
+      return json({ error: quoted.message }, 409);
+    }
+    priced = priceWith(quoted.pence);
+    if (isProblem(priced)) {
+      return json({ error: priced.message, unavailable: priced.unavailable ?? [] }, 409);
+    }
   }
 
   const { data: order, error: orderError } = await admin.rpc("create_order", {
@@ -79,7 +90,7 @@ Deno.serve(async (request) => {
     p_delivery_postcode: checkout.address.postcode,
     p_postage_pence: priced.postagePence,
     p_fee_pence: priced.feePence,
-    p_arrives_on: arrivalDate(checkout.deliverySpeed, new Date()),
+    p_arrives_on: arrivalDate(checkout.deliverySpeed, now),
   });
   if (orderError || !order) {
     console.error("Saving order failed", orderError);
@@ -145,3 +156,20 @@ Deno.serve(async (request) => {
     return json({ error: "Payment isn't working right now. Try again." }, 502);
   }
 });
+
+/** CitySprint's same day price from the seller's collection address to the buyer's postcode. */
+async function quoteForSeller(sellerId: string, buyerPostcode: string, now: Date): Promise<{ pence: number } | { message: string }> {
+  const unavailable = { message: "Same day delivery can't be priced right now. Try again, or choose next day." };
+  const { data: settings, error } = await admin.from("seller_settings").select("collection_postcode").eq("seller_id", sellerId).maybeSingle();
+  if (error || !settings?.collection_postcode) {
+    console.error("Loading the seller's collection postcode failed", sellerId, error);
+    return unavailable;
+  }
+  try {
+    const quote = await quoteSameDay(settings.collection_postcode, buyerPostcode, new Date(now.getTime() + QUOTE_NOTICE_MINUTES * 60000));
+    return quote ?? { message: "CitySprint can't do same day delivery to this address today. Choose next day instead." };
+  } catch (quoteError) {
+    console.error("CitySprint same day quote failed", sellerId, quoteError);
+    return unavailable;
+  }
+}

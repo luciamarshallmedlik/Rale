@@ -3,9 +3,11 @@
 // complete_order and expire_order only change an order still awaiting payment, and the payment is only
 // taken or cancelled while Stripe still holds it.
 // Deployed with --no-verify-jwt, because Stripe signs its messages instead of sending a Supabase login.
-// Needs the STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET secrets.
+// Needs the STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET secrets, and CitySprint's (see _shared/citysprint-api.ts).
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import Stripe from "npm:stripe@23.3.0";
+
+import { bookPaidShipments } from "../_shared/courier-bookings.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "");
@@ -59,6 +61,9 @@ async function paymentAuthorised(authorised: Stripe.PaymentIntent) {
   }
   if (status === "placed") {
     await stripe.paymentIntents.capture(payment.id, {}, { idempotencyKey: `capture-${orderId}` });
+    // An accepted request already has its collection time: book the courier now. A failure is recorded and
+    // retried by process-deadlines, so it never makes Stripe send this message again.
+    await bookPaidShipments(admin, orderId).catch((error) => console.error("Booking after payment failed", orderId, error));
   } else {
     // A piece sold first, or the checkout expired: release the hold so the buyer isn't charged.
     await stripe.paymentIntents.cancel(payment.id, {}, { idempotencyKey: `cancel-${orderId}` });

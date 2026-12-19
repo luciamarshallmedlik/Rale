@@ -2714,38 +2714,56 @@ export type Database = {
       }
       shipments: {
         Row: {
+          booking_claimed_at: string | null
+          booking_error: string | null
           collection_starts_at: string | null
-          courier_reference: string
+          courier: string
+          courier_cost_pence: number | null
+          courier_reference: string | null
           created_at: string
           delivered_at: string | null
           drop_off_by: string | null
+          label_url: string | null
           method: Database["public"]["Enums"]["shipment_method"]
           order_id: string
           tracking: Database["public"]["Enums"]["tracking_stage"]
           tracking_updated_at: string | null
+          tracking_url: string | null
         }
         ComputedFields: never
         Insert: {
+          booking_claimed_at?: string | null
+          booking_error?: string | null
           collection_starts_at?: string | null
-          courier_reference: string
+          courier?: string
+          courier_cost_pence?: number | null
+          courier_reference?: string | null
           created_at?: string
           delivered_at?: string | null
           drop_off_by?: string | null
+          label_url?: string | null
           method: Database["public"]["Enums"]["shipment_method"]
           order_id: string
           tracking?: Database["public"]["Enums"]["tracking_stage"]
           tracking_updated_at?: string | null
+          tracking_url?: string | null
         }
         Update: {
+          booking_claimed_at?: string | null
+          booking_error?: string | null
           collection_starts_at?: string | null
-          courier_reference?: string
+          courier?: string
+          courier_cost_pence?: number | null
+          courier_reference?: string | null
           created_at?: string
           delivered_at?: string | null
           drop_off_by?: string | null
+          label_url?: string | null
           method?: Database["public"]["Enums"]["shipment_method"]
           order_id?: string
           tracking?: Database["public"]["Enums"]["tracking_stage"]
           tracking_updated_at?: string | null
+          tracking_url?: string | null
         }
         Relationships: [
           {
@@ -3097,6 +3115,7 @@ export type Database = {
         Args: { p_listing_id: string; p_seller_id: string }
         Returns: boolean
       }
+      claim_courier_booking: { Args: { p_order_id: string }; Returns: boolean }
       claim_wardrobe_drafting: {
         Args: { p_owner_id: string; p_piece_id: string }
         Returns: boolean
@@ -3329,6 +3348,10 @@ export type Database = {
       }
       is_blocked_by: { Args: { p_owner_id: string }; Returns: boolean }
       is_business_seller: { Args: { p_seller_id: string }; Returns: boolean }
+      is_citysprint_shipment: {
+        Args: { p_courier_reference: string }
+        Returns: boolean
+      }
       is_public_wardrobe_photo: { Args: { p_name: string }; Returns: boolean }
       kept_sales: {
         Args: { p_from: string; p_to: string }
@@ -3582,6 +3605,10 @@ export type Database = {
         Args: { p_admin_id: string; p_reason: string; p_user_id: string }
         Returns: undefined
       }
+      record_booking_failure: {
+        Args: { p_error: string; p_order_id: string }
+        Returns: undefined
+      }
       record_courier_event: {
         Args: {
           p_courier_reference: string
@@ -3727,6 +3754,17 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      save_courier_booking: {
+        Args: {
+          p_cost_pence: number
+          p_courier: string
+          p_courier_reference: string
+          p_label_url: string
+          p_order_id: string
+          p_tracking_url: string
+        }
+        Returns: undefined
       }
       save_fitting: {
         Args: { p_answers: Json; p_finished: boolean }
@@ -3915,6 +3953,31 @@ export type Database = {
       settle_seller_charges: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      shipments_to_book: {
+        Args: { p_order_id?: string }
+        Returns: {
+          buyer_email: string
+          buyer_name: string
+          collection_address: string
+          collection_postcode: string
+          collection_starts_at: string
+          collection_town: string
+          delivery_address: string
+          delivery_postcode: string
+          delivery_speed: Database["public"]["Enums"]["delivery_speed"]
+          delivery_town: string
+          order_id: string
+          order_number: string
+          seller_email: string
+          seller_name: string
+        }[]
+      }
+      shipments_to_track: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          courier_reference: string
+        }[]
       }
       skip_fitting: { Args: Record<PropertyKey, never>; Returns: undefined }
       start_conversation: {

@@ -25,9 +25,9 @@ export async function getCollectionChoices(orderId: string): Promise<Result<Coll
   return { ok: true, value: { slots: slots.filter((slot) => typeof slot === "string"), hasCollectionAddress: hasAddress } };
 }
 
-/** Books a courier to collect in the window starting at `startsAt`, or (with null) chooses drop off. */
-export async function arrangeDelivery(orderId: string, startsAt: string | null): Promise<Result<null>> {
-  const body = startsAt ? { order_id: orderId, action: "collection", starts_at: startsAt } : { order_id: orderId, action: "drop_off" };
+/** Chooses the 2-hour collection window starting at `startsAt`. RALE books the courier once the order is paid. */
+export async function arrangeDelivery(orderId: string, startsAt: string): Promise<Result<null>> {
+  const body = { order_id: orderId, action: "collection", starts_at: startsAt };
   const { data, error } = await supabase.functions.invoke("arrange-delivery", { body });
   if (error || field(data, "arranged") !== true) {
     return problem(error, data, "Arranging delivery");

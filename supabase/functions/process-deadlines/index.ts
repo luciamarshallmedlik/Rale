@@ -2,11 +2,14 @@
 // refunds standard orders the seller didn't confirm, settles disputes the seller didn't answer in 2 days, closes
 // dispute returns not booked within 10 days, refunds buyers whose return has reached the seller, asks sellers
 // over HMRC's reporting threshold for their tax details, takes what sellers owe off their payouts, and sends
-// sellers the payouts that are due.
+// sellers the payouts that are due. O2 and O4: also books couriers whose booking failed, and asks CitySprint
+// after every parcel on its way, because CitySprint never resends a tracking message RALE missed.
 // Every step is safe to repeat, so a failed run is retried next time.
 // Needs the STRIPE_SECRET_KEY and CRON_SECRET secrets. Deployed with --no-verify-jwt: the cron secret is the check.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import Stripe from "npm:stripe@23.3.0";
+
+import { bookPaidShipments, trackOpenShipments } from "../_shared/courier-bookings.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "");
@@ -71,6 +74,9 @@ Deno.serve(async (request) => {
     }
   }
 
+  const couriers = await bookAndTrack();
+  failed += couriers.failed;
+
   const returned = await refundReturns();
   // Before payouts go, so a seller whose payouts are now held for missing tax details isn't paid this run.
   const { error: taxError } = await admin.rpc("check_tax_thresholds");
@@ -93,6 +99,23 @@ Deno.serve(async (request) => {
     paid: sent.paid,
   });
 });
+
+async function bookAndTrack(): Promise<{ failed: number }> {
+  let failed = 0;
+  try {
+    failed += (await bookPaidShipments(admin, null)).failed;
+  } catch (error) {
+    failed++;
+    console.error("Finding couriers to book failed", error);
+  }
+  try {
+    failed += (await trackOpenShipments(admin)).failed;
+  } catch (error) {
+    failed++;
+    console.error("Finding parcels to track failed", error);
+  }
+  return { failed };
+}
 
 // Refunds the buyer once their return is back with the seller. Refund first, then record it;
 // the same Stripe refund comes back if a run is repeated.

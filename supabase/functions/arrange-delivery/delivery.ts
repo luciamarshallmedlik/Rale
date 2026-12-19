@@ -1,11 +1,11 @@
-// O2: the rules for when a parcel can be collected or dropped off, and when it then arrives.
+// O2: the rules for when a parcel can be collected, and when it then arrives.
 // Kept free of Deno and Supabase so the app's tests can check it.
 // Every number here is a placeholder until CitySprint confirms its windows (see SPEC.md).
 
 export type DeliverySpeed = "same_day" | "next_day" | "standard";
 
 export type ArrangeRequest =
-  | { orderId: string; action: "slots" | "drop_off" | "decline" }
+  | { orderId: string; action: "slots" | "decline" }
   | { orderId: string; action: "collection"; startsAt: string };
 
 const FIRST_START_HOUR = 8;
@@ -14,7 +14,6 @@ const WINDOW_HOURS = 2;
 const SAME_DAY_LAST_START_HOUR = 16;
 const NOTICE_MINUTES = 60;
 const DAYS_TO_CHOOSE: Record<DeliverySpeed, number> = { same_day: 1, next_day: 2, standard: 3 };
-const DROP_OFF_DAYS: Record<DeliverySpeed, number> = { same_day: 0, next_day: 1, standard: 1 };
 const DELIVERY_DAYS: Record<DeliverySpeed, number> = { same_day: 0, next_day: 1, standard: 3 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -58,11 +57,6 @@ export function collectionSlots(speed: DeliverySpeed, now: Date): string[] {
   return slots;
 }
 
-/** The last day a seller can drop the parcel off, as YYYY-MM-DD. */
-export function dropOffBy(speed: DeliverySpeed, now: Date): string {
-  return addDays(londonDate(now), DROP_OFF_DAYS[speed]);
-}
-
 /** When the parcel arrives if it leaves the seller on `sentOn` (YYYY-MM-DD). */
 export function arrivalFrom(speed: DeliverySpeed, sentOn: string): string {
   return addDays(sentOn, DELIVERY_DAYS[speed]);
@@ -75,7 +69,7 @@ export function readRequest(body: unknown): ArrangeRequest | { message: string }
     return { message: "Choose an order." };
   }
   const action = field(body, "action");
-  if (action === "slots" || action === "drop_off" || action === "decline") {
+  if (action === "slots" || action === "decline") {
     return { orderId, action };
   }
   if (action === "collection") {
@@ -85,5 +79,5 @@ export function readRequest(body: unknown): ArrangeRequest | { message: string }
     }
     return { orderId, action, startsAt: new Date(startsAt).toISOString() };
   }
-  return { message: "action must be slots, collection, drop_off or decline." };
+  return { message: "action must be slots, collection or decline." };
 }

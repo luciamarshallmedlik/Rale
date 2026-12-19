@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -13,11 +14,11 @@ import { NEW_SELLER_SETTINGS } from "@/lib/seller";
 
 type Props = { orderId: string; onArranged: () => void; canDecline?: boolean };
 
-/** O2: the seller books a 2-hour collection window, or chooses to drop the parcel off. A request can also be declined. */
+/** O2: the seller books a 2-hour collection window. A request can also be declined. */
 export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Props) {
   const [choices, setChoices] = useState<CollectionChoices | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"collection" | "drop_off" | "slots" | "decline" | null>(null);
+  const [busy, setBusy] = useState<"collection" | "slots" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function loadChoices() {
@@ -32,8 +33,8 @@ export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Pro
     setChoices(result.value);
   }
 
-  async function arrange(startsAt: string | null) {
-    setBusy(startsAt ? "collection" : "drop_off");
+  async function arrange(startsAt: string) {
+    setBusy("collection");
     setError(null);
     const result = await arrangeDelivery(orderId, startsAt);
     setBusy(null);
@@ -61,7 +62,6 @@ export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Pro
       <View style={styles.container}>
         <FormError message={error} />
         <Button label="Book a collection" onPress={loadChoices} busy={busy === "slots"} disabled={busy !== null} />
-        <Button label="I'll drop it off" variant="secondary" onPress={() => arrange(null)} busy={busy === "drop_off"} disabled={busy !== null} />
         {canDecline ? <Button label="Decline request" variant="secondary" onPress={decline} busy={busy === "decline"} disabled={busy !== null} /> : null}
       </View>
     );
@@ -82,7 +82,7 @@ export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Pro
   return (
     <View style={styles.container}>
       {busy === "slots" ? <ActivityIndicator color={colors.ink} /> : null}
-      {days.length === 0 ? <Text style={styles.text}>There are no collection times left. Choose to drop it off instead.</Text> : null}
+      {days.length === 0 ? <Text style={styles.text}>There are no collection times left.</Text> : null}
       {days.map(({ day, slots }) => (
         <View key={day} style={styles.day}>
           <Text style={styles.dayLabel}>{day}</Text>
@@ -102,7 +102,6 @@ export function ArrangeDelivery({ orderId, onArranged, canDecline = false }: Pro
           disabled={!slot || busy !== null}
         />
       ) : null}
-      <Button label="I'll drop it off instead" variant="secondary" onPress={() => arrange(null)} busy={busy === "drop_off"} disabled={busy !== null} />
     </View>
   );
 }
@@ -122,21 +121,38 @@ export function groupByDay(slots: string[]): { day: string; slots: string[] }[] 
   return days;
 }
 
-/** How the parcel leaves the seller, with the code the courier scans. Until M4 the code is a stand-in. */
-export function ShipmentCard({ shipment }: { shipment: NonNullable<Sale["shipment"]> }) {
-  const collection = shipment.method === "collection" && shipment.collection_starts_at;
+/**
+ * How the parcel leaves the seller, with the code the courier scans once it's booked. RALE books the courier
+ * when the order is paid, so until then the card says when that happens. Old sales may still be drop offs.
+ */
+export function ShipmentCard({ shipment, paid }: { shipment: NonNullable<Sale["shipment"]>; paid: boolean }) {
+  const window = shipment.collection_starts_at ? `${formatDay(shipment.collection_starts_at)}, ${formatWindow(shipment.collection_starts_at)}` : null;
+  let text: string;
+  if (!window) {
+    text = `Take it to a CitySprint service centre by ${shipment.drop_off_by ? formatDay(`${shipment.drop_off_by}T12:00:00Z`) : "the deadline"} and show them this code.`;
+  } else if (shipment.courier_reference) {
+    text = `${window}. Have the parcel ready and show the courier this code.`;
+  } else if (paid) {
+    text = `${window}. We're booking the courier now. The code to show them appears here shortly.`;
+  } else {
+    text = `${window}. We'll book the courier as soon as the buyer pays.`;
+  }
+  const labelUrl = shipment.label_url;
   return (
     <View style={[styles.card, styles.cardHighlight]}>
-      <Text style={styles.cardTitle}>{collection ? "Collection booked" : "Drop it off"}</Text>
-      <Text style={styles.text}>
-        {shipment.collection_starts_at
-          ? `${formatDay(shipment.collection_starts_at)}, ${formatWindow(shipment.collection_starts_at)}. Have the parcel ready and show the courier this code.`
-          : `Take it to a CitySprint service centre by ${shipment.drop_off_by ? formatDay(`${shipment.drop_off_by}T12:00:00Z`) : "the deadline"} and show them this code.`}
-      </Text>
-      <View style={styles.code}>
-        <QRCode value={shipment.courier_reference} size={160} color={colors.ink} backgroundColor={colors.surface} />
-        <Text style={styles.reference}>{shipment.courier_reference}</Text>
-      </View>
+      <Text style={styles.cardTitle}>{window ? "Collection booked" : "Drop it off"}</Text>
+      <Text style={styles.text}>{text}</Text>
+      {shipment.courier_reference ? (
+        <View style={styles.code}>
+          <QRCode value={shipment.courier_reference} size={160} color={colors.ink} backgroundColor={colors.surface} />
+          <Text style={styles.reference}>{shipment.courier_reference}</Text>
+        </View>
+      ) : null}
+      {labelUrl ? (
+        <Text accessibilityRole="link" style={styles.link} onPress={() => Linking.openURL(labelUrl)}>
+          Open the shipping label
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -191,5 +207,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: colors.ink,
+  },
+  link: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.ink,
+    textDecorationLine: "underline",
   },
 });

@@ -1,10 +1,11 @@
-// O2: the seller confirms a sale (or accepts a same day or next day request) by booking a collection or
-// choosing to drop the parcel off. "slots" lists the collection windows; "collection" books one;
-// "drop_off" gets a drop off code; "decline" turns a request down.
+// O2: the seller confirms a sale (or accepts a same day or next day request) by choosing a collection time.
+// "slots" lists the collection windows; "collection" chooses one; "decline" turns a request down.
+// The courier is booked once the order is paid: straight away for a standard sale, after the buyer pays
+// for an accepted request (stripe-webhook). process-deadlines retries any booking that failed.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
-import { bookCollection, registerDropOff } from "./courier.ts";
-import { arrivalFrom, collectionSlots, dropOffBy, londonDate, readRequest } from "./delivery.ts";
+import { bookPaidShipments } from "../_shared/courier-bookings.ts";
+import { arrivalFrom, collectionSlots, londonDate, readRequest } from "./delivery.ts";
 
 // Web pages that may call this function. The phone app isn't a web page, so it needs no entry. Add the real site in M4.
 const WEB_ORIGINS = ["http://localhost:8081"];
@@ -83,40 +84,28 @@ Deno.serve(async (request) => {
     return json({ slots, has_collection_address: order.collection_postcode !== null });
   }
 
-  let shipment: { method: "collection" | "drop_off"; startsAt: string | null; dropOffBy: string | null; sentOn: string };
-  if (arrange.action === "collection") {
-    if (!order.collection_postcode) {
-      return json({ error: "Add the address couriers collect from first." }, 409);
-    }
-    if (!slots.includes(arrange.startsAt)) {
-      return json({ error: "That collection time isn't available any more. Choose another." }, 409);
-    }
-    shipment = { method: "collection", startsAt: arrange.startsAt, dropOffBy: null, sentOn: londonDate(new Date(arrange.startsAt)) };
-  } else {
-    const lastDay = dropOffBy(order.delivery_speed, now);
-    shipment = { method: "drop_off", startsAt: null, dropOffBy: lastDay, sentOn: lastDay };
+  if (!order.collection_postcode) {
+    return json({ error: "Add the address couriers collect from first." }, 409);
   }
-
-  try {
-    const booking = shipment.startsAt
-      ? await bookCollection({ orderNumber: order.order_number, startsAt: shipment.startsAt, postcode: order.collection_postcode ?? "" })
-      : await registerDropOff({ orderNumber: order.order_number, dropOffBy: shipment.sentOn });
-    const { error } = await admin.rpc("save_shipment", {
-      p_order_id: arrange.orderId,
-      p_seller_id: sellerId,
-      p_method: shipment.method,
-      p_collection_starts_at: shipment.startsAt,
-      p_drop_off_by: shipment.dropOffBy,
-      p_courier_reference: booking.reference,
-      p_arrives_on: arrivalFrom(order.delivery_speed, shipment.sentOn),
-    });
-    if (error) {
-      console.error("Saving shipment failed", error);
-      return json({ error: error.code === "22023" ? tooLate : TRY_AGAIN }, error.code === "22023" ? 409 : 500);
-    }
-  } catch (error) {
-    console.error("Booking with the courier failed", error);
-    return json({ error: TRY_AGAIN }, 502);
+  if (!slots.includes(arrange.startsAt)) {
+    return json({ error: "That collection time isn't available any more. Choose another." }, 409);
+  }
+  const { error } = await admin.rpc("save_shipment", {
+    p_order_id: arrange.orderId,
+    p_seller_id: sellerId,
+    p_method: "collection",
+    p_collection_starts_at: arrange.startsAt,
+    p_drop_off_by: null,
+    p_courier_reference: null,
+    p_arrives_on: arrivalFrom(order.delivery_speed, londonDate(new Date(arrange.startsAt))),
+  });
+  if (error) {
+    console.error("Saving shipment failed", error);
+    return json({ error: error.code === "22023" ? tooLate : TRY_AGAIN }, error.code === "22023" ? 409 : 500);
+  }
+  if (order.status === "placed") {
+    // A failed booking is recorded and retried by process-deadlines; the seller's choice is already saved.
+    await bookPaidShipments(admin, arrange.orderId).catch((bookError) => console.error("Booking after confirming failed", arrange.orderId, bookError));
   }
   return json({ arranged: true });
 });

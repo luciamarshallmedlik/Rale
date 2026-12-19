@@ -56,7 +56,7 @@ test("a seller sees what sold, their payout, where it's going and when to confir
   await render(<SaleScreen />);
 
   expect(await screen.findByText("Confirm by 10am on Sunday 13 December")).toBeOnTheScreen();
-  expect(screen.getByText("Book a collection or choose to drop it off by then. Otherwise the order is cancelled and the buyer refunded.")).toBeOnTheScreen();
+  expect(screen.getByText("Book a collection by then. Otherwise the order is cancelled and the buyer refunded.")).toBeOnTheScreen();
   expect(screen.getByText("Order RALE20002")).toBeOnTheScreen();
   expect(screen.getByText("Cocoon midi skirt")).toBeOnTheScreen();
   expect(screen.getByText("£31")).toBeOnTheScreen();
@@ -85,12 +85,14 @@ test("once a request is accepted, the seller waits for the buyer to pay", async 
       ...sale,
       status: "accepted",
       pay_by: "2026-12-12T10:00:00Z",
-      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "booked" as const },
+      shipment: { method: "collection", collection_starts_at: "2026-12-12T14:00:00Z", drop_off_by: null, courier_reference: null, tracking: "booked" as const, label_url: null },
     },
   });
   await render(<SaleScreen />);
 
   expect(await screen.findByText("You accepted. The buyer has until 10am on Saturday 12 December to pay, and we'll tell you when they do.")).toBeOnTheScreen();
+  expect(screen.getByText("Saturday 12 December, 2pm to 4pm. We'll book the courier as soon as the buyer pays.")).toBeOnTheScreen();
+  expect(screen.queryByText(/QR code/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Decline request" })).toBeNull();
 });
 
@@ -101,7 +103,7 @@ test("the seller books a 2-hour collection window, and then sees the courier's c
       ok: true,
       value: {
         ...sale,
-        shipment: { method: "collection", collection_starts_at: "2026-12-12T14:00:00Z", drop_off_by: null, courier_reference: "CS1234567890", tracking: "booked" as const },
+        shipment: { method: "collection", collection_starts_at: "2026-12-12T14:00:00Z", drop_off_by: null, courier_reference: "CS1234567890", tracking: "booked" as const, label_url: null },
       },
     });
   jest.mocked(getCollectionChoices).mockResolvedValue({
@@ -125,20 +127,47 @@ test("the seller books a 2-hour collection window, and then sees the courier's c
   expect(screen.queryByRole("button", { name: "Book a collection" })).toBeNull();
 });
 
-test("the seller can choose to drop it off", async () => {
-  jest.mocked(getSale)
-    .mockResolvedValueOnce({ ok: true, value: sale })
-    .mockResolvedValueOnce({
-      ok: true,
-      value: { ...sale, shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "booked" as const } },
-    });
-  jest.mocked(arrangeDelivery).mockResolvedValue({ ok: true, value: null });
+test("drop off isn't offered: every parcel is collected", async () => {
+  jest.mocked(getSale).mockResolvedValue({ ok: true, value: { ...sale, status: "requested" } });
   await render(<SaleScreen />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "I'll drop it off" }));
+  expect(await screen.findByText("The buyer asked for next day delivery. Accept by booking a collection, and they'll then pay. If you decline, they can choose standard instead.")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "I'll drop it off" })).toBeNull();
+});
 
-  expect(arrangeDelivery).toHaveBeenCalledWith("order-id", null);
-  expect(await screen.findByText("Take it to a CitySprint service centre by Sunday 13 December and show them this code.")).toBeOnTheScreen();
+test("until the courier is booked, the seller sees their collection time and that the code is on its way", async () => {
+  jest.mocked(getSale).mockResolvedValue({
+    ok: true,
+    value: {
+      ...sale,
+      shipment: { method: "collection", collection_starts_at: "2026-12-12T14:00:00Z", drop_off_by: null, courier_reference: null, tracking: "booked" as const, label_url: null },
+    },
+  });
+  await render(<SaleScreen />);
+
+  expect(await screen.findByText("Saturday 12 December, 2pm to 4pm. We're booking the courier now. The code to show them appears here shortly.")).toBeOnTheScreen();
+  expect(screen.queryByText(/QR code/)).toBeNull();
+});
+
+test("when CitySprint sends a shipping label, the seller can open it", async () => {
+  jest.mocked(getSale).mockResolvedValue({
+    ok: true,
+    value: {
+      ...sale,
+      shipment: {
+        method: "collection",
+        collection_starts_at: "2026-12-12T14:00:00Z",
+        drop_off_by: null,
+        courier_reference: "1234567",
+        tracking: "booked" as const,
+        label_url: "https://labels.citysprint.co.uk/1234567.pdf",
+      },
+    },
+  });
+  await render(<SaleScreen />);
+
+  expect(await screen.findByText("QR code for 1234567")).toBeOnTheScreen();
+  expect(screen.getByRole("link", { name: "Open the shipping label" })).toBeOnTheScreen();
 });
 
 test("a seller with no collection address is asked for one before choosing a time", async () => {
@@ -154,10 +183,13 @@ test("a seller with no collection address is asked for one before choosing a tim
 
 test("the server's reason is shown when booking fails", async () => {
   jest.mocked(getSale).mockResolvedValue({ ok: true, value: sale });
+  jest.mocked(getCollectionChoices).mockResolvedValue({ ok: true, value: { slots: ["2026-12-12T14:00:00Z"], hasCollectionAddress: true } });
   jest.mocked(arrangeDelivery).mockResolvedValue({ ok: false, message: "The deadline to confirm this sale has passed." });
   await render(<SaleScreen />);
 
-  await fireEvent.press(await screen.findByRole("button", { name: "I'll drop it off" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Book a collection" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "2pm to 4pm" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Book collection" }));
 
   expect(await screen.findByText("The deadline to confirm this sale has passed.")).toBeOnTheScreen();
 });
@@ -183,7 +215,7 @@ test("once the courier has the parcel, the seller sees tracking instead of the c
     ok: true,
     value: {
       ...sale,
-      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "out_for_delivery" },
+      shipment: { method: "drop_off", collection_starts_at: null, drop_off_by: "2026-12-13", courier_reference: "CS1234567890", tracking: "out_for_delivery", label_url: null },
     },
   });
   await render(<SaleScreen />);

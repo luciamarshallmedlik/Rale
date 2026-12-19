@@ -29,7 +29,7 @@ export type Sale = Pick<
   "id" | "order_number" | "status" | "items_pence" | "delivery_speed" | "delivery_town" | "delivery_postcode" | "arrives_on" | "confirm_by" | "pay_by"
 > & {
   order_items: Pick<OrderItemRow, "listing_id" | "title" | "price_pence">[];
-  shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference" | "tracking"> | null;
+  shipment: Pick<ShipmentRow, "method" | "collection_starts_at" | "drop_off_by" | "courier_reference" | "tracking" | "label_url"> | null;
   dispute: Pick<Database["public"]["Tables"]["disputes"]["Row"], "status"> | null;
   change_of_mind_return: Pick<Database["public"]["Tables"]["change_of_mind_returns"]["Row"], "status"> | null;
 };
@@ -101,7 +101,7 @@ export async function getSale(orderId: string): Promise<Result<Sale | null>> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking), dispute:disputes (status), change_of_mind_return:change_of_mind_returns (status)",
+      "id, order_number, status, items_pence, delivery_speed, delivery_town, delivery_postcode, arrives_on, confirm_by, pay_by, order_items (listing_id, title, price_pence), shipment:shipments (method, collection_starts_at, drop_off_by, courier_reference, tracking, label_url), dispute:disputes (status), change_of_mind_return:change_of_mind_returns (status)",
     )
     .eq("id", orderId)
     .maybeSingle();

@@ -63,7 +63,7 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
       <Text style={styles.muted}>Order {sale.order_number}</Text>
       {sale.status === "placed" && sale.shipment ? <TrackingSteps shipment={sale.shipment} /> : null}
       {sale.shipment && ((sale.status === "placed" && sale.shipment.tracking === "booked") || awaitingPayment) ? (
-        <ShipmentCard shipment={sale.shipment} />
+        <ShipmentCard shipment={sale.shipment} paid={sale.status === "placed"} />
       ) : null}
       {awaitingPayment && sale.pay_by ? (
         <Text style={styles.text}>You accepted. The buyer has until {formatDeadline(sale.pay_by)} to pay, and we&apos;ll tell you when they do.</Text>
@@ -88,8 +88,8 @@ function SaleDetails({ sale, onArranged }: { sale: Sale; onArranged: () => void 
           </Text>
           <Text style={styles.text}>
             {sale.status === "requested"
-              ? `The buyer asked for ${speed.toLowerCase()} delivery. Accept by booking a collection or choosing to drop it off, and they'll then pay. If you decline, they can choose standard instead.`
-              : "Book a collection or choose to drop it off by then. Otherwise the order is cancelled and the buyer refunded."}
+              ? `The buyer asked for ${speed.toLowerCase()} delivery. Accept by booking a collection, and they'll then pay. If you decline, they can choose standard instead.`
+              : "Book a collection by then. Otherwise the order is cancelled and the buyer refunded."}
           </Text>
           <ArrangeDelivery orderId={sale.id} onArranged={onArranged} canDecline={sale.status === "requested"} />
         </View>

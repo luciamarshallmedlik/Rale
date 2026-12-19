@@ -47,7 +47,7 @@ export const TERMS: LegalDocument = {
       heading: "Delivery",
       paragraphs: [
         "Every order is delivered by CitySprint, within the UK only. Sellers choose which speeds they offer: standard and next day across the UK, and same day within London from verified sellers, ordered by 2pm.",
-        "For a standard order, the seller has 72 hours to confirm it by booking a collection or choosing to drop it off. If they don't, the order is cancelled and you get a full refund.",
+        "For a standard order, the seller has 72 hours to confirm it by booking a collection. If they don't, the order is cancelled and you get a full refund.",
         "For same day or next day, you send the seller a request instead of paying straight away. They have 2 working hours for same day, or 5 working hours for next day, to accept. Working hours are 8am to 8pm, London time. Once they accept, you have 1 hour to pay. If they decline or don't answer, nothing is charged and you can check out with standard instead.",
         "You can follow your order in Purchases. If a delivery fails, we'll tell you both and help sort it out.",
       ],

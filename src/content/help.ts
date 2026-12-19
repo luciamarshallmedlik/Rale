@@ -79,7 +79,7 @@ export const HELP: HelpCentre = {
         {
           question: "How do I send a sold piece?",
           answer:
-            "When something sells, you'll be told in your Inbox. Book a CitySprint collection at a time that suits you, or choose to drop it off. For a standard order, do this within 72 hours or the order is cancelled.",
+            "When something sells, you'll be told in your Inbox. Book a CitySprint collection at a time that suits you. For a standard order, do this within 72 hours or the order is cancelled.",
         },
         {
           question: "When do I get paid?",

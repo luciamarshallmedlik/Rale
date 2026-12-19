@@ -200,13 +200,15 @@ export async function getShopOptions(): Promise<Result<ShopOptions>> {
   };
 }
 
+/** Fixed postage by speed. Same day is left out: CitySprint quotes it for each journey, shown at review. */
 export async function getPostagePrices(): Promise<Result<PostagePrices>> {
   const { data, error } = await supabase.from("postage_prices").select("speed, price_pence");
   if (error) {
     console.error("Loading postage prices failed", error);
     return { ok: false, message: GENERIC_ERROR };
   }
-  return { ok: true, value: Object.fromEntries(data.map((row) => [row.speed, row.price_pence])) };
+  const fixed = data.filter((row) => row.speed !== "same_day");
+  return { ok: true, value: Object.fromEntries(fixed.map((row) => [row.speed, row.price_pence])) };
 }
 
 export function photoUrl(path: string): string {
